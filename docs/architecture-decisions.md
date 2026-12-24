@@ -1288,7 +1288,8 @@ other native security, permission, or toolbar widgets.
 
 ## ADR-039: Rapid-development CI gate and owner-approved rule updates
 
-**Status:** Accepted
+**Status:** Accepted. ADR-100 supersedes the local check and prerelease
+requirements. The Windows CI merge gate and safety rules still apply.
 
 While Fennevia is under rapid development, ordinary implementation,
 documentation, and review work is complete when CI passes. The full
@@ -4534,3 +4535,21 @@ live in one typed module shared with the real-browser regression test.
 The installed code adds no observer, preference, log or privileged operation.
 
 [Source comparison, test results and limits](research/firefox-162-0.21.0-beta.1-release-validation.md).
+
+## ADR-100: Keep routine work and personal prereleases lightweight
+
+**Status:** Accepted on 2026-12-25 at the owner's request. Applies from
+0.21.0-beta.1 while the project is for personal use. Updates ADR-039 for
+local work and replaces mandatory full testing for every prerelease.
+
+Use direct requests, focused changes and relevant checks. Only require
+research, formal records and independent testing where the change needs
+them. The [personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
+accepts matching existing evidence. Optional manual and hardware rows can
+stay unrun without a separate waiver, including on tagged prereleases.
+Full qualification still applies for stable releases or broader distribution.
+
+The previous releases' individual exceptions remain historical. A change to
+testing cadence does not grant publication permission or expand support.
+Windows CI, security reviews, privacy, native ownership, fail-open recovery,
+installer safeguards, licensing and verified publication remain in force.

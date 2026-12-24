@@ -25,7 +25,8 @@ floating edge panels that stay hidden until you need them.
 The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
 (BuildID `20261218144139`). It restores native widget names in Customize
 and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+`0.20.0-beta.1`. See [candidate evidence and limitations](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+and the [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
 
 ## What Fennevia changes
 

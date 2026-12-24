@@ -42,6 +42,7 @@ archive for recovery, and use a dedicated Firefox profile.
 Exact release evidence and remaining test limits:
 [Firefox 162 validation](https://github.com/yutinglia/fennevia/blob/main/docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
 See also the [local extension guide](https://github.com/yutinglia/fennevia/blob/main/docs/local-extensions.md).
-Manual release gates remain open. No earlier release exception applies.
+Manual hardware, accessibility, UAC and account coverage remains incomplete.
+See the validation record for the limits of this personal prerelease.
 Fennevia uses unsupported privileged Firefox internals and has not completed
 an independent security audit.

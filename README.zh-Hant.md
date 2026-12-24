@@ -12,7 +12,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 > Fennevia 是公開的**預發行版本**，不是穩定的日常使用產品。它會執行高權限程式碼，並依賴 Firefox 不保證穩定的內部介面。目前版本已在 Firefox **159** 完成自動化驗證，**153**、**154** 與 **157** 則保留歷史紀錄。較新的 Firefox 可能會讓介面故障。若你在較新版本上確認安裝，**不保證**所有功能都能正常運作。請使用專用 Firefox 設定檔，並保留下載的發行壓縮檔，以便之後停用或移除。
 > Fennevia 跟隨目前最新的原版 Firefox **Release** channel；不打算長期維護所有歷史 Firefox 版本，也不以 ESR、Beta 或 Nightly 為目標。
 
-本機候選版 `0.21.0-beta.1` 針對 Windows x64 Firefox 162.0.2（BuildID `20261218144139`），修正自訂面板的內建元件名稱及下載暫停圖示。公開預發行版仍為 `0.20.0-beta.1`。詳見[候選版驗證與未完成項目](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)。
+本機候選版 `0.21.0-beta.1` 針對 Windows x64 Firefox 162.0.2（BuildID `20261218144139`），修正自訂面板的內建元件名稱及下載暫停圖示。公開預發行版仍為 `0.20.0-beta.1`。詳見[候選版驗證與限制](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
 
 ## Fennevia 會改變甚麼
 

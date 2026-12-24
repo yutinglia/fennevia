@@ -1,10 +1,18 @@
 # Firefox Research and Debugging Playbook
 
-This document defines the required investigation order for Firefox updates, bootstrap failures, internal API changes, DOM changes, and CSS behavior changes. The goal is to identify the upstream cause and implement the smallest justified adaptation instead of accumulating accidental workarounds.
+Use this guide for Firefox-specific uncertainty. For a familiar change,
+start with the relevant implementation and existing tests. For a new
+internal dependency, check the upstream definition and its caller on the
+target build. For failures, capture the first causal evidence in the
+isolated profile. Stop when the evidence supports the fix and its checks.
+
+The remaining sections are reference material. Select the sources and
+diagnostics that address the question. A local UI or documentation change
+does not require the full investigation.
 
 ## 1. Establish reproducible evidence first
 
-Begin every investigation with:
+For a compatibility incident, these fields can help reproduce it.
 
 ```text
 Date:
@@ -50,7 +58,7 @@ Do not enable logging that records browsing data by default. Follow `docs/securi
 
 ## 3. Check maintained compatibility canaries
 
-These projects are not dependencies, but they often encounter AutoConfig, sandbox, script-loader, Chrome Registry, or browser-DOM changes early.
+Check relevant projects when investigating a shared bootstrap, sandbox or browser-DOM change. A full survey is optional outside full qualification. These projects are references only.
 
 ### Alice0775 userChrome.js
 
@@ -105,8 +113,7 @@ For every loader fix, answer:
 3. What is the minimum behavior required by this project?
 4. What evidence proves that minimum behavior is sufficient?
 
-Record the previous pin, current full commit SHA, commit date, relevant change,
-and applicability decision for every canary. Repository work uses the GitHub
+Record the exact revision and relevance of each source used. Repository work uses the GitHub
 CLI according to `AGENTS.md`; do not rely on an authenticated browser session or
 copy tokens into commands/evidence.
 
@@ -199,7 +206,7 @@ Before adopting a pattern, document which part works through stock-Firefox runti
 - Treat code with no clear license as unavailable for direct inclusion.
 - Keep third-party code separate enough that provenance and relicensing remain understandable.
 
-## 9. Required research record
+## 9. Optional incident template
 
 ```markdown
 ## Environment
@@ -243,13 +250,10 @@ Before adopting a pattern, document which part works through stock-Firefox runti
 ## Follow-up
 ```
 
-Move durable conclusions into `docs/`. A one-version incident may remain in an issue, but its evidence and validation must be complete.
+Keep durable conclusions in the affected guide. A short change note is enough for a one-off finding. Keep mandatory security and provenance records.
 
 ## 10. Firefox stable changes
 
-For every supported-stable change, follow
-`docs/firefox-update-workflow.md`. Capture the old-build baseline before code
-changes, compare all four canaries and current Firefox source, update the one
-normative internals inventory, repeat full runtime/failure/recovery/installer
-coverage, and publish before/after evidence. If no newer stable exists, label a
-same-build run as a rehearsal and leave the real-transition result `not run`.
+Use [the update workflow](firefox-update-workflow.md) for the appropriate
+level of checking. Distinguish a same-build rehearsal from an actual
+transition. Keep compatibility claims limited to measured results.

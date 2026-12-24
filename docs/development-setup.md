@@ -73,15 +73,19 @@ node --version
 npm --version
 npm ci --ignore-scripts --no-fund
 npm run dependencies:audit
+```
+
+For a complete local run matching the root CI checks, also run
+
+```powershell
 npm run verify
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
 ```
 
-`npm run verify` exercises the shared ordinary development gate. The additional
-Windows PowerShell 5.1 command matches the final Windows CI row. The complete
-real-Firefox matrices in `docs/testing-and-recovery.md` are a release check, not
-a per-change requirement during rapid development.
+For routine changes, use the [focused checks](development-workflow.md#everyday-work)
+or reuse matching CI results. See the [personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
+for owner builds.
 
 Do not install a separate standalone Node.js. `.npmrc` enforces the engine,
 exact lockfile, and scripts-disabled policy. The accepted graph and build-host

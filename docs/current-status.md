@@ -1,13 +1,19 @@
 # Current Project Status
 
-> Snapshot: 2026-12-25. Current source includes ADR-099 and
+> Snapshot: 2026-12-25. Current source includes ADR-100 and
 > public prerelease `v0.20.0-beta.1` is published.
 > Historical research records and milestone ADR context remain unchanged.
 
 The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
 (BuildID `20261218144139`). It restores native widget names in Customize
 and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate checks and remaining gates](research/firefox-162-0.21.0-beta.1-release-validation.md).
+`0.20.0-beta.1`. See [candidate evidence and limitations](research/firefox-162-0.21.0-beta.1-release-validation.md).
+
+**Personal use.** Under [ADR-100's checklist](testing-and-recovery.md#personal-prereleases),
+the verified Windows x64 `0.21.0-beta.1` ZIP built from `59f6e63` is ready
+for the owner. The earlier recommendation to wait for all manual tests
+predates this policy. Those rows remain untested. No tag or publication
+is implied, and a later public release must verify its own exact tag.
 
 This page is the short, current answer to “how far along is Fennevia?” The root
 READMEs remain user-facing, while the master plan, shell roadmap, architecture,
@@ -30,8 +36,8 @@ The released native installer migration (ADR-095–097) implements Tauri
 discovery/saved locations, six native lifecycle transactions, rollback, a UAC
 worker, fixed offline WebView2 packaging and shared saved locations in the
 independent PowerShell console. The 0.20 archive uses the native EXE.
-Automated evidence and remaining manual UAC/clean-machine/
-accessibility release gates are in the
+Automated results and untested UAC, clean-machine and accessibility
+scenarios are in the
 [installer validation record](research/tauri-installer-release-validation.md).
 
 Previous public prerelease `0.19.0-beta.1` includes ADR-085 through ADR-091 and adds
@@ -82,8 +88,9 @@ and unknown-dialog/error fallback remain intact. See
 | Area                            | Current state                                                                                                                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Public release | `v0.20.0-beta.1`, Windows x64 prerelease |
-| Tested Firefox | Firefox 159.0.1 BuildID `20261102144711`, release channel. Firefox 153/154/157 evidence is historical; see the release record for candidate/public-package distinctions. |
-| Installer compatibility gate | Firefox 153 and newer after an explicit warning; 153, 154, 157, and 159 have tested evidence. |
+| Local prerelease | `0.21.0-beta.1`, verified on Windows x64 Firefox 162.0.2 BuildID `20261218144139` |
+| Public release validation | Firefox 159.0.1 BuildID `20261102144711`, release channel. Firefox 153/154/157 evidence is historical. |
+| Installer compatibility | Firefox 153 and newer after a warning. The 0.20 package lists 153, 154, 157 and 159. The local 0.21 package adds 162. |
 | Core four-edge MVP              | Implemented and released                                                                                                                                                                                                                                                                               |
 | Post-MVP shell work | Included through `v0.20.0-beta.1`: ADR-064 through ADR-098, including widget editing, layout, Firefox compatibility, local extensions and native installation. |
 | Latest released follow-up | ADR-098: import, preview, manage and restore local Firefox-compatible WebExtensions after restart. |
@@ -593,10 +600,9 @@ than absence of the core shell.
 ## Important support boundaries
 
 - Windows x64 only. Linux and macOS are not supported by the current package.
-- Stock Firefox 157.0 has current-package validation; 153.0.4, 154.0, and
-  154.0.1 retain historical tested evidence.
-  Newer Firefox may be installed after a no-promise warning and may break the
-  shell.
+- The 0.20 public package has Firefox 159.0.1 evidence. The 0.21 local
+  package has Firefox 162.0.2 evidence. Older records are historical.
+  A newer Firefox build may break the shell even if installation succeeds.
 - The project follows the latest stock Firefox stable release available during
   implementation. It does not promise to preserve compatibility with every
   historical Firefox version or maintain old-version branches.
@@ -611,30 +617,13 @@ than absence of the core shell.
 
 ## Review conclusion and recommended priorities
 
-Fennevia has moved beyond its initial four-edge MVP: the core shell, package
-lifecycle, public prerelease path, four-edge widget editor, bounded theming,
-localization, GUI setup wizard, and first-paint work are all present. It is not
-blocked on a missing primary feature before further testing; it is blocked on
-turning focused implementation evidence into a repeatable real-Firefox support
-claim.
+The core shell, package lifecycle, customization, localization and native
+installer are in place. Broader support claims still need real-world testing.
 
-Recommended next priorities, as a review rather than a new accepted roadmap:
-
-1. Complete the remaining Firefox 157 physical pointer, site-specific popup,
-   visual, assistive-technology, extension/device, and hardware matrix rows.
-   Preserve the automated lifecycle/recovery evidence without treating it as
-   proof of those manual scenarios.
-2. Run the same compatibility workflow against every new Firefox stable before
-   describing it as tested; keep the 153+ installer warning separate from the
-   tested-version list.
-3. Record a full real Windows installer matrix covering ordinary user installs,
-   protected Program Files, UAC continuation, update, disable, repair, and
-   uninstall.
-4. Add signing, provenance/attestation, and SBOM work only if broader public
-   distribution becomes a near-term goal.
-5. Defer wider platform support, additional locale catalogs, and broader product
-   configurability until the compatibility and release-validation loop is
-   routine.
+For personal use, prioritize issues the owner encounters and check the
+affected paths when Firefox changes. Keep the broader hardware, accessibility,
+installer and account matrices for full qualification. The installer warning
+and measured build records remain separate from any broader support claim.
 
 ## Sources of truth
 

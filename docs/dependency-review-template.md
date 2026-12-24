@@ -1,11 +1,11 @@
 # Dependency Review Template
 
-Complete this record before adding, upgrading, replacing, or newly executing a package. Store accepted records under `docs/dependency-reviews/` and link them from the issue and pull request.
+Complete this record before adding, upgrading, replacing, or newly executing a package. Store accepted records under `docs/dependency-reviews/`. Link the record from an issue or pull request if one exists. Related updates can share one record when it covers each package and its evidence.
 
 ## Request
 
 - Review date:
-- Owning issue:
+- Request or issue (if any):
 - Reviewer:
 - Decision: proposed / accepted / rejected / replace / remove
 - Package and exact proposed version:

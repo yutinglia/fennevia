@@ -1,68 +1,16 @@
-name: Firefox research spike
-description: Investigate an unstable Firefox internal, compatibility break, or architectural unknown.
+name: Firefox question
+description: Investigate behavior or a compatibility change.
 title: "[Research] "
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Research must produce reproducible evidence and a decision, not only a collection of links. Follow `docs/research-playbook.md`.
   - type: textarea
     id: question
     attributes:
-      label: Research question
-      description: State the exact uncertainty that blocks implementation.
+      label: What do we need to find out?
+      description: Keep browsing data and private diagnostics out of the report.
     validations:
       required: true
   - type: textarea
-    id: environment
+    id: context
     attributes:
-      label: Required environment record
-      description: Firefox version, build ID, channel, operating system, profile, and project commit.
-    validations:
-      required: true
-  - type: textarea
-    id: reproduction
-    attributes:
-      label: Symptom or minimal reproduction
-      description: Describe the first observable failure or experiment.
-    validations:
-      required: true
-  - type: checkboxes
-    id: sources
-    attributes:
-      label: Required source classes
-      options:
-        - label: Alice0775 current relevant implementation or issue
-        - label: fx-autoconfig current relevant implementation or issue
-        - label: xiaoxiaoflood current relevant implementation or issue
-        - label: aminomancer current relevant implementation or issue
-        - label: Searchfox definition, callers, tests, and blame
-        - label: Official Firefox commit, documentation, or Bugzilla when relevant
-  - type: textarea
-    id: outputs
-    attributes:
-      label: Required outputs
-      description: Define the evidence, options, minimum adaptation, validation, and documentation updates expected.
-    validations:
-      required: true
-  - type: textarea
-    id: security
-    attributes:
-      label: Security and privacy considerations
-      description: Cover log data classes, private-window state, exact resource exposure, dependencies, installer scope, security-review triggers, and native security UI.
-    validations:
-      required: true
-  - type: textarea
-    id: recovery
-    attributes:
-      label: Failure, cleanup, and recovery evidence
-      description: Define fail-open behavior, deterministic cleanup, safe-start/uninstall or rollback evidence, and what remains native.
-    validations:
-      required: true
-  - type: textarea
-    id: acceptance
-    attributes:
-      label: Acceptance criteria
-      placeholder: "- [ ] Upstream change is identified..."
-    validations:
-      required: true
+      label: What have you observed?
+      description: Optional build details, steps, upstream references or an idea to try.

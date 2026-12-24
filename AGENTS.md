@@ -3,35 +3,28 @@
 This file applies to every coding, research, review, and documentation agent
 working in this repository.
 
-Do not silently bypass these rules. An issue may change a non-safety rule
-explicitly. Safety, privacy, fail-open, native-UI ownership, and related
-privileged-code rules may be updated or relaxed only with explicit project-owner
-approval, recorded in the current normative documents in the same change.
-Agents must not infer a relaxation from development speed, convenience, a
-previous exception, or an unapproved issue comment.
+## 1. Start with the task
 
-## 1. Required reading order
+Fennevia is currently maintained for the owner's own use. A direct request
+is enough for routine work. Inspect the affected files, nearby tests and
+relevant decisions. Use the current branch for small, related changes.
+No issue, plan, separate branch, PR or release report is needed by default.
+Respect existing work, explicit blockers and repository protections.
 
-Before changing code or documentation, read:
+- Consult `plans/000-master-plan.md` for direction and `plans/002-shell-roadmap.md`
+  for shell architecture when relevant. Follow linked issues, prior commits
+  and research when they help resolve the task.
+- For dependency, copied/adapted code, generated artifacts, contributions or
+  distribution, follow `docs/licensing-and-provenance.md` and
+  `THIRD_PARTY_NOTICES.md`. Keep required reviews and notices.
+- Use the newer explicit decision when guidance conflicts. Update affected
+  guidance and preserve historical evidence. Ask only for a material unresolved
+  decision. Continue independent work.
 
-1. This file.
-2. `plans/000-master-plan.md`.
-3. `plans/002-shell-roadmap.md` for shell or feature work.
-4. The plan and documentation files relevant to the assigned issue.
-5. The complete issue body, blockers, linked research records, and related
-   decisions.
-6. The current implementation and the most recent relevant commits.
-
-For dependency, copied/adapted code, generated artifact, contribution, or
-distribution work, also read `docs/licensing-and-provenance.md` and
-`THIRD_PARTY_NOTICES.md` before acting.
-
-If an issue conflicts with an older document, follow the newer explicit
-decision and update the stale normative document in the same change. A
-safety-rule conflict still requires project-owner approval. Do not rewrite a
-historical research record to make it describe later implementation. If a
-conflict cannot be resolved from existing evidence, record the blocker instead
-of inventing a new architecture.
+Safety, privacy, fail-open, native-UI ownership and related privileged-code
+rules require explicit project-owner approval recorded in the current
+normative documents in the same change before they may be relaxed.
+Convenience, earlier exceptions and issue comments do not grant that approval.
 
 ## 2. Project identity and support scope
 
@@ -42,27 +35,11 @@ of inventing a new architecture.
   behavior.
 - Initial support targets the latest Firefox stable available during
   implementation and a Windows-first development environment.
-- Local candidate `0.21.0-beta.1` includes Windows x64 Firefox 162.0.2 release
-  BuildID `20261218144139`. See `docs/research/firefox-162-0.21.0-beta.1-release-validation.md`
-  for exact checks and pending gates. No earlier publication exception applies.
-- Current public prerelease `0.20.0-beta.1` has automated Windows x64 Firefox 159.0.1
-  BuildID `20261102144711` evidence. Publication and remaining manual gates are
-  tracked in `docs/research/firefox-159-0.20.0-beta.1-release-validation.md`.
-  Previous prerelease `0.19.0-beta.1` has Windows x64 Firefox 157.0 BuildID
-  `20260924084938` evidence. Firefox 153.0.4 BuildID
-  `20260810162159`, Firefox 154.0 BuildID `20260812182057`, and Firefox 154.0.1
-  BuildID `20260824154132` retain historical evidence. The published 0.20 installer accepts
-  Firefox 153 and newer after an explicit warning that only majors 153, 154,
-  157, and 159 have tested evidence and that later versions may break with no
-  working promise.
-  This is a narrow prerelease support boundary, not a stable or cross-platform
-  support promise.
+- See `docs/current-status.md` for the current candidate and published version.
+  Check the selected package's compatibility records before claiming tested
+  support. Installation after a warning does not establish compatibility.
 - Do not add branches, polyfills, or compatibility hacks for old Firefox
-  versions unless an issue explicitly requires them.
-- The `0.19.0-beta.1` release adds Windows x64 Firefox 157.0 BuildID
-  `20260924084938` to compatibility metadata. Its release matrix and publication
-  state are tracked in `docs/research/firefox-157-0.19.0-beta.1-release-validation.md`;
-  historical 153/154 evidence is not a new current-package rerun.
+  versions unless explicitly requested.
 - Firefox internal APIs are intentionally used, but those dependencies must be
   concentrated in the runtime and `src/firefox/` bridge layers.
 - Do not claim Linux, macOS, ESR, Beta, or Nightly support without real evidence
@@ -136,38 +113,19 @@ of inventing a new architecture.
     Any implementation record that consults it must name the exact commit and
     document the independently selected Fennevia design.
 
-## 4. Required Firefox research workflow
+## 4. Firefox research when needed
 
-The full procedure is in `docs/research-playbook.md`. At minimum:
+For familiar code, use the existing bridge, tests and internals map.
+Ordinary UI, styling, documentation and tooling changes do not need an
+upstream investigation.
 
-1. Record Firefox version, build ID, channel, operating system, profile state,
-   project commit, and the first root error with its stack.
-2. Reproduce in the clean development profile and rule out stale artifacts,
-   startup cache, unrelated extensions, policies, or other customizations.
-3. Inspect Browser Console and Browser Toolbox before changing code. Fix the
-   first causal error rather than later cascading failures.
-4. Check the current compatibility canaries:
-   - `alice0775/userChrome.js`
-   - `MrOtherGuy/fx-autoconfig`
-   - `xiaoxiaoflood/firefox-scripts`
-   - `aminomancer/uc.css.js`
-5. Inspect their latest relevant commits, current-version directories, issues,
-   pull requests, and concrete fixes. Do not rely only on README files or old
-   snippets.
-6. Use Searchfox to inspect the failing symbol, URI, DOM ID, exception text,
-   callers, nearby tests, blame history, and linked Bugzilla issue.
-7. When cross-version history is required, inspect the official
-   `mozilla-firefox/firefox` repository and relevant upstream commits.
-8. Record:
-   - what changed upstream;
-   - how maintained loaders or customizations adapted;
-   - which parts are loader/customization-specific baggage;
-   - the minimum Fennevia change selected;
-   - the exact validation performed.
-
-External repositories are research sources, compatibility canaries, and limited
-design references. They are not runtime dependencies or implementation
-templates.
+For a new or changed Firefox dependency, check the relevant source and
+record the path or revision. For a runtime failure, reproduce in the
+isolated development pair and inspect the first causal error, Browser
+Console or Toolbox as appropriate. Keep evidence privacy-safe.
+Consult the compatibility canaries when a loader or startup change calls
+for them. Use `docs/research-playbook.md` and `docs/firefox-update-workflow.md`
+for deeper investigation. Do not turn a routine fix into a full survey.
 
 ## 5. Source and evidence priority
 
@@ -193,8 +151,7 @@ code, and unclear or unlicensed material remains prohibited.
 
 ## 6. Implementation rules
 
-- Keep one issue to one coherent change set. Do not combine unrelated
-  architecture work.
+- Keep changes focused. Fix closely related defects in the same pass.
 - Prove the smallest spike before building an abstraction around it.
 - Create small Firefox adapters that expose ordinary typed data, events,
   actions, and capability states.
@@ -254,160 +211,55 @@ handles URLs or user-derived data.
 These rules remain in force during rapid development. Updating or relaxing them
 requires explicit project-owner approval.
 
-## 8. Testing cadence
+## 8. Choose checks that exercise the change
 
-The project is currently under rapid development. Ordinary coding, review, and
-documentation work should optimize for speed and developer experience: make CI
-able to pass, and do not run the full real-Firefox or mass-test matrices on
-every change. See ADR-039.
+- For documentation and templates, check changed links, syntax and the diff.
+- For small code changes, run the closest useful tests. Rebuild affected installed
+  artifacts with `npm run build`. Run broader checks for cross-cutting work.
+- Windows CI in `.github/workflows/ci.yml` remains the automated merge gate.
+  `npm run verify` covers the root suite. There is no need to duplicate a
+  passing run locally. Keep meaningful tests and the existing 80% line and
+  function coverage floors. Never add tests only to raise coverage.
+- Use copied Firefox and a marker-owned profile for live tests. Verify
+  affected fail-open, native access, private-window and recovery behavior.
+  Preserve all triggered security reviews and their required checks.
+  Dedicated issue and decision requirements for sensitive changes in
+  `docs/security-controls.md` and the internals map still apply.
 
-### 8.1 Ordinary development gate
+### Personal prereleases
 
-The required gate is the Windows CI job in `.github/workflows/ci.yml`. It
-covers formatting, lint, typecheck, unit tests with coverage floors, the
-fixed-list static PowerShell suites, dependency audit, deterministic build,
-committed generated artifacts, and the production-artifact scan.
+Use [the short checklist](docs/testing-and-recovery.md#personal-prereleases)
+for owner-use Windows prereleases, including 0.21.0-beta.1. Use existing
+applicable results, verify the package and check affected behavior. Unrun
+broad and manual checks need no exception. Stable releases and broader
+distribution retain the full matrix. See ADR-100.
 
-`npm run test:coverage` uses Node's built-in test runner against the loaded
-`src/app` and `src/firefox` modules. The CI floors are 80% line coverage and
-80% function coverage. Branch coverage is reported but not a fail threshold
-because several typed error paths are not worth extra padding tests. Svelte
-hosts, privileged Firefox runtime, generated artifacts, and tests themselves
-are outside this gate.
+## 9. Documentation and decisions
 
-Do not write tests whose only purpose is to satisfy the coverage floor. If
-coverage drops, add or fix tests that prove real mapping, bounds, errors,
-cleanup, or fail-open behavior. Do not add tautological assertions, unused
-helpers, copied branches, or otherwise-dead code that exists only to be
-executed by the reporter.
+Update only what changed. Keep current guidance in `docs/`, sequencing in
+`plans/` and historical evidence in `docs/research/`. A brief note in the
+change is enough for a routine decision. Use an ADR for a lasting architectural
+tradeoff or required review. Mark superseded decisions and leave the original
+record intact.
 
-Locally, run the same commands CI runs when practical (`npm run verify`, and
-the Windows PowerShell 5.1 static suite when that runtime is available). If a
-local run is skipped, record it as `not run` and rely on CI. Do not claim a
-check passed without evidence.
+Update `docs/firefox-internals-map.md` for new or changed Firefox dependencies,
+`docs/security-and-privacy.md` for changed privileged flows, dependencies,
+installation, persistence or exposure, and `docs/testing-and-recovery.md`
+for changed tests or recovery. Sync release metadata and user guidance when
+their facts change. There is no routine tracker or version bump chore.
 
-### 8.2 Release mass tests
+## 10. Git and handoff
 
-Before a release tag or publication, run the complete matrices in
-`docs/testing-and-recovery.md`, including real Firefox checks that CI cannot
-run. Those matrices exist to prove the shipped package, not to slow every
-development iteration.
+Use a separate branch for independent or risky work. Respect the owner's
+requested workflow. Keep commits focused. Reference an issue if relevant.
+Commit generated artifacts only when required for installation and document
+the source command. Do not publish, push a release tag or contact others
+without authorization.
 
-For `0.19.0-beta.1` only, the project owner explicitly approved publication
-after CI passes on 2026-10-01 while the remaining manual/hardware rows stay
-`not run`: assistive technology, high-DPI/system colors, device/account/extension
-coverage, GUI/UAC, and physical cross-application pointer scenarios. The exact
-limits and completed automated evidence are recorded in
-`docs/research/firefox-157-0.19.0-beta.1-release-validation.md`. This is a
-one-time validation exception, not a passed-test claim or a waiver for later
-releases. Safety, privacy, fail-open, native-UI ownership, and the Windows
-stable support boundary remain unchanged.
+## 11. Done
 
-For `0.20.0-beta.1` only, on 2026-11-09 the project owner explicitly answered
-“核准本次例外並發布” after reviewing the candidate, passing CI/CodeQL, automated
-Firefox 159 evidence, identical independent builds and extracted-package recovery.
-Publication may proceed after final CI with the remaining manual/hardware/UAC,
-clean-machine/network-capture, physical interruption/ACL, accessibility/DPI/input,
-and real-account/extension/permission/early-network matrices still marked `not run`.
-The exact scope is `docs/research/firefox-159-0.20.0-beta.1-release-validation.md`.
-This is a new, one-release validation exception, not an extension of the 0.19
-exception or a passed-test claim. Safety, privacy, fail-open, native-UI ownership
-and the Windows stable support boundary remain unchanged.
-
-The lists below are the release and mass-test contract. During rapid
-development they are not a per-issue Definition of Done. Record unrun rows
-honestly as `not run`.
-
-Every runtime or UI release check should verify, as applicable:
-
-- clean cold start and restart;
-- successful shell initialization;
-- deliberately broken entry, bundle, CSS, host, controller, or required
-  capability while native UI remains usable;
-- a second normal browser window;
-- a private window, or an explicitly documented complete native fallback;
-- deterministic cleanup after window close or runtime disposal;
-- no new unhandled Browser Console exception;
-- no duplicated hosts, roots, listeners, timers, observers, native views, or
-  process-global initialization;
-- exact commands, environment, and observed results in the release record.
-
-Every edge-surface release check should additionally verify:
-
-- its matching pointer and keyboard reveal paths;
-- focus and popup holds, delayed hide, `Escape`, and focus restoration;
-- both adjacent corners and collision behavior;
-- narrow, short, maximized, restored, fullscreen, and high-DPI layouts where
-  relevant;
-- reduced motion, forced colors, and transparency/blur fallback;
-- zero permanent content margin while hidden;
-- disposal during a pending hold or hide delay.
-
-Any release that hides native UI must additionally test Browser fullscreen, DOM
-fullscreen, customize mode, Browser Toolbox, DevTools, native prompt and dialog
-surfaces, emergency fallback, safe start, missing activation CSS, retained
-native access paths, and OS window controls.
-
-Do not mark a test as passed without evidence. If a test cannot be run, mark it
-`blocked` or `not run` and explain why.
-
-## 9. Documentation and research records
-
-- Long-lived current knowledge belongs in `docs/`.
-- Ordered implementation work and milestone sequencing belong in `plans/`.
-- Historical compatibility and validation evidence belongs in
-  `docs/research/`.
-- Do not rewrite historical records merely because a later issue superseded
-  their architecture. Add an ADR and update current normative documents.
-- Update `docs/architecture-decisions.md` for a new architectural tradeoff.
-- Update `docs/firefox-internals-map.md` whenever a Firefox symbol, event, DOM
-  ID, URI, preference, command, or source path is introduced or changed.
-- Update `docs/security-and-privacy.md` when a new privileged data flow,
-  dependency class, installer behavior, persistence path, or
-  content-accessible resource is introduced.
-- Update `docs/testing-and-recovery.md` when the current test, failure, recovery,
-  edge-interaction, or native-access matrix changes.
-- Keep README status, issue #1, plans, and package version synchronized after
-  every completed milestone.
-- Do not write statements such as “Firefox should do this” without source or
-  runtime evidence. Create a research spike when uncertain.
-
-## 10. Git and pull-request discipline
-
-- Work on a dedicated branch unless the user explicitly requests a direct
-  change.
-- Reference the issue in commits and the pull request when one exists.
-- Keep commits reviewable and avoid unrelated formatting churn.
-- Pull requests must include environment details, research sources, commands
-  run, results, documentation changes, and known remaining risks. During rapid
-  development, CI is the required validation gate. Real Firefox,
-  failure-injection, and mass-matrix evidence is required for release work,
-  not every ordinary pull request. Record unrun checks as `not run`.
-- Generated artifacts may be committed only when the installation model
-  requires them and the source-to-artifact command is documented.
-- Do not rewrite or silently remove an accepted architecture decision. Mark it
-  superseded and add the replacement decision.
-- Documentation-only changes must still identify which statements were checked
-  against current code, manifest, merged issues, and validation records.
-
-## 11. Definition of Done
-
-An ordinary issue is complete when:
-
-- acceptance criteria are verifiably satisfied or explicitly revised with
-  owner approval;
-- CI is able to pass for the change;
-- no tests were added solely to raise coverage;
-- native fallback and recovery design remain intact;
-- new Firefox internal dependencies are isolated and documented with current
-  source references;
-- security and privacy effects were reviewed; any safety-rule change has
-  explicit project-owner approval;
-- README, plans, current documentation, issue #1, and decision records are
-  synchronized where affected;
-- no high-risk workaround is disguised as a normal abstraction;
-- no test result, compatibility claim, completion state, or platform-support
-  claim is overstated.
-
-A release is complete only when the mass-test and real Firefox matrices in
-`docs/testing-and-recovery.md` have also been run and recorded.
+The requested outcome works within the constraints above. Summarize the
+change, checks and material gaps briefly. For live evidence include the
+Firefox build and environment. Never claim an unrun check, release or new
+support scope. Known safety, privacy, recovery or package-integrity failures
+block release.

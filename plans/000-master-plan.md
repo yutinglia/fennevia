@@ -60,7 +60,7 @@ Firefox-owned.
 The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
 (BuildID `20261218144139`). It restores native widget names in Customize
 and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+`0.20.0-beta.1`. See [candidate evidence and limitations](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
 
 As of 2026-11-09, public prerelease package `0.20.0-beta.1` is published
 for Windows x64, with Firefox 159.0.1 BuildID 20261102144711 automated
@@ -1050,25 +1050,15 @@ and hashes. Generated files are never hand-edited.
 | Logs expose browsing data                                | Default-deny schemas, redaction, hostile-value tests, no network sink                      |
 | External code is copied without permission               | MPL-2.0 policy, exact provenance gate, root third-party inventory, prohibited unclear code |
 
-## 9. Issue execution rules
+## 9. Working on the project
 
-- Complete shared foundations before feature-specific UI.
-- Runtime changes must preserve active-mode plus complete native reveal and
-  fail-open recovery design. During rapid development, CI is the ordinary
-  proof gate; the complete real-Firefox matrices run at release.
-- #15 and #16 completed the initial MVP activation and hardening gates; later
-  Firefox updates follow the executable compatibility workflow.
-- Feature issues use the shared #31 edge contract and the #9 bridge boundary.
-- Research work must produce reproducible evidence or a clear negative result,
-  not a list of links.
-- Acceptance criteria may be refined with evidence but never silently weakened.
-- Useful deferred work becomes a separate issue.
-- A proposal that approaches fork-level maintenance, broad native-DOM
-  replacement, or security-sensitive UI replacement requires a dedicated ADR
-  and security review.
-- Current normative documents must be synchronized when an issue closes.
-  Historical research records remain unchanged.
-- The project is currently under rapid development. Ordinary issues use CI as
-  the required proof gate. The complete real-Firefox and mass-test matrices
-  run at release. Safety, privacy, and fail-open rules may be updated or
-  relaxed only with explicit project-owner approval.
+A direct owner request is sufficient for routine changes. Use plans and
+issues when they help sequence dependencies. Keep acceptance criteria clear,
+preserve the shared #31 surfaces and #9 bridge, and update affected guidance.
+Keep historical records intact.
+
+Follow [the development workflow](../docs/development-workflow.md) and
+[personal prerelease checks](../docs/testing-and-recovery.md#personal-prereleases)
+under ADR-100. Changes approaching a fork, broad native-DOM replacement or
+security-sensitive UI replacement still require a dedicated ADR and security
+review. Native access, fail-open recovery and privacy requirements remain.

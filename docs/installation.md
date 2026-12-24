@@ -467,8 +467,8 @@ pwsh -NoProfile -File .\tests\release-packaging.Tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\release-packaging.Tests.ps1
 ```
 
-The final real-Firefox release recovery check must consume the extracted
-release rather than repository install bytes:
+For installer recovery validation, use the extracted package on a marked test
+pair. This checks the actual packaged files.
 
 ```powershell
 pwsh -NoProfile -File .\tests\firefox-release-recovery.ps1 `
@@ -477,7 +477,7 @@ pwsh -NoProfile -File .\tests\firefox-release-recovery.ps1 `
   -PackageRoot '<EXTRACTED_RELEASE_ROOT>'
 ```
 
-The current package is `0.18.0-beta.1` and contains 16 source-installed files:
+The current `package-manifest.json` lists 16 source-installed files,
 two program files and 14 exact profile artifacts (the manifest, bootstrap, one
 generated private bridge ESM, seven runtime modules, one first-paint hide
 stylesheet, and three generated shell files). Each root also receives its byte-identical installer ownership record;
@@ -490,46 +490,46 @@ unintended line-end conversion; normalize the source according to that contract
 first. Run `npm run build` before package preview whenever frontend/Firefox
 source or build configuration changes; the command rebuilds the exact shell and
 bridge directories and synchronizes package hashes.
-Before a real install or update, also run the runtime/package gates:
+
+### Local prerelease
+
+Use the [personal prerelease checklist](testing-and-recovery.md#personal-prereleases).
+Reuse an already verified package when its inputs match. To make a new
+one, start at the clean repository root in PowerShell 7 with the pinned
+[toolchains](../installer/README.md) and dependencies installed. Each run
+uses fresh directories. Packaging verifies the inventory and checksum.
 
 ```powershell
-npm run test:powershell
-npm run verify
-pwsh -NoProfile -File .\scripts\check-production-artifacts.ps1 `
-  -ArtifactRoot .\profile\chrome\fennevia `
-  -InventoryPath .\package-manifest.json
+$run = Get-Date -Format yyyyMMdd-HHmmss
+$native = Join-Path $PWD "installer/out/$run"
+npm --prefix installer run package:native -- $native &&
+  pwsh -NoProfile -File .\scripts\build-release.ps1 `
+    -OutputDirectory ".release/$run" -NativeInstallerDirectory $native
 ```
 
-Maintainers build the native distribution, then stage a release from a clean
-checkout into a new empty directory (replace VERSION with package.json):
+Use `scripts/verify-release.ps1 -PackageRoot <EXTRACTED_RELEASE_ROOT>` to
+check an extracted copy. Keep the ZIP and checksum for recovery.
+
+### GitHub publication
+
+GitHub runs the full preflight automatically. It installs pinned dependencies,
+checks the project and installer, builds the native executables twice in
+independent directories, compares ZIPs and manifests, validates the checksum
+and tests extraction into a path containing spaces and Unicode. To rehearse
+locally with an existing annotated tag on HEAD, use PowerShell 7.4 or later.
 
 ```powershell
-npm --prefix installer ci --ignore-scripts
-npm --prefix installer run package:native -- out/native
-pwsh -NoProfile -File .\scripts\build-release.ps1 `
-  -OutputDirectory .\.release -NativeInstallerDirectory .\installer\out\native
-pwsh -NoProfile -File .\scripts\verify-release.ps1 `
-  -PackageRoot .\.release\fennevia-<VERSION>
-```
-
-Publication requires the complete clean-tree preflight, which runs exact
-dependency installation, root and installer verification, builds both native
-executables in two separate source/Cargo directories, compares ZIP and manifest bytes,
-validates the checksum, and smoke-tests extraction into a Unicode/space path:
-
-```powershell
-$output = Join-Path ([IO.Path]::GetTempPath()) "fennevia-release-preflight"
+$tag = "v" + (Get-Content -Raw package.json | ConvertFrom-Json).version
+$output = Join-Path ([IO.Path]::GetTempPath()) ("fennevia-preflight-" + [guid]::NewGuid())
 pwsh -NoProfile -File .\scripts\release-preflight.ps1 `
-  -OutputDirectory $output `
-  -ExpectedTag v<VERSION> `
-  -RequireAnnotatedTag
+  -OutputDirectory $output -ExpectedTag $tag -RequireAnnotatedTag
 ```
 
 Native frontend/worker smoke requires an unelevated token. On elevated build
 hosts (including GitHub-hosted Windows runners), preflight reports
 `nativeSmokeStatus=not-run` and `reason=elevated-build-host`. It still verifies
-both archive builds and extracted inventories. This does not waive the manual
-GUI/UAC release gates; never disable the GUI's elevated-startup guard for CI.
+both archive builds and extracted inventories. Keep the GUI's elevated-startup
+guard enabled. Use an unelevated host when testing the GUI.
 
 The output directory must be empty and the Git tree must be clean. The tag must
 be an annotated tag resolving to `HEAD`. The tag-triggered GitHub workflow
@@ -541,8 +541,8 @@ manually dispatched rehearsal defaults to `publish=false`. If draft creation or
 remote verification fails, inspect the still-draft release and explicitly
 delete it before retrying; never silently reuse unknown assets.
 
-Real-Firefox evidence must use the marker-owned profile and copied program,
-include cold start after install and uninstall, and finish with no Fennevia files,
-logs, or running test process. The current observed matrix is maintained in
+Real installer lifecycle checks use the marker-owned profile and copied program,
+include cold starts after install and uninstall, and finish with no Fennevia files,
+logs or running test process. The current observed matrix is maintained in
 `docs/testing-and-recovery.md` and
 `docs/research/fennevia-installer-validation.md`.

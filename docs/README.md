@@ -24,9 +24,13 @@ English.
 - [Native installer build and use](../installer/README.md) — Tauri, offline
   WebView2, saved Firefox/profile locations and independent PowerShell backup.
 - [Native installer validation](research/tauri-installer-release-validation.md)
-  — automated evidence and unrun manual release gates for ADR-095–097.
+  — automated evidence and remaining manual checks for ADR-095–097.
 - [Local extensions](local-extensions.md) — import trusted Firefox-compatible
   folders/XPI/ZIP files, review access, manage restoration, and recover safely.
+- [Personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
+  — routine checks for the owner and when to do more.
+- [0.21.0-beta.1 candidate checks](research/firefox-162-0.21.0-beta.1-release-validation.md)
+  — Windows x64 Firefox 162.0.2 evidence and limitations.
 - [0.20.0-beta.1 release validation](research/firefox-159-0.20.0-beta.1-release-validation.md)
   — Firefox 159 evidence, published package and remaining validation limits.
 - [Security policy](../SECURITY.md) — supported security-reporting scope and how
@@ -34,17 +38,17 @@ English.
 
 ## For contributors
 
-Read these before changing code or current documentation:
+Start with [AGENTS.md](../AGENTS.md) and the affected files. Use the
+following references as needed.
 
-1. [Agent and repository rules](../AGENTS.md)
-2. [Contributing](../CONTRIBUTING.md)
-3. [Current project status](current-status.md)
-4. [Master plan](../plans/000-master-plan.md)
-5. [Shell roadmap](../plans/002-shell-roadmap.md)
-6. [Development setup](development-setup.md) — recommended entry:
+1. [Contributing](../CONTRIBUTING.md)
+2. [Current project status](current-status.md)
+3. [Master plan](../plans/000-master-plan.md)
+4. [Shell roadmap](../plans/002-shell-roadmap.md)
+5. [Development setup](development-setup.md) — recommended entry:
    `scripts/fennevia.ps1` or `npm run env`
-7. [Development workflow](development-workflow.md)
-8. [Research playbook](research-playbook.md)
+6. [Development workflow](development-workflow.md)
+7. [Research playbook](research-playbook.md)
 
 ## Current technical documentation
 
@@ -59,9 +63,8 @@ Read these before changing code or current documentation:
   ADRs, including the historical reasoning behind current choices.
 - [Firefox internals map](firefox-internals-map.md) — unsupported Firefox APIs,
   DOM, commands, events, ownership, and compatibility obligations.
-- [Testing and recovery](testing-and-recovery.md) — current automated and real
-  Firefox validation contract, including the rapid-development CI gate, Node
-  coverage floors, and the release mass-test matrices.
+- [Testing and recovery](testing-and-recovery.md) — focused local checks, Windows CI,
+  personal prereleases, full qualification and recovery.
 - [Firefox stable-update workflow](firefox-update-workflow.md) — how to validate,
   disable, repair, or update Fennevia around Firefox changes.
 - [Firefox 155 compatibility investigation](research/firefox-155-compatibility.md) —

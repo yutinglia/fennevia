@@ -1,11 +1,11 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
   - name: Project plans and architecture
     url: https://github.com/yutinglia/fennevia/tree/main/plans
-    about: Review the roadmap and blockers before opening implementation work.
+    about: Browse the roadmap if you need background.
   - name: Firefox research playbook
     url: https://github.com/yutinglia/fennevia/blob/main/docs/research-playbook.md
-    about: Follow this process for Firefox internal API or update-related failures.
+    about: Find tips for investigating a Firefox change.
   - name: Security controls and dependency review
     url: https://github.com/yutinglia/fennevia/blob/main/docs/security-controls.md
     about: Check security triggers, artifact rules, resource exposure, installer safety, and dependency review requirements.

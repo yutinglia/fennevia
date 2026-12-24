@@ -6,6 +6,20 @@ browser DOM, the copied-program installer target, and the marker-owned
 development profile. It does not authorize modifying a daily-use Firefox tree,
 weakening ownership checks, or claiming support for an untested platform.
 
+## Personal compatibility check
+
+For the owner's own build, identify the exact release and BuildID. Verify
+the affected paths in a clean, marked copy, including shell activation and
+native recovery. Check changed internals against release source and record
+what actually ran. A short note with the result and limitations is enough.
+Use the [personal prerelease checklist](testing-and-recovery.md#personal-prereleases).
+
+The rest of this guide is the full transition procedure. Select the relevant
+steps for troubleshooting. A routine version check needs no historical
+rebuild, four-repository survey, benchmark series or dedicated report.
+Keep isolation, privacy, installer ownership and recovery safeguards on
+every path. New support claims still need real evidence.
+
 ## 1. Start an update record
 
 Create one file below `docs/research/` before changing compatibility code. Use

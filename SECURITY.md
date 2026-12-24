@@ -8,22 +8,20 @@ APIs. It has not completed an independent security audit and must not be treated
 as a hardened production security boundary or a stable daily-driver product.
 
 Use a dedicated Firefox profile, verify release checksums, retain the exact
-release archive for recovery, and read the Firefox 153/154 testing warning
+release archive for recovery, and read the package's tested-version warning
 before installation. Later Firefox versions may break the shell; confirming
 install is not a working promise.
 
 ## Supported versions
 
-The current public security-reporting scope is:
+The current public prerelease is [0.20.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.20.0-beta.1)
+for Windows x64, with [Firefox 159.0.1 release evidence](docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
+See [current status](docs/current-status.md) for candidate and historical
+builds. Please include the affected version in private reports.
 
-| Fennevia | Firefox | Platform | Status |
-| --- | --- | --- | --- |
-| `0.18.0-beta.1` | Stock Firefox 153.0.4, 154.0, and 154.0.1 release; Build IDs `20260810162159` / `20260812182057` / `20260824154132` | Windows x64 | Current public prerelease; later majors install only after an explicit no-promise warning |
-
-The installer rejects Firefox older than 153 for install, update, repair, and
-enable operations. Firefox 153, 154, and newer majors may be installed after
-the warning that only 153 and 154 are tested. Linux, macOS, Firefox ESR, Beta,
-and Nightly are not supported by this release.
+The installer accepts release-channel Firefox 153 and newer after a
+compatibility warning. Linux, macOS, Firefox ESR, Beta and Nightly remain
+outside the supported scope.
 
 The `main` branch is development source, not a supported release channel. A
 Firefox update can move an existing installation onto an untested major.

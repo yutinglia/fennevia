@@ -22,19 +22,24 @@ PowerShell console scans registry/common locations and offers the same saved
 pairs without requiring the native GUI or worker.
 
 Build prerequisites: pinned Node/npm through nvm-windows, Rust 1.99.1, Visual
-Studio C++ build tools and Windows x64. From the root install lint dependencies
-with `npm ci --ignore-scripts`, then:
+Studio C++ build tools and Windows x64. Install the pinned dependencies
+from the repository root.
 
 ```text
-cd installer
 npm ci --ignore-scripts
+npm --prefix installer ci --ignore-scripts
+```
+
+For a personal ZIP, follow the [local packaging steps](../docs/installation.md#local-prerelease).
+To reproduce the full installer checks locally, run the following in `installer/`.
+
+```text
 npm run verify
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
 npm run build:native
 npm run smoke:native
-npm run package:native -- out/native
 ```
 
 The packaging output must be empty. Packaging downloads the pinned Microsoft
@@ -57,7 +62,9 @@ pwsh -NoProfile -File scripts/build-release.ps1 -OutputDirectory .release `
 source and Cargo target directories and compares manifests and ZIP bytes. It requires a clean
 checkout. Extracted GUI/worker smoke runs only from an unelevated token; elevated
 build hosts report `nativeSmokeStatus=not-run` without weakening the GUI guard.
-The manual GUI/UAC release gates still apply. It does not publish a release.
+For [personal prereleases](../docs/testing-and-recovery.md#personal-prereleases),
+manual GUI/UAC checks are optional unless the change requires them.
+Preflight does not publish a release.
 The old C#/WinForms launcher is retained
 only for legacy fixtures/explicit fallback packaging, not the default release.
 

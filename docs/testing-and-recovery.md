@@ -1,9 +1,41 @@
 # Testing and Recovery
 
+## Personal prereleases
+
+Starting with `0.21.0-beta.1`, use this checklist for personal Windows x64
+prereleases, including those published through GitHub (ADR-100).
+
+1. **Check the change.** Use a passing Windows CI run or the corresponding
+   local checks for a local build. For a shell change or a new Firefox build,
+   start the shell on a marked copy and check the affected behavior and native
+   fallback. For installer changes, check the affected transaction and recovery.
+   Reuse results when the relevant code, packaged bytes and environment match.
+2. **Verify the package.** Use the clean-tree [packaging steps](installation.md#local-prerelease)
+   and check the manifest and ZIP checksum. For a local copy, one verified
+   build is enough. No GitHub run, tag or publication is needed for local use.
+   For publication, require green CI and the existing annotated-tag workflow.
+   Let the workflow perform its own double builds and digest checks.
+3. **Report briefly.** Give the version, relevant results and material gaps.
+   A short release note or existing test record is enough. Group optional
+   checks as `not run` without a separate waiver or per-row sign-off.
+
+The full matrices below are references for this path. Manual UAC, clean
+machines, DPI, screen readers, hardware, third-party accounts, repeated
+performance runs and unrelated failure cases are optional unless needed for
+the change or an explicit claim. Never skip a triggered security review,
+its required tests, or a known regression in the affected path. A failed
+required check blocks release. Do not infer new support from installation.
+
+Use full qualification for stable releases, broader distribution, or an
+explicit request for the full matrix. The detailed release requirements
+below describe that qualification unless they protect a specific boundary
+or are enforced by CI or packaging. The 0.19 and 0.20 exceptions remain
+historical. No policy change authorizes publication.
+
 ## Local extensions (ADR-098, released in 0.20)
 
-Ordinary gate: `node --test tests/local-extensions.test.mjs`, then root
-`npm run verify` and Windows PowerShell 5.1 static suite. The state-machine tests
+For local extension changes, start with `node --test tests/local-extensions.test.mjs`.
+Windows CI runs the root suite and Windows PowerShell 5.1 checks. The state-machine tests
 cover consent/cancel, registry validation, conflicts/races, interrupted updates,
 late completion, external changes, disposal and restart intent.
 
@@ -27,7 +59,7 @@ the native addon appears, before waiting for the UI transaction to settle; the
 next boot must restore it or retain an explicit interrupted checkpoint, never
 hang on an orphaned window-global I/O promise.
 
-At release additionally verify cold AutoConfig restoration, second normal/private
+For full qualification additionally verify cold AutoConfig restoration, second normal/private
 windows, safe start, Troubleshoot Mode, native fallback, simultaneous native
 installs, interrupted I/O and shutdown, unknown/corrupt registry recovery, no Console
 exceptions, native picker, both locales, keyboard/focus, narrow/high-DPI/forced
@@ -41,7 +73,9 @@ and back up the dedicated `fennevia/local-extensions` directory before manually
 moving it aside and re-adding trusted packages. Never repair by editing Firefox
 addon databases or storage. See [user instructions](local-extensions.md).
 
-The Tauri installer adds a separate Windows gate: run
+## Native installer
+
+To reproduce the Windows CI checks for the Tauri installer, run
 `npm --prefix installer run verify`, then in `installer/` run
 `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
 `cargo test --locked --workspace`, and `cargo build --locked --workspace`.
@@ -50,7 +84,7 @@ CI installs the pinned Rust toolchain and runs these checks in the existing
 Windows job. `npm --prefix installer run smoke:native` is an additional local
 native-WebView frontend-ready IPC and authenticated, non-mutating worker IPC check,
 not a substitute for interaction tests.
-Existing root/frontend/PowerShell tests remain required.
+CI runs the root, frontend and PowerShell tests as well.
 
 The native transaction tests execute all six lifecycle actions on disposable
 synthetic roots, inject faults after each operation and between replacement
@@ -69,15 +103,14 @@ two separate source/target directories and compares the complete ZIP and manifes
 It runs extracted native smoke only with an unelevated Windows token. Elevated
 build hosts, including GitHub-hosted Windows runners, report
 `nativeSmokeStatus=not-run` and `reason=elevated-build-host`; the GUI continues to
-reject elevated startup. This build-environment exclusion does not waive the
-unelevated GUI, real UAC or other manual release gates below.
+reject elevated startup. Record the exclusion. Full qualification still covers unelevated GUI and real UAC.
 Never publish with `TestAllowDirtySource`; that switch is only for local fixtures.
 
 Native UAC accept/cancel/different-account flows, exhaustive renderer permission
 attacks, killed-worker/power-loss recovery, physical disk-full and ACL-race
 injection, running/restarting real Firefox, clean-machine launch, network capture,
-screen-reader/DPI/keyboard flows and the complete release matrix remain unrun
-gates. Current evidence is in `docs/research/tauri-installer-release-validation.md`;
+screen-reader/DPI/keyboard flows and the complete matrix are full-qualification
+checks. Current evidence is in `docs/research/tauri-installer-release-validation.md`;
 initial and transaction-only records remain historical. No release publication
 or new Firefox compatibility evidence is implied by installer file tests.
 
@@ -94,27 +127,24 @@ Exact historical command output, first causal failures, and milestone-specific
 Firefox evidence remain in `docs/research/`. Do not rewrite those records when a
 later ADR supersedes their production architecture.
 
-## Rapid-development vs release testing
+## Everyday checks
 
-The project is currently under rapid development. Ordinary implementation,
-review, and documentation work uses the Windows CI job in
-`.github/workflows/ci.yml` as the required gate: formatting, lint, typecheck,
-unit tests with 80% line and function coverage floors on loaded `src/app` and
-`src/firefox` modules, fixed-list static PowerShell suites, dependency audit,
+Use [focused checks](development-workflow.md#everyday-work) locally.
+For merging, the Windows job in `.github/workflows/ci.yml` checks formatting,
+lint, types, unit tests with 80% line and function coverage floors on
+loaded `src/app` and `src/firefox` modules, static PowerShell suites,
+dependency audit,
 deterministic build, committed generated artifacts, and the production-artifact
-scan. Locally, `npm run verify` exercises the shared gate; on Windows, repeat
-the fixed-list suite under Windows PowerShell 5.1 to match the final CI row.
+scan. To reproduce the root checks locally, run `npm run verify` and the
+fixed-list suite under Windows PowerShell 5.1.
 Do not add tests whose only purpose is to satisfy the coverage floor.
 
-The matrices in sections 4–7 and 12, plus the real Firefox harnesses, are the
-**release mass-test contract**. They prove a tagged package. They are not a
-per-pull-request Definition of Done during rapid development unless the project
-owner asks for them or the change is a release. Record unrun mass-matrix rows as
-`not run`. Do not imply they passed because CI passed.
+Use the [personal prerelease checklist](#personal-prereleases) for owner
+builds. Sections 4–7 and 12 are the full qualification matrix. Security,
+privacy, fail-open and native-UI ownership rules remain in force. Changing
+them requires explicit owner approval recorded in the current documents.
 
-Safety, privacy, fail-open, and native-UI ownership rules remain in force.
-Updating or relaxing them requires explicit project-owner approval. See
-ADR-039.
+### Historical exceptions
 
 On 2026-10-01 the owner explicitly approved the `0.19.0-beta.1` prerelease
 after successful CI with the remaining manual/hardware checks recorded as
@@ -140,15 +170,15 @@ safety/privacy/fail-open/native-UI rules or create new platform support.
 The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
 (BuildID `20261218144139`). It restores native widget names in Customize
 and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate checks and remaining gates](research/firefox-162-0.21.0-beta.1-release-validation.md).
+`0.20.0-beta.1`. See [candidate evidence and limitations](research/firefox-162-0.21.0-beta.1-release-validation.md).
 
 As of 2026-11-09 the `0.20.0-beta.1` candidate has automated Windows x64 Firefox
 159.0.1 BuildID `20261102144711` evidence, passing main CI/CodeQL, independent
 identical native/package builds, extracted native IPC and complete copied-target
 recovery. See the 159 release record for exact source/package hashes, publication
 state, performance observations and the explicitly approved unrun rows. The
-installer's tested-major metadata now includes 153, 154, 157 and 159; older builds
-retain historical evidence rather than a current-candidate rerun.
+published 0.20 installer lists 153, 154, 157 and 159. The 0.21 candidate adds
+162 and qualifies for personal use under ADR-100.
 
 Historical public baseline, 2026-10-01:
 
@@ -257,8 +287,6 @@ Use the exact Node.js and npm versions in `.nvmrc` and `package.json`.
 
 ```powershell
 npm ci --ignore-scripts --no-fund
-npm run dependencies:audit
-npm run test:powershell
 npm run verify
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
@@ -278,9 +306,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 - package-manifest synchronization;
 - exact production artifact scanning.
 
-This command set is the ordinary development gate. During rapid development,
-making CI pass is sufficient. Do not expand it into the real Firefox matrices
-below unless the change is a release.
+These commands reproduce the root CI checks. For a small change, run the
+relevant test directly. Use the [personal prerelease checklist](#personal-prereleases)
+to select any additional Firefox checks.
 
 Run the artifact gate directly when diagnosing package output:
 
@@ -312,7 +340,7 @@ Release packaging has additional fixed-list coverage in
 PowerShell 5.1. GUI coverage includes the dedicated elevation-state namespace,
 exclusive creation, bounded input, owner-only ACL, explicit cleanup failure,
 and plan-digest revalidation. Installer discovery also requires a successful
-writability probe to leave no temporary residue. Release checks require two
+writability probe to leave no temporary residue. Publication checks require two
 byte-identical ZIPs, a compiled
 `FenneviaSetup.exe`, module-scoped button/list/checkbox event-flow,
 localized system-font, DPI/responsive-layout, and confirmation/elevation-state
@@ -322,9 +350,9 @@ explicit registered-profile mode, exact supported Firefox major-version gate
 (153+; older rejected), pre-mutation rejection, untested-newer warning text, and
 disable/uninstall recovery after an older Firefox update. Real double-click,
 UAC, and system-Firefox GUI installs are release-matrix work and are `not run`
-on ordinary pull requests. Before a tag,
-also run the clean-tree preflight and a real Firefox install/no-op/disable/
-repair-or-update/enable/uninstall smoke test from the extracted ZIP.
+on ordinary pull requests. For full qualification, also run the complete
+install/no-op/disable/repair-or-update/enable/uninstall smoke test from the
+extracted ZIP.
 
 The release-specific real recovery wrapper injects a missing ownership-proven
 frontend bundle only below the marker-owned test profile, hard-disables the
@@ -364,14 +392,12 @@ pwsh -NoProfile -File .\tests\firefox-release-recovery.ps1 `
 | Unsafe package target            | Preflight rejects before mutation                                                                                                             |
 | Cleanup/reinstall                | No owned residue, stale process, or unexplained cache action                                                                                  |
 
-Every expected result requires evidence. A check mark without environment,
-command, and observation is insufficient. During rapid development, this matrix
-is a release check, not a per-change requirement.
+For full qualification, record the environment, command and observation for
+each case. For personal prereleases, select the relevant cases above.
 
 ## 5. Current shell-frame and edge-controller matrix
 
-The release mass-test contract for shell or feature changes that can affect #31
-is:
+Use these cases for full qualification or select the relevant ones for a change to #31.
 
 ### Ownership and mount
 
@@ -1088,7 +1114,7 @@ production artifacts accepted.
 Those runs do not prove every enabled provider. Search suggestions appear only
 when Firefox's own Search Suggestions provider, engine, prefs, private policy,
 and current network conditions publish them; Fennevia adds no fallback engine
-or request. The release matrix still must cover Firefox 153, history,
+or request. Full qualification still covers Firefox 153, history,
 bookmarks, open/switch tabs, autofill, keyword, extension/omnibox, actions,
 search suggestions enabled/disabled and remote allowed/denied, one-offs/search
 modes, rich results/native handoff, rapid replacement/close, pointer and
@@ -2318,14 +2344,9 @@ summarized in README, the master plan, the shell roadmap, architecture, issue
 
 ## 14. Result-reporting rules
 
-For every matrix row, record one of:
-
-- `pass`;
-- `fail`;
-- `blocked`;
-- `not run`.
-
-Include:
+For ordinary changes and personal prereleases, report the checks performed
+and material gaps. For full qualification, mark each row `pass`, `fail`,
+`blocked` or `not run` and provide the following details.
 
 - environment and project commit;
 - exact command/action;
@@ -2334,10 +2355,6 @@ Include:
 - privacy-safe log or screenshot reference;
 - cleanup/restoration result;
 - known limitation.
-
-During rapid development, `not run` is the expected status for mass-matrix and
-real Firefox rows on ordinary pull requests. Convert those rows to `pass` or
-`fail` before a release tag.
 
 Do not:
 
@@ -2400,7 +2417,7 @@ controls, untrusted adoption, arbitrary XUL wrappers, explicit overwrite,
 single-use preview tokens, missing capabilities, pending selection/read/write
 disposal, preference and native placement rollback, and fatal rollback failure.
 
-Release checks additionally require real OS open/save/cancel/overwrite dialogs,
+Full qualification additionally requires real OS open/save/cancel/overwrite dialogs,
 read-only/unwritable destinations, locked preferences, second/private windows,
 installed/missing extension adoption, keyboard and screen-reader announcements,
 narrow/high-DPI/system-color layouts, and disposal while a picker is open.

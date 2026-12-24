@@ -37,10 +37,9 @@ formal audit or penetration test.
 
 Current validated baseline:
 
-- public package `0.18.0-beta.1` prerelease;
-- Firefox 153.0.4 BuildID 20260810162159, 154.0 BuildID 20260812182057, and
-  154.0.1 BuildID 20260824154132, Windows x64; later majors may install after
-  an explicit no-promise warning;
+- Windows x64 Firefox release, with public and candidate evidence tracked in
+  [current status](current-status.md). Installation after a warning does not
+  establish support.
 - copied Firefox program plus marker-owned development profile;
 - native Firefox DOM and complete transient access retained;
 - functional vertical tabs/compact address launcher and bookmarks on a bounded
@@ -85,7 +84,7 @@ remains pending.
 | Normal diagnostics                   | URLs, titles, queries, bookmarks, downloads, paths, secrets, or private data can leak                                                            | Default-deny schemas, stable codes, redacted stacks, no network sink, hostile-value tests; #12–#14/#32/#37 and ADR-037 errors contain fixed phase/code/symbol/build/window-kind only and never address/status/permission/action/extension/widget/bookmark/download source data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Extend the same fixed schema to later features                                                                                                                                                                                             | #3, #5, #9–#14, #32, #37; ADR-037                                                     |
 | Private-window state                 | State can leak to normal windows, process globals, preferences, or diagnostics                                                                   | Per-window lifecycle/frame/tabs/navigation/popup/Urlbar/browser-tools/bookmark/download instances, opaque generations, bounded unpersisted state, complete fallback on uncertainty; #12–#14/#32/#37 passed normal/second/private isolation and disposal; ADR-063 tags the sole active drag by window kind and makes normal/private inspection, hit-target resolution, and adoption mutually invisible                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Run ADR-042's pending second/private native-panel placement matrix and ADR-063's real cross-window rejection rows, then repeat for each later bridge and Firefox update                                                                    | #5, #9–#14, #31, #32, #37; ADR-037, ADR-042, ADR-063                                  |
 | Native security UI                   | Custom surfaces/native hiding can obscure permission/auth/certificate/extension/download-safety/dialog UI                                        | Native DOM retained; #13/#37 summarize fixed state/availability; ADR-059 merges only the visible Trust summary while retaining both bridge actions and the native panel; ADR-037/ADR-042 delegate detail/actions to original Firefox owners and clicked project hosts; ADR-056 moves only non-security hidden-toolbox popups to one health-checked project proxy, with movement failure revealing or suspending fail-open; ADR-057 never moves shared `#notification-popup` after show, preserves lazy owner creation, invokes Firefox's stored visible-anchor callback first, substitutes the proxy only before initial hidden-toolbox placement, restores exact ownership, and holds complete native chrome if routing is unavailable/ineffective—the owner-observed Firefox 154 AMO path currently uses that accepted fallback—while `show-translate` delegates to the Firefox translations owner; no sensitive panel data is exported; ADR-032 retains explicit navbar/sidebar access, modal/customize/DOM-fullscreen suspension, and emergency fallback; ADR-050 pending hide self-expires and yields to failed/suspended/active | Run ADR-042/ADR-056/ADR-057/ADR-059's pending native-panel/doorhanger placement, Trust-state, AMO install, translation, caption, focus, security-delay, and fallback matrix and repeat after Firefox updates                               | #7, #13, #15, #31, #37; ADR-032, ADR-037, ADR-042, ADR-050, ADR-056, ADR-057, ADR-059 |
-| Installer/updater/repair/uninstaller | Ambiguous/broad/reparse targets can overwrite/delete unrelated Firefox/profile data or adopt stale state                                         | Explicit canonical targets, create-and-delete writability proof, mode-specific marker/registration/ownership proof, dry run, dual ownership manifests, staging, hashes, journal, rollback, exact deletion; release mutations require strict package validation and Firefox major version 153 or newer; Repair accepts only one wholly absent side, one exact survivor/source, and no residue; one-sided Uninstall accepts only a valid survivor, absent peer metadata, and hash-matching present files; Disable/Uninstall remain recovery exits; the optional console and release GUI confirm the 153/154 testing warning and the displayed plan digest and never auto-select a default profile; the GUI may UAC-relaunch only after an explicit continue when the program directory is not writable, using an exclusive, bounded, owner-only non-reparse continuation file in the dedicated OS-temp namespace before recomputing `planSha256`                                                                                                                                                                                        | Revalidate for every platform/scope/compatibility change                                                                                                                                                                                   | #4, #16, #39, #57; ADR-033, ADR-036, ADR-040, ADR-048, ADR-049                        |
+| Installer/updater/repair/uninstaller | Ambiguous/broad/reparse targets can overwrite/delete unrelated Firefox/profile data or adopt stale state                                         | Explicit canonical targets, create-and-delete writability proof, mode-specific marker/registration/ownership proof, dry run, dual ownership manifests, staging, hashes, journal, rollback, exact deletion; release mutations require strict package validation and Firefox major version 153 or newer; Repair accepts only one wholly absent side, one exact survivor/source, and no residue; one-sided Uninstall accepts only a valid survivor, absent peer metadata, and hash-matching present files; Disable/Uninstall remain recovery exits; the optional console and release GUI confirm the package's tested-version warning and the displayed plan digest and never auto-select a default profile; the GUI may UAC-relaunch only after an explicit continue when the program directory is not writable, using an exclusive, bounded, owner-only non-reparse continuation file in the dedicated OS-temp namespace before recomputing `planSha256`                                                                                                                                                                                        | Revalidate for every platform/scope/compatibility change                                                                                                                                                                                   | #4, #16, #39, #57; ADR-033, ADR-036, ADR-040, ADR-048, ADR-049                        |
 | Release publication                  | Stale, nondeterministic, tampered, secret-bearing, wrong-source, or partially uploaded assets can execute privileged code                        | Canonical SemVer/tag contract, strict machine manifest, deterministic sorted ZIP with fixed timestamps, separate SHA-256, sensitive-data/path scan, clean-tree double build, annotated-tag-only workflow, draft with exact two-asset and GitHub digest verification before publish, download recheck                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Record exact first-publication run and repeat per release                                                                                                                                                                                  | #18, #39; ADR-036                                                                     |
 | Test-only performance evidence       | Firefox process records can expose origins, window URIs/titles, IDs, and threads                                                                 | Explicit harness mode immediately reduces raw records to numeric process/memory/CPU aggregates and fixed timings; static test rejects sensitive fields; no production caller or sink                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Revalidate API shape on every supported Firefox                                                                                                                                                                                            | #16; ADR-034                                                                          |
 | Test-only persisted-session evidence | Firefox SessionStore can expose complete browsing state, while preference or failure-injection residue can alter later starts                    | Explicit four-phase harness accepts only fixed local fixtures; default-deny evidence emits fixed IDs/counts/booleans; a stale marker blocks prepare; exact preference state, bundle bytes, one blank tab, and process baseline are restored; no production caller or sink                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Revalidate restore timing, lazy pending semantics, and cleanup on every supported Firefox                                                                                                                                                  | #46; ADR-035                                                                          |
@@ -101,9 +100,8 @@ blocker, not an implicit risk acceptance.
 
 ### 3.1 Current inventory
 
-`package-manifest.json` is the installed-file source of truth. Package
-`0.18.0-beta.1`
-contains the following profile paths:
+`package-manifest.json` is the installed-file source of truth. The current
+package contains the following profile paths.
 
 ```text
 chrome.manifest
@@ -706,7 +704,7 @@ Required preflight:
 Release-only preflight additionally requires a strict `RELEASE-MANIFEST.json`
 inventory and file hashes, package-manifest binding, supported Windows scope,
 and Firefox major version 153 or newer for install/update/repair/enable, plus
-an explicit warning that only 153 and 154 are tested. Enable binds
+an explicit warning stating which Firefox majors have evidence in that package. Enable binds
 to ownership's source-manifest hash. Disable/uninstall remain available when
 Firefox is older than 153.
 
@@ -798,10 +796,10 @@ triggered review requires explicit project-owner approval.
 
 ## 14. Required verification commands
 
-During rapid development, the ordinary gate is CI / `npm run verify`. The
-commands below remain the complete security-verification inventory. Real
-Firefox and extra packaging suites are the release mass-test contract unless
-the owner asks for them earlier. See ADR-039. `npm run verify` includes Node
+Windows CI checks the root suite. Use focused checks locally and the
+[personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
+to select relevant runs. All reviews and evidence triggered by section 13
+remain mandatory. `npm run verify` includes Node
 coverage floors (80% lines and 80% functions) on loaded `src/app` and
 `src/firefox` modules; do not add tests solely to raise those numbers.
 
@@ -809,24 +807,19 @@ Static/build baseline:
 
 ```powershell
 npm ci --ignore-scripts --no-fund
-npm run dependencies:audit
-npm run test:powershell
 npm run verify
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
-pwsh -NoProfile -File .\tests\release-packaging.Tests.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass `
-  -File .\tests\release-packaging.Tests.ps1
-pwsh -NoProfile -File .\tests\release-installer.Tests.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass `
-  -File .\tests\release-installer.Tests.ps1
-pwsh -NoProfile -File .\scripts\check-production-artifacts.ps1 `
-  -ArtifactRoot .\profile\chrome\fennevia `
-  -InventoryPath .\package-manifest.json
 ```
 
-Real Firefox baseline, required before a tagged release:
+Both PowerShell suites include release packaging and installation tests.
+The root verification also audits dependencies and scans the production
+artifacts. See the [individual commands](installation.md#8-verification-commands)
+when troubleshooting.
+
+For full qualification or an affected security boundary, use the relevant
+real Firefox checks below.
 
 ```powershell
 node .\tests\firefox-window-lifecycle.mjs `

@@ -1,6 +1,6 @@
 # Architecture
 
-## Managed local WebExtensions (ADR-098, unreleased)
+## Managed local WebExtensions (ADR-098, released in 0.20)
 
 `src/firefox/local-extensions.ts` lazily owns one optional process service;
 `local-extensions/native.ts` owns Firefox APIs and bounded disk copies,

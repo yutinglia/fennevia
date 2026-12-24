@@ -15,7 +15,7 @@ collision system, glass token set, or window-global coordination layer.
 The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
 (BuildID `20261218144139`). It restores native widget names in Customize
 and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+`0.20.0-beta.1`. See [candidate evidence and limitations](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
 Native Mini Window, Fire Button and tab group actions stay with Firefox.
 Custom group management remains deferred.
 
@@ -226,9 +226,9 @@ detach, and cross-window transfer on Firefox 154.0.1. The complete ordinary
 final probe cleanup. Private-window and complete Browser Console rows remain
 pending in `docs/testing-and-recovery.md` §6.1.
 
-The project is currently under rapid development. Ordinary shell work uses CI
-as the required gate; the complete real-Firefox matrices run at release. See
-ADR-039 and `AGENTS.md` section 8.
+Use focused checks for ordinary shell work and Windows CI for merging.
+For owner builds, follow the [personal prerelease checklist](../docs/testing-and-recovery.md#personal-prereleases)
+under ADR-100.
 
 Governance foundation:
 

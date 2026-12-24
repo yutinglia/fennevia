@@ -1,32 +1,24 @@
 # Contributing
 
-Fennevia is an experimental, owner-directed stock-Firefox browser-shell project.
-Contributions and agent-generated changes follow an issue-first workflow and the
-privileged-code constraints below.
+Fennevia is a personal project built on stock Firefox. A direct request,
+short issue or small pull request is enough to get started.
 
-## Before starting
+## Getting started
 
-1. Read `AGENTS.md`.
-2. Read `plans/000-master-plan.md`.
-3. For UI/feature work, read `plans/002-shell-roadmap.md` and #31.
-4. Read the complete issue body, blockers, accepted decisions, linked research
-   records, and current implementation.
-5. Inspect the latest relevant commits.
-6. Use the dedicated copied Firefox program and marker-owned development
-   profile. The recommended entry is
-   `pwsh -NoProfile -File .\scripts\fennevia.ps1` or `npm run env`.
-7. Do not begin while a listed blocker is open unless the owner explicitly
-   changes the dependency.
+- Read [AGENTS.md](AGENTS.md) and the files relevant to your change.
+  Use the [development guide](docs/development-workflow.md) as needed.
+- Keep the change focused. Include related fixes and flag unrelated ideas
+  briefly. Use an issue or plan when it helps coordinate work.
+- For live tests use the [isolated development setup](docs/development-setup.md).
+  Changes to native hiding or sensitive functionality still require their
+  specific review and recovery evidence.
 
 ## Current product boundary
 
-The MVP uses four independent floating surfaces:
-
-- top: primary controls;
-- left: vertical tabs plus compact HTTPS/protection address launcher;
-- center overlay: detailed address/search popup and native Urlbar handoff;
-- right: bookmarks;
-- bottom: download progress/status.
+Four floating surfaces provide primary controls at the top, tabs and the
+address launcher on one side, bookmarks on the other and optional download
+status at the bottom. The two sides can swap. The centered overlay contains
+the editable address and search input.
 
 All surfaces are hidden at rest and reserve no permanent browser-content space.
 Feature work must reuse #31's hosts, edge triggers, reveal controller, collision
@@ -39,18 +31,6 @@ flags.
 ADR-032's exact active-only descendants are now collapsed at rest, while the
 native DOM and complete reveal/fallback remain. Do not broaden native hiding or
 remove retained Firefox infrastructure to make a feature appear finished.
-
-## Issue scope
-
-- One issue produces one coherent change set.
-- Do not silently broaden scope.
-- Track useful non-required work in a follow-up issue.
-- Research issues produce reproducible evidence, a decision, or a clear negative
-  result.
-- A placeholder is not a completed feature.
-- Changes to the native-hide inventory or Firefox-version support require a
-  dedicated issue, current source evidence, recovery tests, and the workflow in
-  `docs/firefox-update-workflow.md`.
 
 ## Development requirements
 
@@ -70,59 +50,19 @@ remove retained Firefox infrastructure to make a feature appear finished.
 - Do not add a Chrome Registry override without a dedicated issue and ADR.
 - Do not hand-edit generated artifacts.
 
-The project is currently under rapid development. Ordinary pull requests must
-make CI able to pass. Do not run the complete real-Firefox or mass-test
-matrices on every change; those run before a release. Design for adjacent
-corners, delayed hide, `Escape`, focus restoration, reduced motion, forced
-colors, and transparency fallback, and prove that matrix at release. Do not
-add tests whose only purpose is to satisfy the unit-coverage floor.
+## Validation and pull requests
 
-Safety, privacy, fail-open, and native-UI ownership rules remain in force.
-Updating or relaxing them requires explicit project-owner approval recorded in
-the same change.
+Run a check that exercises the change. Windows CI handles the full automated
+merge checks. For a pull request, say what changed, how it was checked and
+any material limitation. Link existing evidence once.
+Use the [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases)
+for owner-use prereleases. Do not claim an unrun test passed.
 
-## Research requirements
-
-For Firefox-internal behavior, follow `docs/research-playbook.md`:
-
-1. Reproduce in the clean development profile.
-2. Inspect Browser Console and Browser Toolbox.
-3. Check maintained compatibility canaries.
-4. Use Searchfox and official Firefox source to find the upstream behavior.
-5. Record exact source paths, commits, Firefox version, and build ID.
-6. Separate loader/customization baggage from the minimum Fennevia adaptation.
-7. Define failure, cleanup, and real Firefox validation.
-
-External repositories are signals, not implementation templates.
-
-`yutinglia/my-firefox-custom` may be inspected only for capabilities and broad
-visual concepts. Do not copy/adapt its code, event/timer/global structure,
-selectors, IDs, classes, token names, numeric values, native-DOM mutation
-strategy, loader assumptions, module layout, or visual composition. Record the
-exact consulted commit and Fennevia's independent decisions.
-
-## Pull requests
-
-A pull request includes:
-
-- linked issue or reason for a cross-cutting documentation change;
-- summary and non-goals;
-- current base commit and package version;
-- Firefox version, build ID, channel, OS, profile type, and project commit for
-  integration claims;
-- source/design references consulted;
-- commands run and `pass`, `fail`, `blocked`, or `not run` results;
-- CI as the ordinary-development gate;
-- real Firefox evidence for release work; ordinary rapid-development pull
-  requests may record those rows as `not run`;
-- failure-injection and recovery evidence for release work;
-- security, privacy, dependency, resource, persistence, native-UI, and installer
-  effects;
-- documentation changes;
-- known limitations and follow-up issues.
-
-Do not infer Firefox integration success from unit tests alone, and do not
-claim unrun checks passed.
+For a new Firefox dependency, verify the relevant upstream contract and
+record the source revision or build. For an unfamiliar regression use the
+[research playbook](docs/research-playbook.md). Preserve native ownership,
+privacy and recovery. External implementations are references only.
+The limits on `yutinglia/my-firefox-custom` in AGENTS.md apply.
 
 ## External code, contribution license, and provenance
 
