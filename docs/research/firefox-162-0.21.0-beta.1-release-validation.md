@@ -144,3 +144,88 @@ The following manual and hardware rows remain not run and have no waiver.
 - A real browser updater overwriting a live installation is not exercised.
   The controlled transition uses separate copies. No claim for ESR,
   Beta, Nightly, macOS or Linux.
+
+## Follow-up validation before final packaging
+
+PowerShell 5.1 passed the full fixed list in addition to PowerShell 7.
+Updated console fallback and release-packaging checks passed. The 162
+candidate also passed bootstrap-content-access.mjs with a loopback page
+and a fresh screenshot target. A separate --start-maximized launch reached
+maximized active state with four edges, three window controls and a clean quit.
+
+The same-build zh-TW installer matched Mozilla SHA512SUMS and Authenticode.
+In zh-TW the UI and native-widgets probes passed with 32 named tiles and
+all 65 images decoded. With Fire Button enabled for the fixture, native
+localization resolved in both windows, the normal palette offered the action,
+and the private palette correctly excluded it. Updating the 159 baseline to
+0.21 changed five owned files and cleared the remaining generic name (31
+built-ins, 65 images decoded). The original probe also queried seven modern
+keys not in the older contract. The revised check compares only native keys
+available for that API generation and retains the generic-name check.
+
+On fresh copies, firefox-local-extensions-runtime.mjs passed the three-boot
+storage, update, cancel, archive, junction, conflict and removal checks.
+firefox-local-extensions-startup.mjs passed both normal and --interrupt-install
+three-process AutoConfig runs. The manual-bootstrap UI fixture passed its UI
+assertions but twice exceeded the 10-second clean exit bound during concurrent
+builds. An unchanged retry passed. A direct native install control, a
+production startup fixture with background storage and an explicit
+fixture-readiness control also passed. This isolates a timing-sensitive test
+boundary but does not prove a Firefox or Fennevia shutdown cause.
+The UI test now explicitly checks its synthetic extension's boot and install
+counters before ordinary shutdown. Neither the 10-second bound nor the
+separate immediate-quit test changed.
+
+The initial package at f8d6caa passed the independent double-build preflight,
+native IPC, both strict verifiers and optimized transaction example. It is
+**superseded** by the [installer advisory update](../dependency-reviews/firefox-162-build-tools.md).
+Only test and native installer sources changed after f8d6caa. The browser
+package, manifest and generated artifacts are unchanged.
+
+## Performance and controls
+
+Each pair ran three lifecycle --performance-baseline starts. Idle CPU exceeded
+500 ms in five seconds on each version, so Disable and --performance-stock-baseline
+were repeated on the same pair and Enable restored in finally. The 159 pair used
+the published baseline and the 162 pair the new candidate. Other build/test
+work overlapped these runs, so treat timing as diagnostic, not a speedup claim.
+
+| Pair/run | Startup ms | Idle CPU ms | Edge p95 ms | Five-cycle memory delta MiB |
+| --- | ---: | ---: | ---: | ---: |
+| 159 enabled 1 | 2455 | 2118.484 | 25.450 | 1.91 |
+| 159 enabled 2 | 2319 | 2399.409 | 25.424 | 25.53 |
+| 159 enabled 3 | 2338 | 2497.780 | 19.928 | 33.79 |
+| 159 disabled 1 | 2025 | 2293.872 | — | — |
+| 159 disabled 2 | 1802 | 2209.493 | — | — |
+| 159 disabled 3 | 1733 | 1949.689 | — | — |
+| 162 enabled 1 | 1911 | 1976.990 | 16.188 | -13.05 |
+| 162 enabled 2 | 2126 | 2098.204 | 16.302 | 5.07 |
+| 162 enabled 3 | 2763 | 2102.077 | 25.215 | 15.82 |
+| 162 disabled 1 | 2187 | 2039.031 | — | — |
+| 162 disabled 2 | 2151 | 2096.021 | — | — |
+| 162 disabled 3 | 1869 | 2342.230 | — | — |
+
+Median active startup was 2338 / 2126 ms and median edge p95 was
+25.424 / 16.302 ms. Median idle CPU was 2399.409 / 2098.204 ms enabled
+and 2209.493 / 2096.021 ms disabled. Both disabled distributions overlap
+the enabled runs. No Fennevia-specific idle regression established.
+Five normal-window cycles returned to the same process count each time
+(11 on 159, 10 on 162), below the joint memory threshold.
+
+## Additional release-source comparison
+
+Compared FIREFOX_159_0_1_RELEASE and FIREFOX_162_0_2_RELEASE via gh and
+the local packages. Checked source blobs for nsJSConfigTriggers.cpp,
+nsIComponentRegistrar.idl, ManifestParser.cpp, nsChromeRegistry.cpp,
+mozJSModuleLoader.cpp, Downloads.sys.mjs and DownloadList.sys.mjs
+were unchanged. Inspected changed browser.xhtml/toolbox, Tabbrowser,
+UrlbarInputBase, CustomizableUI and session modules. ChromeUtils process
+types changed (Bug 2077172), SessionSaver gained schema checks (2088825)
+and SessionFile changed its read path (2080840). The measured process
+counts alone do not identify a cause. The real restore and performance
+fixtures exercise the relevant contracts. Source drift in nsReadConfig.cpp,
+nsComponentManager.cpp, IOUtils.cpp, Bookmarks.sys.mjs and nsProfileLock.cpp
+was considered alongside actual bootstrap, Places, extension and installer
+tests. The vendor preference removal and the list-all-tabs Fluent rename
+do not touch a Fennevia lookup. IOUtils added support for encrypted file
+operations. The extension service uses the existing unencrypted operations. This is a focused review, not exhaustive upstream diff coverage.

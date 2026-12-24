@@ -42,17 +42,22 @@ export async function runWidgetPresentationProbe(client, report) {
         await wait(() => frame.querySelector(selector));
         await document.l10n.ready;
         const tiles = Array.from(frame.querySelectorAll(selector));
-        const keys = [
-          "toolbar-button-find", "toolbar-button-history", "toolbar-button-developer",
-          "toolbar-button-forget", "toolbar-zoom-controls", "toolbar-edit-controls",
-          "toolbar-button-firefox-view-3", "toolbar-button-mini-window"
-        ];
+        // Use the native localization contract available on this build.
+        // The pre-160 baseline still uses properties for six of these names.
+        const keys = ["toolbar-button-firefox-view-3"];
+        if (typeof window.CustomizableUI.getLocalizedProperty !== "function") {
+          keys.push(
+            "toolbar-button-find", "toolbar-button-history", "toolbar-button-developer",
+            "toolbar-button-forget", "toolbar-zoom-controls", "toolbar-edit-controls",
+            "toolbar-button-mini-window"
+          );
+        }
         const messages = await document.l10n.formatMessages(keys.map(id => ({ id, args: {shortcut: ""} })));
         const labels = messages.map(m => m?.attributes?.find(a => a.name === "label")?.value);
         result.builtins = tiles.length;
         result.missing = labels.filter(label => !label || !tiles.some(tile => tile.title === label)).length;
         result.generic = tiles.filter(tile => !tile.title || tile.title === "Toolbar item").length;
-        result.modern = typeof window.CustomizableUI.getLocalizedProperty !== "function";
+        result.checkedLabels = keys.length;
       } finally {
         frame.querySelector("[data-fennevia-customize-close]")?.click();
         await wait(() => !frame.hasAttribute("data-fennevia-customize-active"));
@@ -64,5 +69,5 @@ export async function runWidgetPresentationProbe(client, report) {
   assert.equal(evidence.failedIcons, 0);
   assert.ok(evidence.builtins > 0);
   assert.equal(evidence.generic, 0);
-  if (evidence.modern) assert.equal(evidence.missing, 0);
+  assert.equal(evidence.missing, 0);
 }

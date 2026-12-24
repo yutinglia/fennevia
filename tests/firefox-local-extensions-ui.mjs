@@ -5,6 +5,7 @@ import {
   prepare,
   openSession,
   execute,
+  waitForFixture,
 } from "./firefox-local-extensions-spike.mjs";
 
 const manifestURI = new URL(
@@ -60,6 +61,13 @@ try {
     );
     for (const [key, value] of Object.entries(evidence))
       assert.equal(value, true, key);
+    // The UI commit and the fixture's asynchronous storage writes have
+    // different completion signals. Verify both before normal shutdown.
+    // firefox-local-extensions-startup.mjs still exercises immediate quit.
+    const state = await waitForFixture(client, 2, 1);
+    assert.equal(state.boots, 1);
+    assert.equal(state.installs, 1);
+    evidence.backgroundReady = true;
     console.log(JSON.stringify(evidence));
   });
 } catch (error) {
