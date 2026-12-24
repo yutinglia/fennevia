@@ -172,7 +172,7 @@ applying changes. Every command requires both targets:
 - when `RELEASE-MANIFEST.json` is present, `Install`, `Update`, `Repair`, and
   `Enable` reject Firefox major versions older than the tested baseline (153).
   Firefox 153 and newer may proceed after a compatibility warning. The 0.21
-  candidate lists 153, 154, 157, 159 and 162. Evidence varies by package and
+  package lists 153, 154, 157, 159 and 162. Evidence varies by package and
   build. Confirming installation does not guarantee compatibility. `Enable` also
   requires the package-manifest hash recorded by ownership. `Disable` and `Uninstall` deliberately remain
   available on an older or untested updated Firefox for recovery.

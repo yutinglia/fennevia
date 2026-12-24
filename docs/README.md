@@ -29,7 +29,7 @@ English.
   folders/XPI/ZIP files, review access, manage restoration, and recover safely.
 - [Personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
   — routine checks for the owner and when to do more.
-- [0.21.0-beta.1 candidate checks](research/firefox-162-0.21.0-beta.1-release-validation.md)
+- [0.21.0-beta.1 release validation](research/firefox-162-0.21.0-beta.1-release-validation.md)
   — Windows x64 Firefox 162.0.2 evidence and limitations.
 - [0.20.0-beta.1 release validation](research/firefox-159-0.20.0-beta.1-release-validation.md)
   — Firefox 159 evidence, published package and remaining validation limits.
@@ -107,12 +107,10 @@ following references as needed.
   ADR-053 feature-first source boundaries, compatibility facades, and fixed
   installer implementation inventory.
 
-Current public prerelease is `0.20.0-beta.1`, including local extension management
-(ADR-098), native installation (ADR-095–097), portable settings and scoped
-scrolling. The previous public release is `v0.19.0-beta.1`. The release has
-automated Windows x64 Firefox 159.0.1 BuildID `20261102144711` evidence; see its
-release record for exact checks and unrun manual rows. Firefox 153/154/157 evidence
-is historical and does not establish current-package compatibility on those builds.
+The [current public prerelease](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+has automated Windows x64 Firefox 162.0.2 BuildID `20261218144139` evidence.
+See the [release record](research/firefox-162-0.21.0-beta.1-release-validation.md) for exact checks,
+package hashes and unrun manual tests. Firefox 153/154/157/159 evidence is historical.
 
 The historical `v0.18.0-beta.1` prerelease follows the planned Windows MVP and
 versioned distribution path. Tested Firefox builds are 153.0.4 BuildID

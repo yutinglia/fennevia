@@ -167,18 +167,13 @@ safety/privacy/fail-open/native-UI rules or create new platform support.
 
 ## 1. Current validated baseline
 
-The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
-(BuildID `20261218144139`). It restores native widget names in Customize
-and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate evidence and limitations](research/firefox-162-0.21.0-beta.1-release-validation.md).
-
-As of 2026-11-09 the `0.20.0-beta.1` candidate has automated Windows x64 Firefox
-159.0.1 BuildID `20261102144711` evidence, passing main CI/CodeQL, independent
-identical native/package builds, extracted native IPC and complete copied-target
-recovery. See the 159 release record for exact source/package hashes, publication
-state, performance observations and the explicitly approved unrun rows. The
-published 0.20 installer lists 153, 154, 157 and 159. The 0.21 candidate adds
-162 and qualifies for personal use under ADR-100.
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+restores native widget labels in Customize and the paused download indicator
+on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [validation record](research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
+hashes, CI, publication and remaining manual checks. The [personal prerelease checklist](#personal-prereleases)
+applies to this release. Previous [0.20 evidence](research/firefox-159-0.20.0-beta.1-release-validation.md)
+covers Firefox 159.0.1, with its own manual-test exception.
 
 Historical public baseline, 2026-10-01:
 

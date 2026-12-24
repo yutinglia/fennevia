@@ -13,7 +13,7 @@ floating edge panels that stay hidden until you need them.
 > [!WARNING]
 > Fennevia is a public **prerelease**, not a stable daily-driver product. It runs
 > privileged code and depends on unsupported Firefox internals. The current release has automated
-> evidence on Firefox **159**; Firefox **153**, **154** and **157** retain historical
+> evidence on Firefox **162**. Firefox **153**, **154**, **157** and **159** retain historical
 > evidence. Later Firefox versions may break the shell. If you confirm install
 > on a newer version, there is **no
 > promise** that everything will work. Use a dedicated Firefox profile, and
@@ -22,30 +22,28 @@ floating edge panels that stay hidden until you need them.
 > plan to maintain compatibility with every historical Firefox version, and it
 > does not target ESR, Beta, or Nightly.
 
-The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
-(BuildID `20261218144139`). It restores native widget names in Customize
-and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate evidence and limitations](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
-and the [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+restores native widget labels in Customize and the paused download indicator
+on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+and [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
 
 ## What Fennevia changes
 
-Version 0.20 includes **Customize → Local extensions**: add a Firefox-compatible
+Use **Customize → Local extensions** to add a Firefox-compatible
 folder or XPI/ZIP, review access, and keep a managed copy restored after restart.
 Enable, disable, update and remove it from the same page. This feature
 uses native temporary installation, with lifecycle and same-ID concurrency limits.
 See the [guide](docs/local-extensions.md) and
 [focused Firefox 159 validation](docs/research/firefox-159-local-extension-implementation.md).
-It is included in the 0.20.0-beta.1 prerelease described below.
 
 The [Tauri installer](installer/README.md) scans and remembers Firefox/profile
 locations, previews changes, and implements install, update, repair, disable,
-enable and uninstall with rollback and a separate UAC worker. The 0.20 release
+enable and uninstall with rollback and a separate UAC worker. The release
 bundles a fixed offline WebView2 runtime. The PowerShell console remains an
-independent backup and shares the explicitly saved locations. Manual UAC/clean-machine
-and accessibility release checks remain recorded as not run under the approved
-one-release exception in the
-[validation record](docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
+independent backup and shares the explicitly saved locations. Manual UAC,
+clean-machine and accessibility checks remain incomplete. See the
+[validation record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
 
 At rest, Firefox mostly shows the current page. Move the pointer to an edge, or
 use the keyboard, to reveal:
@@ -123,8 +121,7 @@ settings. The file contains toolbar extension references, without browsing or
 extension data. Missing widgets keep their positions; importing does not install
 extensions. Cancel leaves settings intact, and a concurrent settings edit
 invalidates the preview. The earlier diagnostic layout-only export is not this
-versioned all-settings format. This feature is included in the
-`0.20.0-beta.1` prerelease.
+versioned all-settings format. This feature has been available since 0.20.
 
 ## Screenshot showcase
 
@@ -205,33 +202,30 @@ fallback; this is an accepted safety behavior rather than a custom prompt.
 
 ## Current release
 
-**[`v0.20.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.20.0-beta.1)**
-was published on 2026-11-09 (Taipei). Publication and remaining manual checks are tracked in the
-[release validation record](docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
-Its automated browser evidence is intentionally narrow:
+**[`v0.21.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)**
+was published on 2026-12-25 (Taipei). The
+[release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+covers the automated checks and remaining limitations.
 
 | Requirement      | Tested value                                         |
 | ---------------- | ---------------------------------------------------- |
 | Operating system | Windows x64                                          |
-| Firefox          | Stock Firefox 159.0.1, release channel                |
-| Firefox Build ID | `20261102144711`                                     |
-| Package          | `fennevia-0.20.0-beta.1-windows.zip`                   |
+| Firefox          | Stock Firefox 162.0.2, release channel                |
+| Firefox Build ID | `20261218144139`                                     |
+| Package          | `fennevia-0.21.0-beta.1-windows.zip`                   |
 
-Firefox 153.0.4, 154.0, 154.0.1, and 157.0 retain historical validation; their full
-matrices were not rerun for this package.
+Firefox 153.0.4, 154.0, 154.0.1, 157.0 and 159.0.1 have historical validation.
+Their full matrices were not rerun for this package.
 
-Install, update, repair, and re-enable reject Firefox older than 153. Firefox
-153, 154, and newer majors may be installed after the installer warning: only
-153, 154, 157, and 159 have tested evidence, later versions may break the shell, and
-confirming install does not promise that everything will work. Disable and uninstall
-remain available for recovery. Linux, macOS, Firefox ESR, Beta, and Nightly
-are not supported by this release.
+Install, update, repair and re-enable require Firefox 153 or newer. The
+installer warns that validation records cover majors 153, 154, 157, 159
+and 162. Later versions may break the shell. Disable and uninstall remain
+available for recovery. Linux, macOS, Firefox ESR, Beta and Nightly are
+outside the scope of this release.
 
 Fennevia is developed against the latest stock Firefox stable release available
-at implementation time. The 159 row above is automated evidence for this release,
-not a promise to keep every old release working indefinitely. A future Firefox
-stable update may require a new Fennevia build; unsupported channels and old
-compatibility branches are intentionally outside the product scope.
+at implementation time. The table identifies the build used for automated
+checks. A future stable update may require a new Fennevia build.
 
 Installing the prebuilt release does **not** require Node.js, npm, or building
 Firefox from source.
@@ -390,16 +384,16 @@ the wizard.
 
 ### 2. Download and verify the release
 
-Download both files from the same GitHub Release:
+Download both files from the same release.
 
-- `fennevia-0.20.0-beta.1-windows.zip`
-- `fennevia-0.20.0-beta.1-windows.zip.sha256`
+- [`fennevia-0.21.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip)
+- [`fennevia-0.21.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip.sha256)
 
 Before extracting the ZIP, run this in PowerShell from the download directory:
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.20.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.20.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.21.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.21.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
@@ -409,7 +403,7 @@ Do not continue if the checksum does not match.
 
 Extract the ZIP and double-click `FenneviaSetup.exe` in the extracted Fennevia
 directory. Select `firefox.exe` and one registered profile **by name**. Fennevia
-never preselects Firefox's default profile. Review the Firefox 153/154/157/159 testing
+never preselects Firefox's default profile. Review the Firefox 153/154/157/159/162 testing
 warning, then the redacted plan, then confirm. Confirming install on a newer
 Firefox is not a promise that the shell will keep working. If the selected
 Firefox program folder is not writable, choose **Continue as administrator**

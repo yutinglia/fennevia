@@ -14,8 +14,8 @@ install is not a working promise.
 
 ## Supported versions
 
-The current public prerelease is [0.20.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.20.0-beta.1)
-for Windows x64, with [Firefox 159.0.1 release evidence](docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
+The current public prerelease is [0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+for Windows x64, with [Firefox 162.0.2 release evidence](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
 See [current status](docs/current-status.md) for candidate and historical
 builds. Please include the affected version in private reports.
 

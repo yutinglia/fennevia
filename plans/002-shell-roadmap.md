@@ -12,10 +12,11 @@ collision system, glass token set, or window-global coordination layer.
 
 ## Current status
 
-The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
-(BuildID `20261218144139`). It restores native widget names in Customize
-and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate evidence and limitations](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+restores native widget labels in Customize and the paused download indicator
+on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [validation record](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
+hashes, CI, publication and remaining manual checks.
 Native Mini Window, Fire Button and tab group actions stay with Firefox.
 Custom group management remains deferred.
 
@@ -39,10 +40,11 @@ cases, including beforeunload, pass on 157.0; see
 `docs/research/firefox-157-native-dialogs.md`. Unknown modal and failure fallback
 remain intact.
 
-Validated baseline as of 2026-11-09:
+Validated baseline as of 2026-12-25:
 
-- public package `0.20.0-beta.1` prerelease on Windows x64;
-- Firefox 159.0.1 BuildID 20261102144711 automated validation; historical
+- public package `0.21.0-beta.1` prerelease on Windows x64;
+- Firefox 162.0.2 BuildID 20261218144139 automated validation, with historical
+  Firefox 159.0.1 BuildID 20261102144711,
   Firefox 157.0 BuildID 20260924084938,
   Firefox 153.0.4 BuildID 20260810162159, 154.0 BuildID 20260812182057,
   and 154.0.1 BuildID 20260824154132 evidence; installer accepts 153+

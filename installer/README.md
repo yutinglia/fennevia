@@ -12,7 +12,7 @@ Its adjacent release source is verified automatically. Select a Firefox build
 and profile, optionally save the pair, preview the relative-path changes, then
 confirm. Nothing is silently selected or installed. Close all Firefox processes.
 Default profiles require extra confirmation. Firefox stable 153+ is accepted
-with a warning; the 0.21 candidate has browser evidence for 162 with earlier 153/154/157/159 records.
+with a warning; the 0.21 package has browser evidence for 162 with earlier 153/154/157/159 records.
 Source-tree writes remain restricted to marked development targets.
 
 Saving persists only local paths and random IDs, at most ten pairs, in the
@@ -93,6 +93,5 @@ PowerShell for cross-engine fixtures; neither shipping executable does so.
 Current evidence and unrun manual release checks are in
 [`tauri-installer-release-validation.md`](../docs/research/tauri-installer-release-validation.md).
 Initial and transaction-only records describe earlier increments. The first
-native-installer public prerelease is `0.20.0-beta.1`; publication and current
-browser evidence are tracked in
-[`Firefox 159 release validation`](../docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
+native-installer public prerelease was `0.20.0-beta.1`. For current browser
+evidence and published assets, see [Firefox 162 release validation](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md).

@@ -2,6 +2,9 @@
 
 # Firefox 162 transition and Fennevia 0.21.0-beta.1 validation
 
+> **Published 2026-12-25 (Taipei).** The [publication record](#published-prerelease)
+> supersedes the candidate hold below. The original test limits still apply.
+
 ## Scope and baseline
 
 Owner request, 2026-12-25. Local candidate only. Public release remains
@@ -299,3 +302,29 @@ the package.
 **Hold publication** pending the manual gates listed above and hosted
 verification. The ZIP digest covers the candidate source exactly. The
 subsequent evidence-only commit is outside that package.
+
+## Published prerelease
+
+The owner requested publication after CI passed. ADR-100 applies to this
+personal prerelease. The manual and hardware gaps recorded above remain
+`not run`. The release covers Windows x64 and the recorded Firefox build.
+
+- [Windows CI](https://github.com/yutinglia/fennevia/actions/runs/51663879847) and
+  [CodeQL](https://github.com/yutinglia/fennevia/actions/runs/51663878596) passed on
+  `ebb6e7d847b81c44518da443108247d83894567c` before the annotated
+  `v0.21.0-beta.1` tag was pushed.
+- The [release workflow](https://github.com/yutinglia/fennevia/actions/runs/51665570663)
+  verified the tag, built and compared independent archives, verified
+  extracted inventories, checked the two draft asset digests and verified
+  both downloads after [publication](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1).
+  Both jobs reported the same archive digest. Both recorded native GUI
+  smoke as `not-run` on elevated hosts. The local candidate smoke used
+  a standard token.
+- An independent `gh release download` check matched the published ZIP to
+  the checksum file and both assets to GitHub's SHA-256 digests.
+  The ZIP is 729,834,272 bytes. Its SHA-256 is
+  `157a694443dfdf810fe684b37ebf1a1060b6566bd3e8c374be605cf4705f4a6d`.
+
+The earlier local ZIP was built from `59f6e63`. Its digest applies only to
+that candidate. The subsequent changes through the release tag were documentation
+and issue templates. Browser and installer lifecycle checks used the candidate.

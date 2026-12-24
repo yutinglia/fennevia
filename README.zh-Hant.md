@@ -9,24 +9,22 @@ _這是呈現 Fennevia 模組化瀏覽器介面的原創品牌主視覺；下方
 Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為中心的瀏覽器介面。它讓網頁保持在畫面主體，並把瀏覽器控制項放到四個平時隱藏、需要時才浮現的邊緣面板。
 
 > [!WARNING]
-> Fennevia 是公開的**預發行版本**，不是穩定的日常使用產品。它會執行高權限程式碼，並依賴 Firefox 不保證穩定的內部介面。目前版本已在 Firefox **159** 完成自動化驗證，**153**、**154** 與 **157** 則保留歷史紀錄。較新的 Firefox 可能會讓介面故障。若你在較新版本上確認安裝，**不保證**所有功能都能正常運作。請使用專用 Firefox 設定檔，並保留下載的發行壓縮檔，以便之後停用或移除。
+> Fennevia 是公開的**預發行版本**，不是穩定的日常使用產品。它會執行高權限程式碼，並依賴 Firefox 不保證穩定的內部介面。目前版本已在 Firefox **162** 完成自動化驗證，**153**、**154**、**157** 與 **159** 則保留歷史紀錄。較新的 Firefox 可能會讓介面故障。若你在較新版本上確認安裝，**不保證**所有功能都能正常運作。請使用專用 Firefox 設定檔，並保留下載的發行壓縮檔，以便之後停用或移除。
 > Fennevia 跟隨目前最新的原版 Firefox **Release** channel；不打算長期維護所有歷史 Firefox 版本，也不以 ESR、Beta 或 Nightly 為目標。
 
-本機候選版 `0.21.0-beta.1` 針對 Windows x64 Firefox 162.0.2（BuildID `20261218144139`），修正自訂面板的內建元件名稱及下載暫停圖示。公開預發行版仍為 `0.20.0-beta.1`。詳見[候選版驗證與限制](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1) 針對 Windows x64 Firefox 162.0.2（BuildID `20261218144139`），修正自訂面板的內建元件名稱及下載暫停圖示。詳見[發行驗證與限制](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
 
 ## Fennevia 會改變甚麼
 
-0.20 版提供 **自訂 → 本機擴充套件**：加入 Firefox 相容資料夾或 XPI／ZIP，
+自 0.20 版起提供 **自訂 → 本機擴充套件**：加入 Firefox 相容資料夾或 XPI／ZIP，
 確認權限後保存副本並在重啟恢復，支援啟用、停用、更新及移除。
 這仍是原生暫時安裝，具有已記錄的生命週期與同 ID 競爭限制。
 詳見[操作說明](docs/local-extensions.md)及[聚焦驗證](docs/research/firefox-159-local-extension-implementation.md)。
-此功能已隨 0.20.0-beta.1 預發行版發布。
 
 [Tauri 安裝器](installer/README.md) 可掃描、保存 Firefox／Profile 位置、預覽變更，
 並透過原生交易執行安裝、更新、修復、停用、啟用及移除，包含 rollback 與獨立 UAC worker。
-0.20 發行套件內附固定版離線 WebView2；PowerShell 主控台保留獨立備援，也可讀寫相同的
-明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，本次已取得單次發布例外，
-詳見[驗證紀錄](docs/research/firefox-159-0.20.0-beta.1-release-validation.md)。
+發行套件內附固定版離線 WebView2；PowerShell 主控台保留獨立備援，也可讀寫相同的
+明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，詳見[驗證紀錄](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)。
 
 在靜止狀態下，Firefox 主要只顯示目前網頁。把滑鼠移到視窗邊緣，或使用鍵盤，即可顯示：
 
@@ -52,7 +50,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 
 ## 設定備份
 
-在 **自訂 > 面板 > 設定備份** 可匯出 JSON，或匯入後先查看摘要，再確認取代所有 Fennevia 布局、面板、外觀與互動設定。備份包含工具列擴充套件參照，不含瀏覽資料或擴充套件資料；缺少的元件保留位置，匯入不會安裝擴充套件。取消不會更動設定，預覽期間若其他視窗修改設定則須重新匯入。先前供除錯使用的純布局匯出檔與此完整設定格式不同。此功能包含於 `0.20.0-beta.1` 預發行版。
+在 **自訂 > 面板 > 設定備份** 可匯出 JSON，或匯入後先查看摘要，再確認取代所有 Fennevia 布局、面板、外觀與互動設定。備份包含工具列擴充套件參照，不含瀏覽資料或擴充套件資料；缺少的元件保留位置，匯入不會安裝擴充套件。取消不會更動設定，預覽期間若其他視窗修改設定則須重新匯入。先前供除錯使用的純布局匯出檔與此完整設定格式不同。此功能自 0.20 版起提供。
 
 ## 畫面展示
 
@@ -92,20 +90,20 @@ Fennevia 不會讓每個 widget 直接存取 Firefox 的高權限內部物件。
 
 ## 目前發行版本
 
-**[`v0.20.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.20.0-beta.1)** 已於 2026-11-09（台北時間）發布。發布證據與剩餘人工檢查見[發行驗證紀錄](docs/research/firefox-159-0.20.0-beta.1-release-validation.md)。自動化驗證範圍刻意限制得很窄：
+**[`v0.21.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)** 已於 2026-12-25（台北時間）發布。自動化檢查與尚未驗證的項目詳見[發行驗證紀錄](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)。
 
 | 要求             | 已測試值                                               |
 | ---------------- | ------------------------------------------------------ |
 | 作業系統         | Windows x64                                            |
-| Firefox          | 原版 Firefox 159.0.1，Release channel                  |
-| Firefox Build ID | `20261102144711`                                     |
-| 套件             | `fennevia-0.20.0-beta.1-windows.zip`                   |
+| Firefox          | 原版 Firefox 162.0.2，Release channel                  |
+| Firefox Build ID | `20261218144139`                                     |
+| 套件             | `fennevia-0.21.0-beta.1-windows.zip`                   |
 
-Firefox 153.0.4、154.0、154.0.1 與 157.0 保留歷史驗證紀錄；此次套件沒有重跑這些版本的完整矩陣。
+Firefox 153.0.4、154.0、154.0.1、157.0 與 159.0.1 保留歷史驗證紀錄；此次套件沒有重跑這些版本的完整矩陣。
 
-Firefox 153 以前的版本會被拒絕安裝、更新、修復及重新啟用。153、154 以及更新的主版本可在安裝程式警告後安裝：目前 153、154、157 與 159 有測試紀錄，較新版本可能故障，確認安裝並不保證一切都能運作。Firefox 更新後仍可使用停用及移除功能進行復原。此版本不支援 Linux、macOS、Firefox ESR、Beta 及 Nightly。
+安裝、更新、修復及重新啟用需要 Firefox 153 或更新版本。安裝程式會提示 153、154、157、159 與 162 有測試紀錄。較新版本可能讓介面故障。Firefox 更新後仍可使用停用及移除功能進行復原。此版本不支援 Linux、macOS、Firefox ESR、Beta 及 Nightly。
 
-Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目標。上方的 159 是本次發行的自動化驗證證據，不代表專案承諾永遠維持每個舊版相容。未來 Firefox stable 更新可能需要新版 Fennevia；不支援的 channel 與歷史相容分支刻意不在產品範圍內。
+Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目標。上表列出本次自動化驗證使用的版本。未來 Firefox 穩定版更新後，可能需要新版 Fennevia。
 
 安裝預先建置的發行版**不需要** Node.js、npm，也不需要自行編譯 Firefox。
 
@@ -147,16 +145,16 @@ Fennevia 已經超越首個四邊介面 MVP。目前預發行版亦包括 Fennev
 
 ### 2. 下載並驗證發行檔
 
-從同一個 GitHub Release 下載：
+請下載同一版本的 ZIP 和校驗檔。
 
-- `fennevia-0.20.0-beta.1-windows.zip`
-- `fennevia-0.20.0-beta.1-windows.zip.sha256`
+- [`fennevia-0.21.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip)
+- [`fennevia-0.21.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip.sha256)
 
 解壓縮前，在下載目錄開啟 PowerShell 並執行：
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.20.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.20.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.21.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.21.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
@@ -164,7 +162,7 @@ if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 
 ### 3. 預覽安裝變更
 
-解壓縮 ZIP，在解壓後的 Fennevia 目錄雙擊 `FenneviaSetup.exe`。請自行選擇 `firefox.exe` 與一個已註冊的設定檔**名稱**。Fennevia 不會預先選取 Firefox 預設設定檔。請先閱讀153／154／157／159 的測試範圍警告，再檢查相對路徑的變更計畫並確認套用。在較新 Firefox 上確認安裝，並不保證介面能繼續正常運作。若所選 Firefox 程式資料夾無法寫入，請使用畫面上的系統管理員接續操作並同意 Windows 提示。
+解壓縮 ZIP，在解壓後的 Fennevia 目錄雙擊 `FenneviaSetup.exe`。請自行選擇 `firefox.exe` 與一個已註冊的設定檔**名稱**。Fennevia 不會預先選取 Firefox 預設設定檔。請先閱讀 153／154／157／159／162 的測試範圍警告，再檢查相對路徑的變更計畫並確認套用。在較新 Firefox 上確認安裝，並不保證介面能繼續正常運作。若所選 Firefox 程式資料夾無法寫入，請使用畫面上的系統管理員接續操作並同意 Windows 提示。
 
 請保留此解壓資料夾。進階使用者仍可使用 PowerShell 主控台：
 

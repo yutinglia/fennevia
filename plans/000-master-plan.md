@@ -57,19 +57,15 @@ Firefox-owned.
 
 ## 2. Current baseline
 
-The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
-(BuildID `20261218144139`). It restores native widget names in Customize
-and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate evidence and limitations](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+restores native widget labels in Customize and the paused download indicator
+on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [validation record](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
+hashes, CI, publication and remaining manual checks.
 
-As of 2026-11-09, public prerelease package `0.20.0-beta.1` is published
-for Windows x64, with Firefox 159.0.1 BuildID 20261102144711 automated
-validation. Historical evidence remains Firefox 157.0 BuildID 20260924084938,
-Firefox 153.0.4 BuildID 20260810162159,
-Firefox 154.0 BuildID 20260812182057, and Firefox 154.0.1 BuildID 20260824154132.
-The installer accepts Firefox 153 and newer after an explicit warning that only
-153, 154, 157, and 159 have tested evidence. See
-`docs/research/firefox-154-stable-transition.md` and ADR-048.
+The installer accepts Firefox 153 and newer after a warning (ADR-048).
+Firefox 159.0.1, 157.0, 154.0.1, 154.0 and 153.0.4 have historical evidence.
+For the previous public release, see [0.20 validation](../docs/research/firefox-159-0.20.0-beta.1-release-validation.md).
 
 The released Firefox 157 follow-up (ADR-088) corrects Nova's
 translucent-toolbar alpha leaking into floating panels. Production panel and

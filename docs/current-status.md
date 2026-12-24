@@ -1,29 +1,25 @@
 # Current Project Status
 
-> Snapshot: 2026-12-25. Current source includes ADR-100 and
-> public prerelease `v0.20.0-beta.1` is published.
-> Historical research records and milestone ADR context remain unchanged.
+> Snapshot updated 2026-12-25 (Taipei) after the 0.21 prerelease.
 
-The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
-(BuildID `20261218144139`). It restores native widget names in Customize
-and the paused download indicator. The public prerelease remains
-`0.20.0-beta.1`. See [candidate evidence and limitations](research/firefox-162-0.21.0-beta.1-release-validation.md).
+[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
+restores native widget labels in Customize and the paused download indicator
+on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [validation record](research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
+hashes, CI, publication and remaining manual checks.
 
-**Personal use.** Under [ADR-100's checklist](testing-and-recovery.md#personal-prereleases),
-the verified Windows x64 `0.21.0-beta.1` ZIP built from `59f6e63` is ready
-for the owner. The earlier recommendation to wait for all manual tests
-predates this policy. Those rows remain untested. No tag or publication
-is implied, and a later public release must verify its own exact tag.
+The published ZIP is built from annotated tag `v0.21.0-beta.1` at `ebb6e7d`.
+The earlier local package from `59f6e63` has its own checksum. Use the
+checksum distributed with the ZIP you download. The [personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
+applies under ADR-100. Manual and hardware coverage remains incomplete.
 
 This page is the short, current answer to “how far along is Fennevia?” The root
 READMEs remain user-facing, while the master plan, shell roadmap, architecture,
 and testing documents retain the complete engineering contract.
 
-The owner requested commit, main push, then release after approving the local
-extension same-ID race limitation. Implementation `837a5f9` is on main with
-passing Windows CI and CodeQL. The published `0.20.0-beta.1` combines ADR-092–098:
+The previous prerelease `0.20.0-beta.1` combines ADR-092–098, including
 local WebExtension import/restore/management, portable settings, scoped scrolling,
-configured controls and the native installer. Automated browser validation now
+configured controls and the native installer. Its automated browser validation
 covers Firefox 159.0.1 BuildID `20261102144711`; older builds retain historical
 evidence. Publication and unrun manual gates are tracked in
 [the release record](research/firefox-159-0.20.0-beta.1-release-validation.md).
@@ -40,7 +36,7 @@ Automated results and untested UAC, clean-machine and accessibility
 scenarios are in the
 [installer validation record](research/tauri-installer-release-validation.md).
 
-Previous public prerelease `0.19.0-beta.1` includes ADR-085 through ADR-091 and adds
+Earlier public prerelease `0.19.0-beta.1` includes ADR-085 through ADR-091 and adds
 Firefox 157.0 to installer compatibility metadata. The owner explicitly
 approved a one-time exception for remaining manual/hardware checks, which stay
 `not run`; automated release gates and exact archive evidence are tracked in
@@ -87,18 +83,18 @@ and unknown-dialog/error fallback remain intact. See
 
 | Area                            | Current state                                                                                                                                                                                                                                                                                          |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Public release | `v0.20.0-beta.1`, Windows x64 prerelease |
-| Local prerelease | `0.21.0-beta.1`, verified on Windows x64 Firefox 162.0.2 BuildID `20261218144139` |
-| Public release validation | Firefox 159.0.1 BuildID `20261102144711`, release channel. Firefox 153/154/157 evidence is historical. |
-| Installer compatibility | Firefox 153 and newer after a warning. The 0.20 package lists 153, 154, 157 and 159. The local 0.21 package adds 162. |
+| Public release | `v0.21.0-beta.1`, Windows x64 prerelease |
+| Browser validation | Firefox 162.0.2 BuildID `20261218144139`, release channel. Firefox 153/154/157/159 evidence is historical. |
+| Installer compatibility | Firefox 153 and newer after a warning. The package lists 153, 154, 157, 159 and 162. |
 | Core four-edge MVP              | Implemented and released                                                                                                                                                                                                                                                                               |
-| Post-MVP shell work | Included through `v0.20.0-beta.1`: ADR-064 through ADR-098, including widget editing, layout, Firefox compatibility, local extensions and native installation. |
-| Latest released follow-up | ADR-098: import, preview, manage and restore local Firefox-compatible WebExtensions after restart. |
+| Post-MVP shell work | Included through `v0.21.0-beta.1` (ADR-064 through ADR-099), including widget editing, layout, Firefox compatibility, local extensions and native installation. |
+| Latest released follow-up | Firefox 162 native widget labels and paused download indicator (ADR-099). |
+| Local extensions | ADR-098: import, preview, manage and restore local Firefox-compatible WebExtensions after restart. |
 | Other 0.20 additions | ADR-092 through ADR-097: configured controls, portable settings, independent Row/Column scrolling and the native installer. Manual UAC, visual and physical-input confirmation remain pending. |
 | Earlier source follow-up        | The Firefox 154.0.1 Urlbar-coverage correction gates blocked permission children behind Firefox's parent visibility envelope; direct confirmation of the owner's original transition remains pending. |
 | Latest widget-system follow-up  | ADR-074 composes every edge from bounded recursive widgets; ADR-075 adds projected dragging, palette discovery, and closed per-instance variants; ADR-076 moves controls into one floating inspector; ADR-077 adds configurable panel dodge and correct horizontal feature sizing; ADR-078 adds a feature-first paired palette and optional layout Guide; ADR-080 adds retained-floor and ultra-compact four-panel reflow; the automated Firefox 154.0.1 release matrix passed while manual visual rows remain pending |
 | Native Urlbar result projection | Included since `v0.12.0-beta.1`; the `0.18.0-beta.1` Firefox 154.0.1 provider-contract, production-panel, failure-injection, normalized-query-boundary, and release probes passed; the literal fresh-profile first-zero-prefix and representative-provider matrices remain pending                                                |
-| Real-Firefox validation | Firefox 159 lifecycle, recovery, SessionStore, performance controls, focused UI and exact candidate recovery passed. Public-package hashes and PS7 inventory passed; further local public-package tests were stopped at the owner's request. Manual/hardware rows remain not run under the explicit 0.20 exception. |
+| Real-Firefox validation | Firefox 162.0.2 focused UI, lifecycle and recovery checks passed on the candidate. The tagged package passed release verification. Manual checks remain incomplete. |
 | Stability claim                 | Experimental prerelease; not a stable daily-driver or long-term-support promise                                                                                                                                                                                                                        |
 
 ## Implemented product surface
@@ -592,16 +588,13 @@ following remain explicitly pending in the current plans and testing document:
 - a complete recorded real double-click, UAC, and system-Firefox installation
   matrix for the native Tauri installer.
 
-Accordingly, `v0.20.0-beta.1` should be described as an implemented experimental
-prerelease with validation debt, not as a stable product. The largest remaining
-risk is Firefox-internal compatibility and real-environment coverage rather
-than absence of the core shell.
+Fennevia remains an experimental prerelease. The largest remaining risks
+are Firefox-internal compatibility and real-environment coverage.
 
 ## Important support boundaries
 
 - Windows x64 only. Linux and macOS are not supported by the current package.
-- The 0.20 public package has Firefox 159.0.1 evidence. The 0.21 local
-  package has Firefox 162.0.2 evidence. Older records are historical.
+- The 0.21 package has Firefox 162.0.2 evidence. Older records are historical.
   A newer Firefox build may break the shell even if installation succeeds.
 - The project follows the latest stock Firefox stable release available during
   implementation. It does not promise to preserve compatibility with every
