@@ -114,7 +114,7 @@ export function createCustomizeSessionController({
   const holdAllPopup = (held: boolean): boolean => {
     let changed = false;
     for (const edge of edgeNames) {
-      changed = shell.setPopupHeld(edge, held) || changed;
+      changed = shell.setPopupHeld(edge, held, "customize") || changed;
     }
     return changed;
   };

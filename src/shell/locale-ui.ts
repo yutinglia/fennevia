@@ -81,20 +81,13 @@ export function localizeOwnedText(
 export function localizeWidgetLabel(
   locale: FenneviaLocale,
   widget: Readonly<{
-    fenneviaAction?: string;
     kind: string;
     label: string;
     missing?: boolean;
   }>,
 ): string {
   let label = widget.label;
-  if (widget.fenneviaAction === "show-bookmarks") {
-    label = translate(locale, "widget.showBookmarks");
-  } else if (widget.fenneviaAction === "show-downloads") {
-    label = translate(locale, "widget.showDownloads");
-  } else if (widget.fenneviaAction === "show-translate") {
-    label = translate(locale, "widget.showTranslate");
-  } else if (widget.kind === "separator") {
+  if (widget.kind === "separator") {
     label = translate(locale, "widget.separator");
   } else if (widget.kind === "spacer") {
     label = translate(locale, "widget.space");

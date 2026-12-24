@@ -50,7 +50,6 @@ export function createBrowserBookmarksStateAdapter(
   let nextRevision = 0;
   let refreshScheduled = false;
   const listeners = new Set<(state: BrowserBookmarksState) => void>();
-  const requestSequenceByParent = new Map<string, number>();
   const pendingRefreshIds = new Set<string>();
 
   const requireBridge = (): BrowserBookmarksBridge => {
@@ -97,7 +96,6 @@ export function createBrowserBookmarksStateAdapter(
     }
     delete branches[parentId];
     expanded.delete(parentId);
-    requestSequenceByParent.delete(parentId);
   };
 
   const reconcileRemovedChildren = (
@@ -133,9 +131,9 @@ export function createBrowserBookmarksStateAdapter(
     ) {
       throw createStateError("FENNEVIA_BOOKMARK_STATE_QUERY_INVALID");
     }
-    const sequence = (requestSequenceByParent.get(parentId) ?? 0) + 1;
-    requestSequenceByParent.set(parentId, sequence);
     const previous = state.branches[parentId];
+    // Each load publishes a unique immutable branch. Collapse or replacement
+    // invalidates it even if the same folder is immediately opened again.
     const loadingBranch = createBranch({
       depth,
       items: previous?.items ?? [],
@@ -154,7 +152,7 @@ export function createBrowserBookmarksStateAdapter(
         limit: bookmarkPageSize,
         offset,
       });
-      if (disposed || requestSequenceByParent.get(parentId) !== sequence) {
+      if (disposed || state.branches[parentId] !== loadingBranch) {
         return false;
       }
       if (result?.status === "stale") {
@@ -194,7 +192,7 @@ export function createBrowserBookmarksStateAdapter(
       });
       return true;
     } catch (error) {
-      if (disposed || requestSequenceByParent.get(parentId) !== sequence) {
+      if (disposed || state.branches[parentId] !== loadingBranch) {
         return false;
       }
       publish({
@@ -346,7 +344,6 @@ export function createBrowserBookmarksStateAdapter(
       activeBridge = null;
       refreshScheduled = false;
       pendingRefreshIds.clear();
-      requestSequenceByParent.clear();
       listeners.clear();
       unsubscribeBridge();
       state = createState({

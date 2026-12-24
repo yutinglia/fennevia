@@ -197,21 +197,6 @@ test("composable widget chrome stays centered, compact, and axis-aware", async (
   );
 });
 
-test("application menu renderers expose native popup semantics", async () => {
-  const [browserToolWidget, topSurface] = await Promise.all([
-    readProjectFile(
-      "src/shell/features/composable-layout/BrowserToolWidget.svelte",
-    ),
-    readProjectFile("src/shell/surfaces/TopSurface.svelte"),
-  ]);
-
-  assert.match(
-    browserToolWidget,
-    /aria-haspopup=\{props\.id === "application-menu" \? "menu" : undefined\}/u,
-  );
-  assert.match(topSurface, /aria-haspopup="menu"/u);
-});
-
 test("narrow windows reflow all four panels before and below Firefox's normal floor", async () => {
   const css = await readProjectFile(
     "src/shell/styles/responsive-accessibility.css",
@@ -589,7 +574,11 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(toolbarWidgets, /const partLabel/u);
   assert.match(
     toolbarWidgets,
-    /toolbarWidgets\.invoke\([\s\S]*?resolveBrowserToolHost\(event\),[\s\S]*?event/u,
+    /await invokeToolbarWidget\(\s*props\.shell,\s*props\.edge,\s*props\.toolbarWidgets,\s*handle,\s*resolveBrowserToolHost\(event\),\s*event/u,
+  );
+  assert.match(
+    toolbarWidgets,
+    /catch \(error\) \{\s*props\.onFatalError\(error\)/u,
   );
   assert.match(composableLayout, /toolbarWidgetDragMimeType/u);
   assert.match(composableLayout, /data-fennevia-layout-container/u);
@@ -703,10 +692,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     mountShell,
     /frame\.toggleAttribute\(\s*`data-fennevia-\$\{edge\}-enabled`,\s*enabled/u,
   );
-  assert.match(
-    mountShell,
-    /toolbarLayoutContainsProjectWidget\([\s\S]*?state\.snapshot\.layout\[edge\],[\s\S]*?"tabs"/u,
-  );
+  assert.match(mountShell, /findEnabledWidgetEdge\([\s\S]*?"tabs"/u);
   assert.match(
     mountShell,
     /for \(const edge of \["left", "right", "bottom"\] as const\)[\s\S]*?shell\.setEdgeEnabled\(edge, enabled\)/u,
@@ -719,16 +705,12 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     mountShell,
     /if \(!enabled\) \{\s*releaseSurfaceFocusIfActive\(edge\);/u,
   );
-  assert.match(mountShell, /showEmptyCustomizeTargets/u);
-  assert.match(mountShell, /isToolbarOptionalPanelEnabled/u);
+  assert.match(mountShell, /panelEnabledFor\(/u);
   assert.match(
     mountShell,
     /customizeSession\.subscribe\(\(\) => \{\s*applyCustomizeState\(widgetsState\.snapshot\(\)\);/u,
   );
-  assert.match(
-    health,
-    /const panelEnabledFor[\s\S]*?snapshot\.panels\.leftPanelEnabled[\s\S]*?snapshot\.panels\.rightPanelEnabled[\s\S]*?snapshot\.panels\.bottomPanelEnabled/u,
-  );
+  assert.match(health, /panelEnabledFor\(toolbarSnapshot, edge\)/u);
   assert.match(
     health,
     /verifyLayoutNodes[\s\S]*?data-fennevia-layout-instance/u,
@@ -887,9 +869,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
 
   const [
     firefoxIcon,
-    topSurface,
     trustIcon,
-    leftSurface,
     addressPopup,
     bookmarks,
     downloads,
@@ -897,9 +877,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     shellIcon,
   ] = await Promise.all([
     readProjectFile("src/shell/FirefoxIcon.svelte"),
-    readProjectFile("src/shell/surfaces/TopSurface.svelte"),
     readProjectFile("src/shell/FirefoxTrustIcon.svelte"),
-    readProjectFile("src/shell/surfaces/LeftSurface.svelte"),
     readProjectFile("src/shell/AddressPopup.svelte"),
     readProjectFile("src/shell/BookmarksPanel.svelte"),
     readProjectFile("src/shell/DownloadsPanel.svelte"),
@@ -956,32 +934,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   for (const iconUrl of nativeFirefoxIconUrls) {
     assert.ok(iconMap.includes(iconUrl), iconUrl);
   }
-  for (const name of [
-    "back",
-    "customize",
-    "extensions",
-    "forward",
-    "home",
-    "menu",
-    "settings",
-  ]) {
-    assert.match(
-      topSurface,
-      new RegExp(`<FirefoxIcon(?:\\s+|[^>]*\\s)name="${name}"`, "u"),
-    );
-  }
-  assert.match(
-    topSurface,
-    /<FirefoxIcon\s+name=\{currentNavigation\.snapshot\.loading \? "stop" : "reload"\}/u,
-  );
-  assert.match(
-    topSurface,
-    /data-fennevia-action="home"\s+data-fennevia-default-focus=""/u,
-  );
-  assert.doesNotMatch(
-    topSurface,
-    /data-fennevia-action="back"\s+data-fennevia-default-focus=""/u,
-  );
   assert.match(firefoxIcon, /aria-hidden="true"/u);
   assert.match(firefoxIcon, /style:mask-image=\{maskImage\}/u);
   assert.match(firefoxIcon, /style:-webkit-mask-image=\{maskImage\}/u);
@@ -1043,15 +995,10 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(trustIcon, /style:mask-image=\{maskImage\}/u);
   assert.match(trustIcon, /style:-webkit-mask-image=\{maskImage\}/u);
   assert.doesNotMatch(trustIcon, /<img\b/u);
-  assert.match(leftSurface, /data-fennevia-trust-status/u);
   assert.match(addressPopup, /data-fennevia-trust-detail/u);
-  assert.ok(
-    leftSurface.indexOf("data-fennevia-trust-status") <
-      leftSurface.indexOf('data-fennevia-address-launcher=""'),
-  );
   assert.doesNotMatch(
-    `${leftSurface}\n${addressPopup}`,
-    /data-fennevia-(?:connection|protection)-(?:status|detail)/u,
+    addressPopup,
+    /data-fennevia-(?:connection|protection)-detail/u,
   );
   assert.doesNotMatch(bookmarks, /bookmarks\.hint/u);
   assert.match(bookmarks, /const noticeText[\s\S]*?return "";/u);
@@ -1077,16 +1024,17 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
 });
 
 test("deferred UI work routes rejected promises to the fatal boundary", async () => {
-  const [app, customizePanel, customizeTabs, toolbarWidgets, top, left] =
+  const [app, customizePanel, customizeTabs, browserTools, trust] =
     await Promise.all([
       readProjectFile("src/shell/App.svelte"),
       readProjectFile("src/shell/CustomizePanel.svelte"),
       readProjectFile("src/shell/features/customize/CustomizeTabList.svelte"),
       readProjectFile(
-        "src/shell/features/toolbar-widgets/ToolbarWidgetZone.svelte",
+        "src/shell/features/composable-layout/BrowserToolWidget.svelte",
       ),
-      readProjectFile("src/shell/surfaces/TopSurface.svelte"),
-      readProjectFile("src/shell/surfaces/LeftSurface.svelte"),
+      readProjectFile(
+        "src/shell/features/composable-layout/TrustWidget.svelte",
+      ),
     ]);
 
   assert.match(
@@ -1101,18 +1049,12 @@ test("deferred UI work routes rejected promises to the fatal boundary", async ()
     customizeTabs,
     /focusSelectedTab\(tab\)\.catch\(props\.onFatalError\)/u,
   );
-  for (const source of [toolbarWidgets, top, left]) {
+  for (const source of [browserTools, trust]) {
     assert.match(
       source,
-      /const reportAsyncError = \(work: Promise<unknown>\).*work\.catch\(props\.onFatalError\)/su,
+      /await invokeBrowserToolPopup\([\s\S]*?catch \(error\) \{[\s\S]*?props\.onFatalError\(error\)/u,
     );
   }
-  assert.doesNotMatch(
-    toolbarWidgets,
-    /\bvoid (?:runBrowserToolAction|runToolbarWidgetEdit|runToolbarWidgetPartAction|runToolbarWidgetAction)\(/u,
-  );
-  assert.doesNotMatch(top, /\bvoid runBrowserToolAction\(/u);
-  assert.doesNotMatch(left, /\bvoid runBrowserToolAction\(/u);
 });
 
 test("the installed frontend is one IIFE, one style module, and one notice", async () => {

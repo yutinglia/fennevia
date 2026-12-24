@@ -19,6 +19,10 @@ import {
   type SettingsTransferResult,
 } from "../settings-transfer.ts";
 
+// Native ownership and registry membership remain the bridge's responsibility.
+const isOpaqueHandle = (handle: unknown): handle is string =>
+  typeof handle === "string" && handle.length > 0 && handle.length <= 160;
+
 export function createBrowserToolbarWidgetsStateAdapter(
   bridge: BrowserToolbarWidgetsBridge,
 ): BrowserToolbarWidgetsStateAdapter {
@@ -40,7 +44,7 @@ export function createBrowserToolbarWidgetsStateAdapter(
   let disposed = false;
   let state = createBrowserToolbarWidgetsState(bridge.snapshot());
   const listeners = new Set<(state: BrowserToolbarWidgetsState) => void>();
-  const popupListeners = new Set<(open: boolean) => void>();
+  const popupListeners = new Set<(open: boolean, handle: string) => void>();
 
   const unsubscribeBridge = bridge.subscribe((event) => {
     if (disposed) {
@@ -65,13 +69,17 @@ export function createBrowserToolbarWidgetsStateAdapter(
     if (disposed) {
       return;
     }
-    if (event?.type !== "widget-popup" || typeof event.open !== "boolean") {
+    if (
+      event?.type !== "widget-popup" ||
+      typeof event.open !== "boolean" ||
+      !isOpaqueHandle(event.handle)
+    ) {
       throw createToolbarWidgetsStateError(
         "FENNEVIA_TOOLBAR_WIDGETS_STATE_EVENT_INVALID",
       );
     }
     for (const listener of Array.from(popupListeners)) {
-      listener(event.open);
+      listener(event.open, event.handle);
     }
   });
   if (typeof unsubscribePopupBridge !== "function") {
@@ -130,7 +138,7 @@ export function createBrowserToolbarWidgetsStateAdapter(
       host: unknown,
       triggerEvent?: unknown,
     ): Promise<boolean> {
-      if (typeof handle !== "string" || handle === "") {
+      if (!isOpaqueHandle(handle)) {
         throw createToolbarWidgetsStateError(
           "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
         );
@@ -184,7 +192,9 @@ export function createBrowserToolbarWidgetsStateAdapter(
       });
     },
 
-    subscribePopup(listener: (open: boolean) => void): () => boolean {
+    subscribePopup(
+      listener: (open: boolean, handle: string) => void,
+    ): () => boolean {
       requireBridge();
       if (typeof listener !== "function") {
         throw createToolbarWidgetsStateError(

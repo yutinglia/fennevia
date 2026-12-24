@@ -59,7 +59,7 @@ export const en = {
   "localExtensions.failed":
     "The operation failed. Check Firefox’s extension tools, then retry.",
   "localExtensions.partial":
-    "Only part of the operation completed. Loading is stopped; review the entry and Firefox’s manager before retrying.",
+    "Only part of the operation completed. Some extensions may still be active. Check Firefox’s extension manager and retry.",
   "localExtensions.interrupted":
     "The previous load did not finish. It will wait for an explicit retry.",
   "localExtensions.state.disabled": "Disabled",
@@ -161,12 +161,12 @@ export const en = {
     "Executable and data bookmark links are not opened here.",
   "bookmarks.untitledBookmark": "Untitled bookmark",
   "bookmarks.untitledFolder": "Untitled folder",
-  "chrome.host.bottom": "Fennevia downloads surface",
+  "chrome.host.bottom": "Fennevia bottom panel",
   "chrome.host.frame": "Fennevia floating browser shell",
-  "chrome.host.left": "Fennevia tabs and address surface",
+  "chrome.host.left": "Fennevia left panel",
   "chrome.host.overlay": "Fennevia address and search popup layer",
-  "chrome.host.right": "Fennevia bookmarks surface",
-  "chrome.host.top": "Fennevia top controls surface",
+  "chrome.host.right": "Fennevia right panel",
+  "chrome.host.top": "Fennevia top panel",
   "connection.associated.badge": "Linked",
   "connection.associated.label": "Security belongs to an associated page",
   "connection.certificate-error.badge": "Cert",
@@ -364,6 +364,8 @@ export const en = {
   "customize.labelSize": "Size",
   "customize.labelType": "Type",
   "customize.labelWindow": "Window",
+  "customize.layoutResetRequired":
+    "Your saved layout is too large to migrate. The default layout is shown. Reset layout discards the saved layout and restores editing and settings transfer.",
   "customize.layoutCustomized": "Your Fennevia layout",
   "customize.multiplePlacements":
     "Allow compatible widgets in multiple positions",
@@ -585,12 +587,12 @@ export const en = {
   "protection.unavailable.label":
     "Enhanced Tracking Protection is not available for this page",
   "trust.summary": "{connection} · {protection}",
-  "surface.bottom": "Downloads",
+  "surface.bottom": "Bottom panel",
   "surface.bookmarks": "Bookmarks",
-  "surface.left": "Tabs and address",
-  "surface.right": "Bookmarks",
-  "surface.tabs": "Tabs and address",
-  "surface.top": "Browser controls",
+  "surface.left": "Left panel",
+  "surface.right": "Right panel",
+  "surface.tabs": "Tabs",
+  "surface.top": "Top panel",
   "tab.allowMedia": "Allow media for",
   "tab.attention": "Attention",
   "tab.cameraInUse": "Using camera",
@@ -637,6 +639,8 @@ export const en = {
   "widget.flexibleSpace": "Flexible space",
   "widget.separator": "Separator",
   "widget.showBookmarks": "Show bookmarks panel",
+  "widget.showBookmarksUnavailable":
+    "Place Bookmarks in an enabled panel to use this button.",
   "widget.showBookmarksTooltip": "Reveal the Fennevia bookmarks panel",
   "widget.showDownloads": "Open Firefox downloads",
   "widget.showDownloadsTooltip": "Open the Firefox downloads panel",

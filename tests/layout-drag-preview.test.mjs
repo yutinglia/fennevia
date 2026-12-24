@@ -9,7 +9,6 @@ const widget = (kind, label) =>
     badgeText: "",
     badgeTextColor: "",
     disabled: false,
-    fenneviaAction: "",
     handle: "",
     icon: "generic",
     iconUrl: "",
@@ -52,12 +51,6 @@ const snapshot = Object.freeze({
     ]),
   }),
   palette: Object.freeze([paletteEntry]),
-  zones: Object.freeze({
-    bottom: Object.freeze([]),
-    left: Object.freeze([]),
-    right: Object.freeze([]),
-    top: Object.freeze([backWidget]),
-  }),
 });
 
 test("drag preview derives presentation from opaque palette and layout ids", () => {
@@ -125,8 +118,8 @@ test("drag preview rejects stale opaque sources without leaking identities", () 
   assert.equal(resolveLayoutDragPreview(null, snapshot, "en"), null);
   assert.equal(
     resolveLayoutDragPreview(
-      { index: 4, type: "zone", zone: "top" },
-      snapshot,
+      { instanceId: "layout-1", type: "layout-node" },
+      null,
       "en",
     ),
     null,

@@ -49,7 +49,7 @@ export function customizePaletteCategoryForKind(
   if (kind === "feature" || kind === "feature-companion") {
     return "feature";
   }
-  if (kind === "project" || kind === "fennevia") {
+  if (kind === "project") {
     return "browser";
   }
   if (kind === "built-in" || kind === "extension-action") {

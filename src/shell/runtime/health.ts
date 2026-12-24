@@ -2,14 +2,12 @@
 import { edgeNames, type EdgeName } from "../../app/edge-surfaces";
 import {
   defaultToolbarLayoutDirection,
-  isToolbarOptionalPanelEnabled,
-  toolbarLayoutContainsProjectWidget,
   type ProgressLightSource,
   type ProjectWidgetId,
   type ToolbarLayoutDirection,
   type ToolbarLayoutNodeSnapshot,
-  type ToolbarWidgetsSnapshot,
 } from "../../app/toolbar-widgets-state";
+import { findEnabledWidgetEdge, panelEnabledFor } from "./panel-layout";
 import {
   FRAME_ENVIRONMENT_ATTRIBUTE,
   FRAME_READY_ATTRIBUTE,
@@ -208,27 +206,6 @@ const verifyLayoutNodes = (
     );
   });
 
-const panelEnabledFor = (
-  snapshot: ToolbarWidgetsSnapshot | undefined,
-  edge: EdgeName,
-): boolean => {
-  if (edge === "top") {
-    return true;
-  }
-  if (!snapshot) {
-    return false;
-  }
-  return isToolbarOptionalPanelEnabled(
-    edge === "left"
-      ? snapshot.panels.leftPanelEnabled
-      : edge === "right"
-        ? snapshot.panels.rightPanelEnabled
-        : snapshot.panels.bottomPanelEnabled,
-    snapshot.layout[edge].length,
-    false,
-  );
-};
-
 const hasSurfaceFocusTarget = (root: HTMLElement | null): boolean =>
   Boolean(
     root?.querySelector("[data-fennevia-default-focus]") ??
@@ -276,16 +253,10 @@ export async function verifyShellAppHealth({
   const toolbarState = mounted?.toolbarWidgets?.snapshot();
   const toolbarSnapshot = toolbarState?.snapshot;
   const shellSnapshot = mounted?.shell.snapshot();
-  const customizeEdge = toolbarSnapshot
-    ? edgeNames.find(
-        (edge) =>
-          panelEnabledFor(toolbarSnapshot, edge) &&
-          toolbarLayoutContainsProjectWidget(
-            toolbarSnapshot.layout[edge],
-            "customize-shell",
-          ),
-      )
-    : undefined;
+  const customizeEdge = findEnabledWidgetEdge(
+    toolbarSnapshot,
+    "customize-shell",
+  );
   const addressPopupRoot = overlayTarget.querySelector<HTMLElement>(
     "#fennevia-address-popup-root[data-fennevia-address-popup-root]",
   );
@@ -417,14 +388,7 @@ export function getShellAppCapabilities({
           windowKind,
         ),
     ) &&
-    edgeNames.some(
-      (edge) =>
-        panelEnabledFor(toolbarSnapshot, edge) &&
-        toolbarLayoutContainsProjectWidget(
-          toolbarSnapshot.layout[edge],
-          "customize-shell",
-        ),
-    ),
+    findEnabledWidgetEdge(toolbarSnapshot, "customize-shell"),
   );
   return Object.freeze([
     Object.freeze({

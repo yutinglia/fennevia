@@ -1,8 +1,7 @@
 import {
-  copyToolbarLayoutPath,
+  copyToolbarWidgetsEditOperation,
   findToolbarLayoutInstance,
   isToolbarPaletteToken,
-  isToolbarZoneName,
   type ToolbarLayoutZonesSnapshot,
   type ToolbarWidgetsEditOperation,
   type ToolbarZoneName,
@@ -11,7 +10,6 @@ import {
 export const toolbarWidgetDragMimeType =
   "application/x-fennevia-toolbar-widget";
 
-const ZONE_MAX_ENTRIES = 48;
 const LAYOUT_INSTANCE_PATTERN = /^layout-[1-9][0-9]{0,5}$/u;
 const DRAG_AUTOSCROLL_THRESHOLD = 48;
 const DRAG_AUTOSCROLL_MAX_DELTA = 18;
@@ -30,12 +28,7 @@ export type ToolbarWidgetDragImageOffset = Readonly<{
 
 export type ToolbarWidgetDragSource =
   | Readonly<{ token: string; type: "palette" }>
-  | Readonly<{ instanceId: string; type: "layout-node" }>
-  | Readonly<{
-      index: number;
-      type: "zone";
-      zone: ToolbarZoneName;
-    }>;
+  | Readonly<{ instanceId: string; type: "layout-node" }>;
 
 export type ToolbarWidgetDropTarget =
   | Readonly<{ type: "palette" }>
@@ -43,11 +36,6 @@ export type ToolbarWidgetDropTarget =
       insertBefore: number;
       parentPath: readonly number[];
       type: "layout";
-      zone: ToolbarZoneName;
-    }>
-  | Readonly<{
-      insertBefore: number;
-      type: "zone";
       zone: ToolbarZoneName;
     }>;
 
@@ -60,19 +48,6 @@ function publishToolbarWidgetDrag(): void {
   for (const listener of dragListeners) {
     listener(activeDrag);
   }
-}
-
-function isBoundedIndex(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value >= 0 &&
-    value <= ZONE_MAX_ENTRIES
-  );
-}
-
-function isEditRevision(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 export function copyToolbarWidgetDragSource(
@@ -95,17 +70,6 @@ export function copyToolbarWidgetDragSource(
       type: "layout-node" as const,
     });
   }
-  if (
-    source.type === "zone" &&
-    isToolbarZoneName(source.zone) &&
-    isBoundedIndex(source.index)
-  ) {
-    return Object.freeze({
-      index: source.index,
-      type: "zone" as const,
-      zone: source.zone,
-    });
-  }
   throw new Error("FENNEVIA_TOOLBAR_WIDGET_DRAG_SOURCE_INVALID");
 }
 
@@ -113,19 +77,6 @@ export function serializeToolbarWidgetDrag(
   source: ToolbarWidgetDragSource,
 ): string {
   return JSON.stringify(copyToolbarWidgetDragSource(source));
-}
-
-export function parseToolbarWidgetDrag(
-  candidate: unknown,
-): ToolbarWidgetDragSource | null {
-  if (typeof candidate !== "string" || candidate.length === 0) {
-    return null;
-  }
-  try {
-    return copyToolbarWidgetDragSource(JSON.parse(candidate) as unknown);
-  } catch {
-    return null;
-  }
 }
 
 export function startToolbarWidgetDrag(
@@ -270,144 +221,56 @@ export function resolveToolbarWidgetDragAutoScrollDelta(
   return 0;
 }
 
-export function resolveSameZoneMoveIndex(
-  fromIndex: number,
-  insertBefore: number,
-): number | null {
-  if (!isBoundedIndex(fromIndex) || !isBoundedIndex(insertBefore)) {
-    return null;
-  }
-  const toIndex = insertBefore > fromIndex ? insertBefore - 1 : insertBefore;
-  return toIndex === fromIndex ? null : toIndex;
-}
-
 export function createToolbarWidgetDropEdit(
   source: ToolbarWidgetDragSource,
   target: ToolbarWidgetDropTarget,
   revision: number,
   layout?: ToolbarLayoutZonesSnapshot,
 ): ToolbarWidgetsEditOperation | null {
-  let copiedSource: ToolbarWidgetDragSource;
+  if (!target || (target.type !== "palette" && target.type !== "layout")) {
+    return null;
+  }
   try {
-    copiedSource = copyToolbarWidgetDragSource(source);
-  } catch {
-    return null;
-  }
-  if (!isEditRevision(revision) || !target || typeof target !== "object") {
-    return null;
-  }
-
-  if (target.type === "palette") {
-    if (copiedSource.type === "layout-node") {
-      const location = layout
-        ? findToolbarLayoutInstance(layout, copiedSource.instanceId)
-        : null;
-      return location
-        ? Object.freeze({
-            location,
+    const drag = copyToolbarWidgetDragSource(source);
+    if (drag.type === "palette") {
+      return target.type === "layout"
+        ? copyToolbarWidgetsEditOperation({
+            index: target.insertBefore,
+            parentPath: target.parentPath,
             revision,
-            type: "remove-node" as const,
+            token: drag.token,
+            type: "add-node",
+            zone: target.zone,
           })
         : null;
     }
-    if (copiedSource.type !== "zone") {
+    const location =
+      layout && findToolbarLayoutInstance(layout, drag.instanceId);
+    if (!location) {
       return null;
     }
-    return Object.freeze({
-      index: copiedSource.index,
-      revision,
-      type: "remove" as const,
-      zone: copiedSource.zone,
-    });
-  }
-
-  if (
-    target.type === "layout" &&
-    isToolbarZoneName(target.zone) &&
-    isBoundedIndex(target.insertBefore)
-  ) {
-    let parentPath: readonly number[];
-    try {
-      parentPath = copyToolbarLayoutPath(target.parentPath);
-    } catch {
-      return null;
-    }
-    if (copiedSource.type === "palette") {
-      return Object.freeze({
-        index: target.insertBefore,
-        parentPath,
-        revision,
-        token: copiedSource.token,
-        type: "add-node" as const,
-        zone: target.zone,
-      });
-    }
-    if (copiedSource.type === "layout-node") {
-      const from = layout
-        ? findToolbarLayoutInstance(layout, copiedSource.instanceId)
-        : null;
-      return from
-        ? Object.freeze({
-            from,
+    return copyToolbarWidgetsEditOperation(
+      target.type === "palette"
+        ? { location, revision, type: "remove-node" }
+        : {
+            from: location,
             revision,
-            to: Object.freeze({
+            to: {
               index: target.insertBefore,
-              parentPath,
+              parentPath: target.parentPath,
               zone: target.zone,
-            }),
-            type: "move-node" as const,
-          })
-        : null;
-    }
-    return null;
-  }
-
-  if (
-    target.type !== "zone" ||
-    !isToolbarZoneName(target.zone) ||
-    !isBoundedIndex(target.insertBefore)
-  ) {
-    return null;
-  }
-
-  if (copiedSource.type === "palette") {
-    return Object.freeze({
-      index: target.insertBefore,
-      revision,
-      token: copiedSource.token,
-      type: "add" as const,
-      zone: target.zone,
-    });
-  }
-
-  if (copiedSource.type !== "zone") {
-    return null;
-  }
-
-  if (copiedSource.zone === target.zone) {
-    const toIndex = resolveSameZoneMoveIndex(
-      copiedSource.index,
-      target.insertBefore,
+            },
+            type: "move-node",
+          },
     );
-    if (toIndex === null) {
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message === "FENNEVIA_TOOLBAR_WIDGET_DRAG_SOURCE_INVALID" ||
+        error.name === "FenneviaToolbarWidgetsStateError")
+    ) {
       return null;
     }
-    return Object.freeze({
-      fromIndex: copiedSource.index,
-      fromZone: copiedSource.zone,
-      revision,
-      toIndex,
-      toZone: target.zone,
-      type: "move" as const,
-    });
+    throw error;
   }
-
-  return Object.freeze({
-    fromIndex: copiedSource.index,
-    fromZone: copiedSource.zone,
-    revision,
-    toIndex: target.insertBefore,
-    toZone: target.zone,
-    type: "move" as const,
-  });
 }

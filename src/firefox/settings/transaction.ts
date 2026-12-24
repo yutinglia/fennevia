@@ -8,6 +8,7 @@ import {
   serializeCustomizeStyle,
 } from "../customize-model.ts";
 import { settingsFirefoxIds, type PortableSettings } from "./model.ts";
+import { LAYOUT_PREF, NAVBAR_AREA } from "../toolbar-widgets/support.ts";
 
 export const settingsPreferences = [
   "fennevia.customize.layout",
@@ -22,15 +23,35 @@ export type WidgetPlacement = Readonly<{
   area: string;
   position: number;
 }> | null;
+type WidgetDestination = Readonly<{ area: string; position?: number }> | null;
+type PlacementChange = {
+  id: string;
+  before: WidgetPlacement;
+  after: WidgetDestination;
+};
+type PreferenceChange = {
+  name: SettingsPreference;
+  before: string | null;
+  after: string | null;
+};
 export type SettingsStore = Readonly<{
   read: (name: SettingsPreference) => string | null;
   write: (name: SettingsPreference, value: string | null) => void;
   exists: (id: string) => boolean;
   placement: (id: string) => WidgetPlacement;
-  place: (id: string, placement: WidgetPlacement) => void;
+  place: (id: string, placement: WidgetDestination) => void;
   isExtension: (id: string) => boolean;
   addonsArea: string;
 }>;
+
+export class SettingsRollbackError extends Error {
+  constructor(cause: unknown) {
+    super("FENNEVIA_SETTINGS_ROLLBACK_FAILED", { cause });
+    Object.defineProperty(this, "fenneviaPhase", {
+      value: "settings-import-rollback",
+    });
+  }
+}
 
 export function captureSettingsPreferences(
   store: SettingsStore,
@@ -51,6 +72,66 @@ export function settingsPreferencesMatch(
   );
 }
 
+function planLayout(
+  store: SettingsStore,
+  next: ComposableCustomizeLayout | null,
+  currentLayout: ComposableCustomizeLayout,
+  mode: "edit" | "import",
+) {
+  const ids = next ? settingsFirefoxIds(next) : [];
+  // An ordinary edit can adopt only a newly placed palette item. An import
+  // recomputes ownership from this profile's inventory, never from the file.
+  const existing =
+    mode === "edit"
+      ? new Set(settingsFirefoxIds(currentLayout))
+      : new Set<string>();
+  const adopted = new Set(
+    currentLayout.adopted.filter((id) => ids.includes(id)),
+  );
+  const changes: PlacementChange[] = [];
+  const destination = (area: string) =>
+    mode === "edit" ? { area } : { area, position: 0 };
+  for (const id of currentLayout.adopted) {
+    if (!ids.includes(id) && store.exists(id)) {
+      const before = store.placement(id);
+      if (before?.area !== NAVBAR_AREA) continue;
+      changes.push({
+        id,
+        before,
+        after: store.isExtension(id) ? destination(store.addonsArea) : null,
+      });
+    }
+  }
+  for (const id of ids) {
+    if (existing.has(id) || adopted.has(id) || !store.exists(id)) continue;
+    const before = store.placement(id);
+    if (before === null || before.area === store.addonsArea) {
+      changes.push({ id, before, after: destination(NAVBAR_AREA) });
+      adopted.add(id);
+    }
+  }
+  const serialized = next
+    ? serializeComposableCustomizeLayout({ ...next, adopted: [...adopted] })
+    : null;
+  return { changes, serialized };
+}
+
+export function applyLayoutTransaction(
+  store: SettingsStore,
+  next: ComposableCustomizeLayout | null,
+  currentLayout: ComposableCustomizeLayout,
+): void {
+  const { changes, serialized } = planLayout(
+    store,
+    next,
+    currentLayout,
+    "edit",
+  );
+  commit(store, changes, [
+    { name: LAYOUT_PREF, before: store.read(LAYOUT_PREF), after: serialized },
+  ]);
+}
+
 export function applySettingsTransaction(
   store: SettingsStore,
   settings: PortableSettings,
@@ -58,59 +139,62 @@ export function applySettingsTransaction(
   expected: SettingsPreferenceSnapshot,
 ): "imported" | "changed" | "failed" {
   if (!settingsPreferencesMatch(store, expected)) return "changed";
-  const ids = settingsFirefoxIds(settings.layout);
-  const adopted = new Set(
-    currentLayout.adopted.filter((id) => ids.includes(id)),
+  const { changes, serialized } = planLayout(
+    store,
+    settings.layout,
+    currentLayout,
+    "import",
   );
-  const changes: {
-    id: string;
-    before: WidgetPlacement;
-    after: WidgetPlacement;
-  }[] = [];
-  for (const id of currentLayout.adopted) {
-    if (!ids.includes(id) && store.exists(id)) {
-      changes.push({
-        id,
-        before: store.placement(id),
-        after: store.isExtension(id)
-          ? { area: store.addonsArea, position: 0 }
-          : null,
-      });
-    }
-  }
-  for (const id of ids) {
-    if (!store.exists(id) || adopted.has(id)) continue;
-    const before = store.placement(id);
-    if (before === null || before.area === store.addonsArea) {
-      changes.push({ id, before, after: { area: "nav-bar", position: 0 } });
-      adopted.add(id);
-    }
-  }
   const values: SettingsPreferenceSnapshot = {
-    "fennevia.customize.layout": serializeComposableCustomizeLayout({
-      ...settings.layout,
-      adopted: [...adopted],
-    }),
+    "fennevia.customize.layout": serialized,
     "fennevia.customize.style": serializeCustomizeStyle(settings.style),
     "fennevia.customize.panels": serializeCustomizePanels(settings.panels),
   };
-  const placed: typeof changes = [];
-  const written: SettingsPreference[] = [];
+  try {
+    commit(
+      store,
+      changes,
+      settingsPreferences.map((name) => ({
+        name,
+        before: expected[name],
+        after: values[name],
+      })),
+    );
+    return "imported";
+  } catch (error) {
+    if (error instanceof SettingsRollbackError) throw error;
+    return "failed";
+  }
+}
+
+function commit(
+  store: SettingsStore,
+  changes: readonly PlacementChange[],
+  writes: readonly PreferenceChange[],
+): void {
+  const placed: PlacementChange[] = [];
+  const written: PreferenceChange[] = [];
   try {
     for (const change of changes) {
       placed.push(change);
       store.place(change.id, change.after);
+      if (store.placement(change.id)?.area !== change.after?.area) {
+        throw new Error("FENNEVIA_SETTINGS_PLACEMENT_FAILED");
+      }
     }
-    for (const name of settingsPreferences) {
-      written.push(name);
-      store.write(name, values[name]);
+    for (const change of writes) {
+      written.push(change);
+      store.write(change.name, change.after);
+      if (store.read(change.name) !== change.after) {
+        throw new Error("FENNEVIA_SETTINGS_WRITE_FAILED");
+      }
     }
-    return "imported";
-  } catch {
+  } catch (cause) {
     let rollbackFailed = false;
-    for (const name of written.reverse()) {
+    for (const change of written.reverse()) {
       try {
-        store.write(name, expected[name]);
+        store.write(change.name, change.before);
+        if (store.read(change.name) !== change.before) rollbackFailed = true;
       } catch {
         rollbackFailed = true;
       }
@@ -137,13 +221,21 @@ export function applySettingsTransaction(
         rollbackFailed = true;
       }
     }
-    if (rollbackFailed) {
-      const error = new Error("FENNEVIA_SETTINGS_ROLLBACK_FAILED");
-      Object.defineProperty(error, "fenneviaPhase", {
-        value: "settings-import-rollback",
-      });
-      throw error;
+    // CustomizableUI can decline a placement without throwing.
+    for (const { id, before } of placed) {
+      try {
+        const actual = store.placement(id);
+        if (
+          actual?.area !== before?.area ||
+          actual?.position !== before?.position
+        ) {
+          rollbackFailed = true;
+        }
+      } catch {
+        rollbackFailed = true;
+      }
     }
-    return "failed";
+    if (rollbackFailed) throw new SettingsRollbackError(cause);
+    throw cause;
   }
 }

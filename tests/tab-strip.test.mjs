@@ -518,38 +518,50 @@ test("keyboard navigation wraps, respects direction, and produces explicit actio
 });
 
 test("the component uses semantic sibling controls and property-safe rendering only", async () => {
-  const [frameSource, tabSource, topSource, composableLayoutSource, styles] =
-    await Promise.all([
-      readFile(path.join(projectRoot, "src", "shell", "App.svelte"), "utf8"),
-      readFile(
-        path.join(
-          projectRoot,
-          "src",
-          "shell",
-          "features",
-          "tabs",
-          "TabStrip.svelte",
-        ),
-        "utf8",
+  const [
+    frameSource,
+    tabSource,
+    navigationSource,
+    composableLayoutSource,
+    styles,
+  ] = await Promise.all([
+    readFile(path.join(projectRoot, "src", "shell", "App.svelte"), "utf8"),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "tabs",
+        "TabStrip.svelte",
       ),
-      readFile(
-        path.join(projectRoot, "src", "shell", "surfaces", "TopSurface.svelte"),
-        "utf8",
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "composable-layout",
+        "NavigationControlWidget.svelte",
       ),
-      readFile(
-        path.join(
-          projectRoot,
-          "src",
-          "shell",
-          "features",
-          "composable-layout",
-          "ComposableLayout.svelte",
-        ),
-        "utf8",
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "composable-layout",
+        "ComposableLayout.svelte",
       ),
-      readShellStyles(projectRoot),
-    ]);
-  const source = [frameSource, tabSource, topSource].join("\n");
+      "utf8",
+    ),
+    readShellStyles(projectRoot),
+  ]);
+  const source = [frameSource, tabSource, navigationSource].join("\n");
 
   assert.match(source, /role="tablist"/u);
   assert.match(source, /aria-multiselectable="true"/u);
@@ -613,22 +625,24 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(tabSource, /onDestroy\(\(\) => \{\s*cancelDelayedFocus\(\)/u);
   assert.match(tabSource, /cancelHighlight\(\)/u);
   assert.match(frameSource, /onDestroy\(\(\) => \{\s*cancelFocusRelease\(\)/u);
-  assert.match(source, /data-fennevia-action="home"/u);
-  assert.match(source, /handleNavigationAuxClick/u);
+  assert.match(navigationSource, /onclick=\{activate\}/u);
+  assert.match(navigationSource, /onauxclick=\{activate\}/u);
+  assert.match(navigationSource, /event\.button !== 0 && event\.button !== 1/u);
   assert.match(
-    topSource,
-    /const handlePrimaryNavigationClick = \([\s\S]*?if \(event\.button !== 0\) \{\s*return;[\s\S]*?runNavigationAction\(action\);/u,
+    navigationSource,
+    /event\.button === 1[\s\S]*?event\.preventDefault\(\)/u,
   );
   assert.match(
-    topSource,
-    /const blurActivatedControl = \([\s\S]*?target\.blur\(\);[\s\S]*?runNavigationAction\(action\);[\s\S]*?blurActivatedControl\(event\);/u,
+    navigationSource,
+    /props\.navigation\.home\(gesture\(event\)\)/u,
   );
-  assert.equal(
-    topSource.match(/handlePrimaryNavigationClick\(event,/gu)?.length,
-    4,
+  assert.match(
+    navigationSource,
+    /props\.navigation\.reload\(gesture\(event\)\)/u,
   );
-  assert.match(source, /preventMiddleAutoscroll/u);
-  assert.match(source, /navigation\.reload\(gesture\)/u);
+  assert.match(navigationSource, /props\.navigation\.reloadOrStop\(\)/u);
+  assert.match(navigationSource, /event\.currentTarget\.blur\(\)/u);
+  assert.match(tabSource, /preventMiddleAutoscroll/u);
   assert.match(
     source,
     /revealProgrammatically\(\s*props\.edge,\s*newTabHighlightDurationMs,\s*"new-tab-highlight"/u,
@@ -811,7 +825,11 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /partitionBounds\(drag\.pinned\) \?\? list\.getBoundingClientRect\(\)/u,
+    /partitionBounds\(pinned\) \?\? list\.getBoundingClientRect\(\)/u,
+  );
+  assert.match(
+    tabSource,
+    /normalizePartitionPointer\(\s*list,\s*drag\.pinned,\s*pointerY,?\s*\)/u,
   );
   assert.match(
     tabSource,

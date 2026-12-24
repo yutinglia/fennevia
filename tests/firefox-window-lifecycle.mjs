@@ -73,19 +73,19 @@ const FRONTEND_TEXT_BY_LOCALE = Object.freeze({
   en: Object.freeze({
     addressFieldLabel: "Enter an address or search",
     surfaceLabels: Object.freeze({
-      bottom: "Downloads",
-      left: "Tabs and address",
-      right: "Bookmarks",
-      top: "Browser controls",
+      bottom: "Bottom panel",
+      left: "Left panel",
+      right: "Right panel",
+      top: "Top panel",
     }),
   }),
   "zh-Hant": Object.freeze({
     addressFieldLabel: "輸入網址或搜尋",
     surfaceLabels: Object.freeze({
-      bottom: "下載",
-      left: "分頁與網址",
-      right: "書籤",
-      top: "瀏覽器控制項",
+      bottom: "底部面板",
+      left: "左側面板",
+      right: "右側面板",
+      top: "頂部面板",
     }),
   }),
 });
@@ -5883,7 +5883,6 @@ async function exerciseFrontendUnmountRemount(client) {
         badgeText: "",
         badgeTextColor: "",
         disabled: false,
-        fenneviaAction: "",
         handle: "",
         icon: "",
         iconUrl: "",
@@ -5919,7 +5918,7 @@ async function exerciseFrontendUnmountRemount(client) {
             projectLayoutItem("layout-1", "customize-shell"),
           ]),
         }),
-        layoutCustomized: false,
+        layoutState: "default",
         palette: Object.freeze([]),
         panels: Object.freeze({
           allowCompactWindow: false,
@@ -5952,12 +5951,6 @@ async function exerciseFrontendUnmountRemount(client) {
           text: "",
           theme: "auto",
           windowLeaveHideDelay: 800,
-        }),
-        zones: Object.freeze({
-          bottom: Object.freeze([]),
-          left: Object.freeze([]),
-          right: Object.freeze([]),
-          top: Object.freeze([]),
         }),
       });
       const toolbarWidgets = Object.freeze({
@@ -7805,7 +7798,7 @@ async function run() {
     launchArguments.push("--new-window", "about:blank");
   }
   const child = spawn(options.firefox, launchArguments, {
-    env: process.env,
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: false,
   });

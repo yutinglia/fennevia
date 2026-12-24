@@ -19,7 +19,6 @@ export {
 export const toolbarWidgetKinds = Object.freeze([
   "built-in",
   "extension-action",
-  "fennevia",
   "project",
   "separator",
   "spacer",
@@ -36,14 +35,6 @@ export const toolbarZoneNames = Object.freeze([
 ] as const);
 
 export type ToolbarZoneName = (typeof toolbarZoneNames)[number];
-
-export const fenneviaToolbarActions = Object.freeze([
-  "show-bookmarks",
-  "show-downloads",
-  "show-translate",
-] as const);
-
-export type FenneviaToolbarAction = (typeof fenneviaToolbarActions)[number];
 
 export const projectWidgetIds = Object.freeze([
   "address-launcher",
@@ -152,7 +143,6 @@ export const toolbarPaletteKinds = Object.freeze([
   "extension-action",
   "feature",
   "feature-companion",
-  "fennevia",
   "project",
   "container",
   "wrapper",
@@ -202,7 +192,6 @@ export const progressLightSources = Object.freeze([
 export type ProgressLightSource = (typeof progressLightSources)[number];
 
 export type SidePanelRole = "bookmarks" | "tabs";
-export type SidePanelEdge = "left" | "right";
 
 export const toolbarLayoutDirections = Object.freeze([
   "row",
@@ -304,9 +293,6 @@ export const toolbarWidgetKindSet = new Set<ToolbarWidgetKind>(
   toolbarWidgetKinds,
 );
 export const toolbarZoneNameSet = new Set<ToolbarZoneName>(toolbarZoneNames);
-export const fenneviaToolbarActionSet = new Set<FenneviaToolbarAction>(
-  fenneviaToolbarActions,
-);
 export const toolbarPaletteKindSet = new Set<ToolbarPaletteKind>(
   toolbarPaletteKinds,
 );
@@ -338,7 +324,6 @@ export type ToolbarWidgetSnapshot = Readonly<{
   badgeText: string;
   badgeTextColor: string;
   disabled: boolean;
-  fenneviaAction: string;
   handle: string;
   icon: string;
   iconUrl: string;
@@ -391,10 +376,6 @@ export type ToolbarStyleSnapshot = Readonly<{
   windowLeaveHideDelay: number;
 }>;
 
-export type ToolbarWidgetZones = Readonly<
-  Record<ToolbarZoneName, readonly ToolbarWidgetSnapshot[]>
->;
-
 export type ToolbarLayoutItemSnapshot = Readonly<{
   instanceId: string;
   projectId: ProjectWidgetId | "";
@@ -437,50 +418,20 @@ export type ToolbarWidgetsSnapshot = Readonly<{
   available: boolean;
   canEdit: boolean;
   layout: ToolbarLayoutZonesSnapshot;
-  layoutCustomized: boolean;
+  layoutState: "default" | "customized" | "reset-required";
   palette: readonly ToolbarPaletteEntrySnapshot[];
   panels: ShellPanelConfigSnapshot;
   panelsCustomized: boolean;
   style: ToolbarStyleSnapshot;
-  zones: ToolbarWidgetZones;
 }>;
 
 export type ToolbarWidgetsEditOperation =
-  | Readonly<{
-      index: number;
-      revision: number;
-      token: string;
-      type: "add";
-      zone: ToolbarZoneName;
-    }>
   | Readonly<{
       index: number;
       parentPath: readonly number[];
       revision: number;
       token: string;
       type: "add-node";
-      zone: ToolbarZoneName;
-    }>
-  | Readonly<{
-      direction: ToolbarLayoutDirection;
-      index: number;
-      parentPath: readonly number[];
-      revision: number;
-      type: "add-container";
-      zone: ToolbarZoneName;
-    }>
-  | Readonly<{
-      fromIndex: number;
-      fromZone: ToolbarZoneName;
-      revision: number;
-      toIndex: number;
-      toZone: ToolbarZoneName;
-      type: "move";
-    }>
-  | Readonly<{
-      index: number;
-      revision: number;
-      type: "remove";
       zone: ToolbarZoneName;
     }>
   | Readonly<{
@@ -541,6 +492,7 @@ export type ToolbarWidgetsStateEvent = Readonly<{
 }>;
 
 export type ToolbarWidgetsPopupEvent = Readonly<{
+  handle: string;
   open: boolean;
   type: "widget-popup";
 }>;
@@ -590,5 +542,7 @@ export type BrowserToolbarWidgetsStateAdapter = Readonly<{
   subscribe: (
     listener: (state: BrowserToolbarWidgetsState) => void,
   ) => () => boolean;
-  subscribePopup: (listener: (open: boolean) => void) => () => boolean;
+  subscribePopup: (
+    listener: (open: boolean, handle: string) => void,
+  ) => () => boolean;
 }>;

@@ -19,6 +19,7 @@ import type {
   ComposableLayoutTarget,
   ComposableLayoutWrapperKind,
 } from "./contracts.ts";
+import { composableLayoutBounds } from "./contracts.ts";
 import { createComposableCustomizeLayout } from "./model.ts";
 
 const project = (
@@ -69,14 +70,26 @@ const legacyTarget = (entry: CustomizeLayoutEntry): ComposableLayoutTarget => {
   return Object.freeze({ kind: entry.kind, source: "special" as const });
 };
 
-const legacySeeds = (
+function migrateEdge(
+  direction: ComposableLayoutDirection,
+  before: readonly ComposableLayoutSeed[],
   entries: readonly CustomizeLayoutEntry[],
-): readonly ComposableLayoutSeed[] =>
-  Object.freeze(
-    entries.map((entry) =>
-      Object.freeze({ target: legacyTarget(entry), type: "item" as const }),
-    ),
-  );
+  after: readonly ComposableLayoutSeed[] = [],
+): readonly ComposableLayoutSeed[] {
+  const widgets = entries.map((entry) => ({
+    target: legacyTarget(entry),
+    type: "item" as const,
+  }));
+  // V1 allowed a full edge of widgets before adding the fixed controls.
+  // Group that run on its original axis only when the v2 root would overflow.
+  if (
+    before.length + widgets.length + after.length >
+    composableLayoutBounds.directMaxEntries
+  ) {
+    return [...before, container(direction, "none", ...widgets), ...after];
+  }
+  return [...before, ...widgets, ...after];
+}
 
 export function createDefaultComposableCustomizeLayout(
   sidePanelLayout: SidePanelLayout = "tabs-left",
@@ -134,43 +147,49 @@ export function migrateCustomizeLayoutV1(
   const tabsEdge: ToolbarZoneName =
     sidePanelLayout === "tabs-left" ? "left" : "right";
   const bookmarksEdge: ToolbarZoneName = tabsEdge === "left" ? "right" : "left";
-  const sideSeeds: Record<"left" | "right", readonly ComposableLayoutSeed[]> = {
-    left: legacySeeds(layout.zones.left),
-    right: legacySeeds(layout.zones.right),
-  };
-  sideSeeds[tabsEdge] = Object.freeze([
-    project("trust"),
-    project("address-launcher"),
-    wrapper("expanded", project("tabs")),
-    ...sideSeeds[tabsEdge],
-  ]);
-  sideSeeds[bookmarksEdge] = Object.freeze([
-    wrapper("expanded", project("bookmarks")),
-    ...sideSeeds[bookmarksEdge],
-  ]);
+  const tabs = migrateEdge(
+    "column",
+    [
+      project("trust"),
+      project("address-launcher"),
+      wrapper("expanded", project("tabs")),
+    ],
+    layout.zones[tabsEdge],
+  );
+  const bookmarks = migrateEdge(
+    "column",
+    [wrapper("expanded", project("bookmarks"))],
+    layout.zones[bookmarksEdge],
+  );
   return createComposableCustomizeLayout(
     {
-      bottom: [
-        project("downloads-status"),
-        ...legacySeeds(layout.zones.bottom),
-      ],
-      left: sideSeeds.left,
-      right: sideSeeds.right,
-      top: [
-        project("back"),
-        project("forward"),
-        project("reload-stop"),
-        project("home"),
-        ...legacySeeds(layout.zones.top),
-        project("extensions"),
-        project("settings"),
-        project("customize-shell"),
-        project("application-menu"),
-        project("private-indicator"),
-        project("minimize-window"),
-        project("toggle-maximize-window"),
-        project("close-window"),
-      ],
+      bottom: migrateEdge(
+        "row",
+        [project("downloads-status")],
+        layout.zones.bottom,
+      ),
+      left: tabsEdge === "left" ? tabs : bookmarks,
+      right: tabsEdge === "right" ? tabs : bookmarks,
+      top: migrateEdge(
+        "row",
+        [
+          project("back"),
+          project("forward"),
+          project("reload-stop"),
+          project("home"),
+        ],
+        layout.zones.top,
+        [
+          project("extensions"),
+          project("settings"),
+          project("customize-shell"),
+          project("application-menu"),
+          project("private-indicator"),
+          project("minimize-window"),
+          project("toggle-maximize-window"),
+          project("close-window"),
+        ],
+      ),
     },
     { adopted: layout.adopted },
   );

@@ -22,7 +22,6 @@ import {
   isAllowedToolbarWidgetIconUrl,
   toolbarWidgetKindSet,
   toolbarZoneNameSet,
-  fenneviaToolbarActionSet,
   toolbarPaletteKindSet,
   toolbarPaletteFeatureGroupSet,
   toolbarStyleThemeSet,
@@ -38,7 +37,6 @@ import {
 import type {
   ToolbarWidgetKind,
   ToolbarZoneName,
-  FenneviaToolbarAction,
   ProjectWidgetId,
   ProjectWidgetStyleId,
   ToolbarPaletteKind,
@@ -49,13 +47,10 @@ import type {
   SidePanelLayout,
   ProgressLightSource,
   ShellPanelConfigSnapshot,
-  SidePanelEdge,
-  SidePanelRole,
   ToolbarWidgetSnapshot,
   ToolbarWidgetPartSnapshot,
   ToolbarPaletteEntrySnapshot,
   ToolbarStyleSnapshot,
-  ToolbarWidgetZones,
   ToolbarLayoutDirection,
   ToolbarLayoutContainerPadding,
   ToolbarLayoutWrapperKind,
@@ -145,15 +140,6 @@ export function isToolbarLayoutWrapperKind(
 
 export function isToolbarPaletteToken(candidate: unknown): candidate is string {
   return typeof candidate === "string" && PALETTE_TOKEN_PATTERN.test(candidate);
-}
-
-export function isFenneviaToolbarAction(
-  candidate: unknown,
-): candidate is FenneviaToolbarAction {
-  return (
-    typeof candidate === "string" &&
-    fenneviaToolbarActionSet.has(candidate as FenneviaToolbarAction)
-  );
 }
 
 export function isToolbarPaletteKind(
@@ -286,29 +272,13 @@ export function copyShellPanelConfigPartial(
   return Object.freeze(partial);
 }
 
-export function getSidePanelRole(
-  panels: ShellPanelConfigSnapshot,
-  edge: SidePanelEdge,
-): SidePanelRole {
-  const tabsEdge = panels.sidePanelLayout === "tabs-left" ? "left" : "right";
-  return edge === tabsEdge ? "tabs" : "bookmarks";
-}
-
-export function getSidePanelEdge(
-  panels: ShellPanelConfigSnapshot,
-  role: SidePanelRole,
-): SidePanelEdge {
-  const tabsEdge = panels.sidePanelLayout === "tabs-left" ? "left" : "right";
-  return role === "tabs" ? tabsEdge : tabsEdge === "left" ? "right" : "left";
-}
-
 export function isInteractiveToolbarWidget(
   widget: ToolbarWidgetSnapshot,
 ): boolean {
   return (
     !nonInteractiveKindSet.has(widget.kind) &&
     !widget.missing &&
-    (widget.handle !== "" || widget.fenneviaAction !== "")
+    widget.handle !== ""
   );
 }
 
@@ -569,7 +539,6 @@ export function copyToolbarWidgetSnapshot(
     typeof candidate.disabled !== "boolean" ||
     typeof candidate.missing !== "boolean" ||
     typeof candidate.handle !== "string" ||
-    typeof candidate.fenneviaAction !== "string" ||
     !Array.isArray(candidate.parts) ||
     candidate.parts.length > WIDGET_PART_MAX_ENTRIES
   ) {
@@ -577,38 +546,15 @@ export function copyToolbarWidgetSnapshot(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID",
     );
   }
-  const nonInteractive = nonInteractiveKindSet.has(candidate.kind);
-  const isFennevia = candidate.kind === "fennevia";
-  const isProject = candidate.kind === "project";
-  if (
-    (nonInteractive || isFennevia || isProject || candidate.missing) &&
-    candidate.handle !== ""
-  ) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
-    );
-  }
-  if (
-    !nonInteractive &&
-    !isFennevia &&
-    !isProject &&
+  const needsHandle =
     !candidate.missing &&
-    candidate.handle === ""
-  ) {
+    (candidate.kind === "built-in" || candidate.kind === "extension-action");
+  if (needsHandle !== (candidate.handle !== "")) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
     );
   }
-  if (
-    isFennevia
-      ? !isFenneviaToolbarAction(candidate.fenneviaAction)
-      : candidate.fenneviaAction !== ""
-  ) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ACTION_INVALID",
-    );
-  }
-  if ((isFennevia || isProject) && candidate.missing) {
+  if (candidate.kind === "project" && candidate.missing) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID",
     );
@@ -655,7 +601,6 @@ export function copyToolbarWidgetSnapshot(
       COLOR_MAX_LENGTH,
     ),
     disabled: candidate.disabled,
-    fenneviaAction: candidate.fenneviaAction,
     handle: candidate.handle,
     icon,
     iconUrl,
@@ -705,15 +650,6 @@ export function copyToolbarPaletteEntrySnapshot(
     kind: candidate.kind,
     label: requireBoundedString(candidate.label, LABEL_MAX_LENGTH),
     token: candidate.token,
-  });
-}
-
-export function createEmptyToolbarWidgetZones(): ToolbarWidgetZones {
-  return Object.freeze({
-    bottom: Object.freeze([]),
-    left: Object.freeze([]),
-    right: Object.freeze([]),
-    top: Object.freeze([]),
   });
 }
 
@@ -929,12 +865,11 @@ export function createUnavailableToolbarWidgetsSnapshot(): ToolbarWidgetsSnapsho
     available: false,
     canEdit: false,
     layout: createEmptyToolbarLayoutZones(),
-    layoutCustomized: false,
+    layoutState: "default",
     palette: Object.freeze([]),
     panels: createDefaultShellPanelConfig(),
     panelsCustomized: false,
     style: createDefaultToolbarStyle(),
-    zones: createEmptyToolbarWidgetZones(),
   });
 }
 
@@ -947,47 +882,31 @@ export function copyToolbarWidgetsSnapshot(
     typeof candidate.available !== "boolean" ||
     typeof candidate.allowMultiplePlacements !== "boolean" ||
     typeof candidate.canEdit !== "boolean" ||
-    typeof candidate.layoutCustomized !== "boolean" ||
+    (candidate.layoutState !== "default" &&
+      candidate.layoutState !== "customized" &&
+      candidate.layoutState !== "reset-required") ||
     typeof candidate.panelsCustomized !== "boolean" ||
     !Array.isArray(candidate.palette) ||
     candidate.palette.length > PALETTE_MAX_ENTRIES ||
     !candidate.layout ||
-    typeof candidate.layout !== "object" ||
-    !candidate.zones ||
-    typeof candidate.zones !== "object"
+    typeof candidate.layout !== "object"
   ) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_SNAPSHOT_INVALID",
     );
-  }
-  const zoneEntries: Array<
-    readonly [ToolbarZoneName, readonly ToolbarWidgetSnapshot[]]
-  > = [];
-  for (const zone of toolbarZoneNames) {
-    const widgets = candidate.zones[zone];
-    if (!Array.isArray(widgets) || widgets.length > ZONE_MAX_ENTRIES) {
-      throw createToolbarWidgetsStateError(
-        "FENNEVIA_TOOLBAR_WIDGETS_STATE_ZONE_INVALID",
-      );
-    }
-    zoneEntries.push([
-      zone,
-      Object.freeze(widgets.map(copyToolbarWidgetSnapshot)),
-    ]);
   }
   return Object.freeze({
     allowMultiplePlacements: candidate.allowMultiplePlacements,
     available: candidate.available,
     canEdit: candidate.canEdit,
     layout: copyToolbarLayoutZonesSnapshot(candidate.layout),
-    layoutCustomized: candidate.layoutCustomized,
+    layoutState: candidate.layoutState,
     palette: Object.freeze(
       candidate.palette.map(copyToolbarPaletteEntrySnapshot),
     ),
     panels: copyShellPanelConfigSnapshot(candidate.panels),
     panelsCustomized: candidate.panelsCustomized,
     style: copyToolbarStyleSnapshot(candidate.style),
-    zones: Object.freeze(Object.fromEntries(zoneEntries)) as ToolbarWidgetZones,
   });
 }
 
@@ -1009,26 +928,6 @@ export function copyToolbarWidgetsEditOperation(
     );
   }
   switch (candidate.type) {
-    case "add": {
-      if (
-        typeof candidate.token !== "string" ||
-        !PALETTE_TOKEN_PATTERN.test(candidate.token) ||
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        index: candidate.index,
-        revision: candidate.revision,
-        token: candidate.token,
-        type: "add" as const,
-        zone: candidate.zone,
-      });
-    }
     case "add-node": {
       if (
         typeof candidate.token !== "string" ||
@@ -1047,64 +946,6 @@ export function copyToolbarWidgetsEditOperation(
         revision: candidate.revision,
         token: candidate.token,
         type: "add-node" as const,
-        zone: candidate.zone,
-      });
-    }
-    case "add-container": {
-      if (
-        !isToolbarLayoutDirection(candidate.direction) ||
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        direction: candidate.direction,
-        index: candidate.index,
-        parentPath: copyToolbarLayoutPath(candidate.parentPath),
-        revision: candidate.revision,
-        type: "add-container" as const,
-        zone: candidate.zone,
-      });
-    }
-    case "move": {
-      if (
-        !isToolbarZoneName(candidate.fromZone) ||
-        !isToolbarZoneName(candidate.toZone) ||
-        !isBoundedIndex(candidate.fromIndex) ||
-        !isBoundedIndex(candidate.toIndex) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        fromIndex: candidate.fromIndex,
-        fromZone: candidate.fromZone,
-        revision: candidate.revision,
-        toIndex: candidate.toIndex,
-        toZone: candidate.toZone,
-        type: "move" as const,
-      });
-    }
-    case "remove": {
-      if (
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        index: candidate.index,
-        revision: candidate.revision,
-        type: "remove" as const,
         zone: candidate.zone,
       });
     }

@@ -99,7 +99,10 @@ export function createLocalExtensionService(
   };
   const disableOwned = async (id: string) => {
     const current = await port.get(id);
-    if (current && isOwned(current, id)) await current.disable();
+    if (!current) return true;
+    if (!isOwned(current, id)) return false;
+    await current.disable();
+    return true;
   };
   const markConflict = (id: string) => {
     const entry = registry.entries.find((item) => item.id === id);
@@ -120,6 +123,10 @@ export function createLocalExtensionService(
       markConflict(addon.id);
     } else if (event === "enabled") {
       // Enabling through Firefox does not grant restart consent to this manager.
+      if (entry && isOwned(addon, addon.id)) {
+        states.set(entry.payload.key, "loaded");
+        publish();
+      }
       return;
     }
     if (!entry) return;
@@ -256,6 +263,7 @@ export function createLocalExtensionService(
         await port.ready();
         if (stopped) return;
         raw = await port.read();
+        if (stopped) return;
         registry = parseRegistry(raw);
         unlisten = port.listen(onNative);
         status = "ready";
@@ -524,20 +532,30 @@ export function createLocalExtensionService(
             await save(
               registry.entries.map((item) => ({ ...item, enabled: false })),
             );
+            let partial = false;
             for (const item of registry.entries) {
-              mutation = {
-                id: item.id,
-                uri: port.uri(item.payload),
-                conflict: false,
-              };
+              if (states.get(item.payload.key) === "disabled") continue;
               try {
-                await disableOwned(item.id);
+                mutation = {
+                  id: item.id,
+                  uri: port.uri(item.payload),
+                  conflict: false,
+                };
+                if (!(await disableOwned(item.id)) || mutation.conflict) {
+                  states.set(item.payload.key, "conflict");
+                  partial = true;
+                  continue;
+                }
                 states.set(item.payload.key, "disabled");
+              } catch (error) {
+                // Keep the last known live state available for a retry.
+                partial = true;
+                report(error);
               } finally {
                 mutation = null;
               }
             }
-            return { status: "done" };
+            return { status: partial ? "partial" : "done" };
           }
           if (!entry) throw new LocalExtensionError("changed");
           if (request.type === "enable" || request.type === "reload") {

@@ -1,3 +1,29 @@
+import type {
+  BrowserToolsStateAdapter,
+  PopupBrowserToolAction,
+} from "../app/browser-tools-state";
+import type { EdgeName, EdgeShellController } from "../app/edge-surfaces";
+
+// Take the native hold before the source menu disappears. A popuphidden
+// notification can release it before the command promise settles.
+export async function invokeBrowserToolPopup(
+  shell: EdgeShellController,
+  edge: EdgeName,
+  tools: BrowserToolsStateAdapter,
+  action: PopupBrowserToolAction,
+  host: unknown,
+  event?: MouseEvent,
+): Promise<void> {
+  shell.setPopupHeld(edge, true, "browser-tool");
+  let opened = false;
+  try {
+    opened = await tools.invoke(action, host, event);
+  } finally {
+    if (!opened && !shell.snapshot().disposed)
+      shell.setPopupHeld(edge, false, "browser-tool");
+  }
+}
+
 const BROWSER_TOOL_HOST_SELECTOR = "[data-fennevia-browser-tool]";
 
 const isHostElement = (

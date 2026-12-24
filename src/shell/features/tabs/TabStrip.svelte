@@ -1119,6 +1119,19 @@
     }
   };
 
+  const normalizePartitionPointer = (
+    list: HTMLElement,
+    pinned: boolean,
+    pointerY: number,
+  ): number | null => {
+    const bounds = partitionBounds(pinned) ?? list.getBoundingClientRect();
+    return normalizeTabDropPointerY(
+      pointerY,
+      primaryBoundsStart(bounds),
+      primaryBoundsEnd(bounds),
+    );
+  };
+
   const resolveLocalDragTargetIndex = (
     list: HTMLElement,
     tabId: string,
@@ -1129,12 +1142,10 @@
       return null;
     }
     const tab = currentTabs.tabs.find((candidate) => candidate.id === tabId);
-    const bounds =
-      partitionBounds(tab?.pinned === true) ?? list.getBoundingClientRect();
-    const normalizedPointerY = normalizeTabDropPointerY(
+    const normalizedPointerY = normalizePartitionPointer(
+      list,
+      tab?.pinned === true,
       pointerY,
-      primaryBoundsStart(bounds),
-      primaryBoundsEnd(bounds),
     );
     if (normalizedPointerY === null) {
       return null;
@@ -1155,11 +1166,10 @@
     if (!geometryMatches(drag.id) && !captureDragGeometry(list, drag.id)) {
       return null;
     }
-    const bounds = partitionBounds(drag.pinned) ?? list.getBoundingClientRect();
-    const normalizedPointerY = normalizeTabDropPointerY(
+    const normalizedPointerY = normalizePartitionPointer(
+      list,
+      drag.pinned,
       pointerY,
-      primaryBoundsStart(bounds),
-      primaryBoundsEnd(bounds),
     );
     if (normalizedPointerY === null) {
       return null;

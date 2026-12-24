@@ -12,7 +12,7 @@ const entry = (kind, label, token, featureGroup = "") =>
 
 const palette = Object.freeze([
   entry("project", "Back", "palette-1"),
-  entry("fennevia", "Show bookmarks panel", "palette-2"),
+  entry("project", "Show bookmarks panel", "palette-2"),
   entry("built-in", "Print", "palette-3"),
   entry("extension-action", "Test Extension", "palette-4"),
   entry("container", "Row", "palette-5"),
@@ -28,7 +28,6 @@ test("customize palette categories stay closed and deterministic", () => {
   assert.equal(customizePaletteCategoryForKind("feature"), "feature");
   assert.equal(customizePaletteCategoryForKind("feature-companion"), "feature");
   assert.equal(customizePaletteCategoryForKind("project"), "browser");
-  assert.equal(customizePaletteCategoryForKind("fennevia"), "browser");
   assert.equal(customizePaletteCategoryForKind("built-in"), "firefox");
   assert.equal(customizePaletteCategoryForKind("extension-action"), "firefox");
   assert.equal(customizePaletteCategoryForKind("container"), "layout");

@@ -25,6 +25,7 @@ import {
 import {
   applySettingsTransaction,
   captureSettingsPreferences,
+  SettingsRollbackError,
   settingsPreferencesMatch,
   type SettingsPreferenceSnapshot,
 } from "./transaction.ts";
@@ -167,11 +168,12 @@ export function createSettingsTransfer(
       prepared = null;
       const io = window.IOUtils;
       if (!isNativeRecord(io)) throw new SettingsNativeUnavailable();
+      // Confirm that the current layout is representable before offering
+      // either picker. A pending v1 recovery requires an explicit reset.
+      const current = options.getSettings();
       const expected = captureSettingsPreferences(store);
       const exported =
-        request.type === "export"
-          ? serializeSettingsFile(options.getSettings())
-          : null;
+        request.type === "export" ? serializeSettingsFile(current) : null;
       const selection = await choose(
         window,
         request.title,
@@ -236,12 +238,7 @@ export function createSettingsTransfer(
         ).length,
       };
     } catch (error) {
-      if (
-        publishing ||
-        (error instanceof Error &&
-          error.message === "FENNEVIA_SETTINGS_ROLLBACK_FAILED")
-      )
-        throw error;
+      if (publishing || error instanceof SettingsRollbackError) throw error;
       if (!active()) return { status: "cancelled" };
       if (error instanceof SettingsFileError) return { status: error.status };
       if (error instanceof SettingsNativeUnavailable)

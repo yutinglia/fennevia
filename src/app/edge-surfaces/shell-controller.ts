@@ -459,17 +459,20 @@ export function createEdgeShellController(
       return releasePointer(edge, "inside-window");
     },
 
-    setPopupHeld(edge, held) {
+    setPopupHeld(edge, held, owner) {
       requireUsable();
       if (held && !interactionsEnabled()) {
         return false;
       }
       const surface = requireEdge(edge);
       if (!held) {
-        return surface.setPopupHeld(false);
+        return surface.setPopupHeld(false, owner);
       }
       const prepared = prepareSinglePanelReveal(edge, false, true);
-      return markActive(edge, surface.setPopupHeld(true) || prepared.changed);
+      return markActive(
+        edge,
+        surface.setPopupHeld(true, owner) || prepared.changed,
+      );
     },
 
     setWindowDragActive(nextActive, edge) {

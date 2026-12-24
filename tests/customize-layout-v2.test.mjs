@@ -3,7 +3,6 @@ import test from "node:test";
 
 import {
   composableLayoutBounds,
-  composableLayoutContainsFirefoxWidget,
   copyComposableCustomizeLayout,
   copyComposableLayoutTarget,
   countComposableLayoutTarget,
@@ -29,10 +28,7 @@ import {
   setComposableLayoutItemStyle,
   setComposableLayoutContainerPadding,
   setComposableMultiplePlacements,
-  withComposableAdopted,
-  withoutComposableAdopted,
 } from "../src/firefox/customize-layout.ts";
-import { createCustomizeLayout } from "../src/firefox/customize-model.ts";
 
 const project = (id) => Object.freeze({ id, source: "project" });
 const firefox = (id) => Object.freeze({ id, source: "firefox" });
@@ -201,15 +197,16 @@ test("native v2 defaults honor the retained side swap without changing features"
 });
 
 test("v1 migration preserves explicit entries but uses the fixed roots directly", () => {
-  const legacy = createCustomizeLayout(
-    {
+  const legacy = {
+    version: 1,
+    adopted: ["print-button"],
+    zones: {
       bottom: [{ id: "print-button", type: "widget" }],
       left: [{ kind: "spacer", type: "special" }],
       right: [{ id: "show-bookmarks", type: "fennevia" }],
       top: [{ id: "history-panelmenu", type: "widget" }],
     },
-    ["print-button"],
-  );
+  };
   const migrated = migrateCustomizeLayoutV1(legacy, "tabs-right");
   assert.deepEqual(migrated.adopted, ["print-button"]);
   assert.ok(
@@ -227,6 +224,39 @@ test("v1 migration preserves explicit entries but uses the fixed roots directly"
     ),
   );
   assert.equal(migrated.zones.bottom[1].target.id, "print-button");
+});
+
+test("full v1 edges migrate without exceeding the direct child bound", () => {
+  const entries = Array.from({ length: 48 }, (_, i) => ({
+    type: "widget",
+    id: "widget-" + i,
+  }));
+  for (const edge of ["left", "right", "top", "bottom"]) {
+    const layout = migrateCustomizeLayoutV1(
+      {
+        adopted: ["widget-0"],
+        version: 1,
+        zones: { top: [], left: [], right: [], bottom: [], [edge]: entries },
+      },
+      "tabs-left",
+    );
+    const group = layout.zones[edge].find((node) => node.type === "container");
+    assert.equal(
+      group.direction,
+      edge === "left" || edge === "right" ? "column" : "row",
+    );
+    assert.deepEqual(
+      group.children.map((node) => node.target.id),
+      entries.map((entry) => entry.id),
+    );
+    assert.deepEqual(layout.adopted, ["widget-0"]);
+    assert.deepEqual(
+      parseComposableCustomizeLayout(
+        serializeComposableCustomizeLayout(layout),
+      ),
+      layout,
+    );
+  }
 });
 
 test("v2 layout round-trips as a frozen strict bounded tree", () => {
@@ -669,37 +699,5 @@ test("depth, direct-child, total-node, and instance bounds are enforced", () => 
         nextInstance: 1,
       }),
     /FENNEVIA_COMPOSABLE_LAYOUT_INSTANCE_INVALID/u,
-  );
-});
-
-test("adopted Firefox ids stay unique and restore after the final instance", () => {
-  const initial = createDefaultLayout();
-  const adopted = withComposableAdopted(initial, "print-button");
-  assert.deepEqual(adopted.adopted, ["print-button"]);
-  assert.equal(withComposableAdopted(adopted, "print-button"), adopted);
-  const withPrint = insertComposableLayoutTarget(
-    adopted,
-    firefox("print-button"),
-    { index: 0, parentPath: [], zone: "bottom" },
-  );
-  assert.equal(
-    composableLayoutContainsFirefoxWidget(withPrint, "print-button"),
-    true,
-  );
-  const removed = removeComposableLayoutNode(withPrint, {
-    path: [0],
-    zone: "bottom",
-  });
-  assert.equal(
-    composableLayoutContainsFirefoxWidget(removed, "print-button"),
-    false,
-  );
-  assert.deepEqual(
-    withoutComposableAdopted(removed, "print-button").adopted,
-    [],
-  );
-  assert.throws(
-    () => withComposableAdopted(initial, "bad id"),
-    /FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID/u,
   );
 });

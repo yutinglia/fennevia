@@ -41,7 +41,7 @@
     onDismiss: (edge: EdgeName) => void;
     onFatalError: (error: unknown) => void;
     onOpenAddress: () => boolean;
-    onRevealProject: (id: ProjectWidgetId) => boolean;
+    bookmarksEdge: EdgeName | undefined;
     onSetCustomizeOpen: (open: boolean) => void;
     shell: EdgeShellController;
     tabs: BrowserTabsStateAdapter;
@@ -108,7 +108,7 @@
     localeId={props.localeId}
     onDismiss={props.onDismiss}
     onFatalError={props.onFatalError}
-    onRevealProject={props.onRevealProject}
+    bookmarksEdge={props.bookmarksEdge}
     shell={props.shell}
   />
 {:else if props.id === "close-window" || props.id === "minimize-window" || props.id === "toggle-maximize-window"}

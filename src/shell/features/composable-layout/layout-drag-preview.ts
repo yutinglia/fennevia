@@ -5,13 +5,18 @@ import type {
   ToolbarWidgetDragSource,
 } from "../../../app/toolbar-widget-drag.ts";
 import type { FenneviaLocale } from "../../../app/locale-state.ts";
-import type {
-  ToolbarLayoutNodeSnapshot,
-  ToolbarPaletteEntrySnapshot,
-  ToolbarWidgetSnapshot,
-  ToolbarWidgetsSnapshot,
+import {
+  findToolbarLayoutInstance,
+  toolbarLayoutNodeAt,
+  type ToolbarLayoutNodeSnapshot,
+  type ToolbarPaletteEntrySnapshot,
+  type ToolbarWidgetSnapshot,
+  type ToolbarWidgetsSnapshot,
 } from "../../../app/toolbar-widgets-state.ts";
-import { localizeWidgetLabel } from "../../locale-ui.ts";
+import {
+  localizeLayoutNodeLabel,
+  localizeWidgetLabel,
+} from "../../locale-ui.ts";
 
 export type LayoutDragStructureIcon =
   "center" | "column" | "expanded" | "padding" | "row";
@@ -23,36 +28,6 @@ export type LayoutDragPreviewDescriptor = Readonly<{
   sourceInstanceId: string;
   structureIcon: LayoutDragStructureIcon | null;
 }>;
-
-function findNode(
-  nodes: readonly ToolbarLayoutNodeSnapshot[],
-  instanceId: string,
-): ToolbarLayoutNodeSnapshot | null {
-  for (const node of nodes) {
-    if (node.instanceId === instanceId) {
-      return node;
-    }
-    if (node.type !== "item") {
-      const nested = findNode(node.children, instanceId);
-      if (nested) {
-        return nested;
-      }
-    }
-  }
-  return null;
-}
-
-function findLayoutNode(
-  snapshot: ToolbarWidgetsSnapshot,
-  instanceId: string,
-): ToolbarLayoutNodeSnapshot | null {
-  return (
-    findNode(snapshot.layout.top, instanceId) ??
-    findNode(snapshot.layout.left, instanceId) ??
-    findNode(snapshot.layout.right, instanceId) ??
-    findNode(snapshot.layout.bottom, instanceId)
-  );
-}
 
 function descriptorFromPalette(
   entry: ToolbarPaletteEntrySnapshot,
@@ -85,31 +60,13 @@ function descriptorFromNode(
   node: ToolbarLayoutNodeSnapshot,
   localeId: FenneviaLocale,
 ): LayoutDragPreviewDescriptor {
-  if (node.type === "container") {
+  if (node.type !== "item") {
     return Object.freeze({
       glyph: null,
       kind: "layout",
-      label: localizeWidgetLabel(localeId, {
-        kind: "container",
-        label: node.direction === "row" ? "Row" : "Column",
-      }),
+      label: localizeLayoutNodeLabel(localeId, node),
       sourceInstanceId: node.instanceId,
-      structureIcon: node.direction,
-    });
-  }
-  if (node.type === "wrapper") {
-    const label =
-      node.kind === "center"
-        ? "Center"
-        : node.kind === "expanded"
-          ? "Expanded"
-          : "Padding";
-    return Object.freeze({
-      glyph: null,
-      kind: "layout",
-      label: localizeWidgetLabel(localeId, { kind: "wrapper", label }),
-      sourceInstanceId: node.instanceId,
-      structureIcon: node.kind,
+      structureIcon: node.type === "container" ? node.direction : node.kind,
     });
   }
   const structural =
@@ -139,23 +96,10 @@ export function resolveLayoutDragPreview(
     );
     return entry ? descriptorFromPalette(entry, localeId) : null;
   }
-  if (source.type === "layout-node") {
-    const node = findLayoutNode(snapshot, source.instanceId);
-    return node ? descriptorFromNode(node, localeId) : null;
-  }
-  const widget = snapshot.zones[source.zone][source.index];
-  return widget
-    ? Object.freeze({
-        glyph: widget,
-        kind:
-          widget.kind === "separator" ||
-          widget.kind === "spacer" ||
-          widget.kind === "spring"
-            ? "space"
-            : "control",
-        label: localizeWidgetLabel(localeId, widget),
-        sourceInstanceId: "",
-        structureIcon: null,
-      })
-    : null;
+  const location = findToolbarLayoutInstance(
+    snapshot.layout,
+    source.instanceId,
+  );
+  const node = location && toolbarLayoutNodeAt(snapshot.layout, location);
+  return node ? descriptorFromNode(node, localeId) : null;
 }

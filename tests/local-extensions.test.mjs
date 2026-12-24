@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import test from "node:test";
 import {
+  canDisableLocalExtension,
   copyLocalExtensionRequest,
   copyLocalExtensionsSnapshot,
 } from "../src/app/local-extensions.ts";
@@ -69,7 +70,7 @@ function fixture(initial = null) {
     get: async (id) => addons.get(id) ?? null,
     install: async (payload) => {
       const addon = {
-        id: metadata.id,
+        id: (await port.inspect(payload)).id,
         temporarilyInstalled: true,
         sourceURI: { spec: port.uri(payload) },
         userDisabled: false,
@@ -100,6 +101,7 @@ function fixture(initial = null) {
       return addon;
     },
     listen: (fn) => {
+      calls.push("listen");
       listener = fn;
       return () => {
         listener = null;
@@ -476,6 +478,105 @@ test("disable-all changes saved intent; explicit runtime stop disables only owne
   );
   await f.service.stop();
   assert.ok(f.calls.includes("unlisten"));
+});
+
+test("disable-all continues after a failure and can retry the still-loaded entry", async () => {
+  const f = fixture();
+  await f.ready();
+  await f.add();
+  const secondId = "second@example.invalid";
+  f.port.inspect = async () => ({ ...metadata, id: secondId });
+  assert.equal((await f.add()).status, "done");
+  const first = f.addons.get(metadata.id);
+  const disable = first.disable;
+  first.disable = async () => {
+    throw new Error("injected disable failure");
+  };
+  assert.equal(
+    (await f.bridge.request({ type: "disable-all" })).status,
+    "partial",
+  );
+  assert.equal(f.errors.length, 1);
+  assert.equal(first.userDisabled, false);
+  assert.equal(f.addons.get(secondId).userDisabled, true);
+  assert.equal(f.port.enabled(), false);
+  assert.ok(parseRegistry(f.raw).entries.every((entry) => !entry.enabled));
+  const [pending, finished] = f.bridge.snapshot().rows;
+  assert.equal(pending.state, "loaded");
+  assert.equal(pending.enabled, false);
+  assert.equal(canDisableLocalExtension(pending), true);
+  assert.equal(finished.state, "disabled");
+  assert.equal(canDisableLocalExtension(finished), false);
+  first.disable = disable;
+  assert.equal(
+    (await f.bridge.request({ type: "disable-all" })).status,
+    "done",
+  );
+  assert.equal(first.userDisabled, true);
+  assert.ok(f.bridge.snapshot().rows.every((row) => row.state === "disabled"));
+  assert.equal(f.calls.filter((call) => call === "disable").length, 2);
+  assert.ok(!f.calls.includes("uninstall"));
+  await f.service.stop();
+});
+
+test("disable-all preserves foreign replacements as conflicts", async () => {
+  const f = fixture();
+  await f.ready();
+  await f.add();
+  let touched = false;
+  f.addons.set(metadata.id, {
+    ...f.addons.get(metadata.id),
+    disable: async () => {
+      touched = true;
+    },
+  });
+  assert.equal(
+    (await f.bridge.request({ type: "disable-all" })).status,
+    "partial",
+  );
+  assert.equal(f.bridge.snapshot().rows[0].state, "conflict");
+  assert.equal(parseRegistry(f.raw).entries[0].enabled, false);
+  await f.service.stop();
+  assert.equal(touched, false);
+});
+
+test("native re-enable exposes a disable action without restoring startup consent", async () => {
+  const f = fixture();
+  await f.ready();
+  await f.add();
+  await f.bridge.request({ type: "disable-all" });
+  const addon = f.addons.get(metadata.id);
+  await addon.enable();
+  const row = f.bridge.snapshot().rows[0];
+  assert.equal(row.enabled, false);
+  assert.equal(canDisableLocalExtension(row), true);
+  assert.equal(f.port.enabled(), false);
+  assert.equal(parseRegistry(f.raw).entries[0].enabled, false);
+  assert.equal(
+    (await f.bridge.request({ type: "disable", token: row.token })).status,
+    "done",
+  );
+  assert.equal(addon.userDisabled, true);
+  await f.service.stop();
+});
+
+test("shutdown during registry read cannot register a late addon listener", async () => {
+  const f = fixture();
+  const entered = Promise.withResolvers();
+  const read = Promise.withResolvers();
+  f.port.read = () => {
+    entered.resolve();
+    return read.promise;
+  };
+  let publications = 0;
+  f.bridge.subscribe(() => publications++);
+  await entered.promise;
+  const stopped = f.service.stop(true);
+  read.resolve(null);
+  await stopped;
+  assert.equal(publications, 0);
+  assert.ok(!f.calls.includes("listen"));
+  assert.equal(f.bridge.snapshot().status, "unavailable");
 });
 
 test("failed local update retains old generation and bounded pending copy until retry", async () => {

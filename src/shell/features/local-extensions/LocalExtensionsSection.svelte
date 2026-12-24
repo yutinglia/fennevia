@@ -4,6 +4,7 @@
   import { translate, type MessageKey } from "../../../app/i18n";
   import type { FenneviaLocale } from "../../../app/locale-state";
   import {
+    canDisableLocalExtension,
     copyLocalExtensionsSnapshot,
     type LocalExtensionsBridge,
     type LocalExtensionsSnapshot,
@@ -162,7 +163,9 @@
       <button
         class="fennevia-control"
         type="button"
-        disabled={busy || confirming || !snapshot.enabled}
+        disabled={busy ||
+          confirming ||
+          (!snapshot.enabled && !snapshot.rows.some(canDisableLocalExtension))}
         onclick={() => void run({ type: "disable-all" })}
         >{t("disableAll")}</button
       >
@@ -170,6 +173,7 @@
     {#if !snapshot.rows.length}<p>{t("empty")}</p>{/if}
     <ul class="extension-list">
       {#each snapshot.rows as row, index (index)}
+        {@const canDisable = canDisableLocalExtension(row)}
         <li class="extension-row">
           <p><strong>{row.name}</strong> <span>{row.version}</span></p>
           <p>{t("state." + row.state)}</p>
@@ -177,13 +181,13 @@
             <button
               class="fennevia-control"
               type="button"
-              aria-pressed={row.enabled}
+              aria-pressed={canDisable}
               disabled={busy || confirming}
               onclick={() =>
                 void run({
-                  type: row.enabled ? "disable" : "enable",
+                  type: canDisable ? "disable" : "enable",
                   token: row.token,
-                })}>{t(row.enabled ? "disable" : "enable")}</button
+                })}>{t(canDisable ? "disable" : "enable")}</button
             >
             <button
               class="fennevia-control"
