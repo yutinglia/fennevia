@@ -299,12 +299,15 @@ function New-FenneviaInstallerInstallPlan {
 
     if ($null -ne $OwnershipPair) {
         [void] (Assert-FenneviaInstallerOwnedFiles -Targets $Targets -Ownership $OwnershipPair.Data)
+        if (-not (Test-FenneviaInstallerSourceIdentity -Package $Package -Recorded $OwnershipPair.Data.SourceManifestSha256)) {
+            Throw-FenneviaInstallerError -Code "FENNEVIA_INSTALL_REQUIRES_UPDATE" -Message "A different Fennevia package is already installed; use the Update action."
+        }
         $desiredFiles = New-FenneviaInstallerDesiredFiles -Package $Package -State $OwnershipPair.Data.State
         $desiredContent = ConvertTo-FenneviaInstallerOwnershipJson `
             -InstallationId $OwnershipPair.Data.InstallationId `
             -PackageVersion $Package.PackageVersion `
             -State $OwnershipPair.Data.State `
-            -SourceManifestSha256 $Package.ManifestSha256 `
+            -SourceManifestSha256 $OwnershipPair.Data.SourceManifestSha256 `
             -Files $desiredFiles `
             -CreatedDirectories $OwnershipPair.Data.CreatedDirectories
         if (-not (Test-FenneviaInstallerOwnershipEquivalent -Left $desiredContent -Right $OwnershipPair.Content)) {
@@ -456,13 +459,16 @@ function New-FenneviaInstallerRepairPlan {
     }
 
     Assert-FenneviaInstallerOwnedFilesForScope -Targets $Targets -Ownership $survivor.Data -Scope $survivingScope
+    if (-not (Test-FenneviaInstallerSourceIdentity -Package $Package -Recorded $survivor.Data.SourceManifestSha256)) {
+        Throw-FenneviaInstallerError -Code "FENNEVIA_INSTALL_REPAIR_SOURCE_MISMATCH" -Message "Repair requires the exact source recorded by the surviving ownership manifest."
+    }
 
     $desiredFiles = New-FenneviaInstallerDesiredFiles -Package $Package -State $survivor.Data.State
     $desiredOwnershipContent = ConvertTo-FenneviaInstallerOwnershipJson `
         -InstallationId $survivor.Data.InstallationId `
         -PackageVersion $Package.PackageVersion `
         -State $survivor.Data.State `
-        -SourceManifestSha256 $Package.ManifestSha256 `
+        -SourceManifestSha256 $survivor.Data.SourceManifestSha256 `
         -Files $desiredFiles `
         -CreatedDirectories $survivor.Data.CreatedDirectories
     if (-not (Test-FenneviaInstallerOwnershipEquivalent -Left $desiredOwnershipContent -Right $survivor.Content)) {
@@ -832,7 +838,7 @@ function New-FenneviaInstallerActionPlan {
             }
             $package = Read-FenneviaInstallerPackageManifest -PackageRoot $PackageRoot
             $compatibility = Assert-FenneviaInstallerPackageCompatibility -Targets $targets -Package $package
-            if ($package.ManifestSha256 -cne $ownershipPair.Data.SourceManifestSha256) {
+            if (-not (Test-FenneviaInstallerSourceIdentity -Package $package -Recorded $ownershipPair.Data.SourceManifestSha256)) {
                 Throw-FenneviaInstallerError -Code "FENNEVIA_INSTALL_ENABLE_SOURCE_MISMATCH" -Message "Enable requires the exact package manifest recorded by the installed ownership pair."
             }
             return Add-FenneviaInstallerPlanCompatibility `

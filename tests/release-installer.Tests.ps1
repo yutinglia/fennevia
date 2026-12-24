@@ -245,6 +245,21 @@ try {
         -DryRun
     Assert-Equal -Actual $registeredPlan.ProfileMode -Expected "Registered" -Message "The reviewed plan must expose registered-profile mode."
     Assert-True -Condition ($registeredPlan.PlannedMutationCount -gt 0) -Message "A supported registered target must produce an install plan."
+    # Keep the package, inventory and selected browser unchanged. A different
+    # distribution must still require new consent even for a valid manifest.
+    $releaseManifestPath = Join-Path $release.PackageRoot "RELEASE-MANIFEST.json"
+    $originalRelease = [IO.File]::ReadAllBytes($releaseManifestPath)
+    try {
+        [IO.File]::AppendAllText($releaseManifestPath, [Environment]::NewLine)
+        Assert-ThrowsCode -Code "FENNEVIA_INSTALL_PLAN_CHANGED" -Message "A changed release must invalidate plan approval." -Operation {
+            Invoke-FenneviaPackageAction -Action Install -FirefoxPath $registeredTarget.FirefoxPath `
+                -ProfilePath $registeredTarget.ProfileRoot -ProfileMode Registered -PackageRoot $release.PackageRoot `
+                -ExpectedPlanSha256 $registeredPlan.PlanSha256 -DryRun | Out-Null
+        }
+    }
+    finally {
+        [IO.File]::WriteAllBytes($releaseManifestPath, $originalRelease)
+    }
     $enginePath = (Get-Process -Id $PID).Path
     $releaseCli = Join-Path $release.PackageRoot "scripts\fennevia-package.ps1"
     $priorErrorAction = $ErrorActionPreference

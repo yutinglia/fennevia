@@ -53,6 +53,7 @@ pub struct Preview {
     pub action: Action,
     pub state: State,
     pub version: Option<String>,
+    pub tested_majors: Vec<u32>,
     pub operations: Vec<Operation>,
     pub digest: String,
     pub executable: bool,
@@ -205,7 +206,7 @@ fn metadata(
 fn matches_package(record: &Ownership, package: &Package) -> bool {
     let mut actual = record.files.clone();
     actual.sort_by(|a, b| (a.scope, &a.path).cmp(&(b.scope, &b.path)));
-    record.source_manifest_sha256 == package.digest
+    package.matches_source(&record.source_manifest_sha256)
         && record.package_version == package.manifest.package_version
         && actual == desired(package, record.state)
 }
@@ -330,7 +331,10 @@ pub fn preview(
                     .unwrap_or(installation_id),
                 package_version: package.manifest.package_version.clone(),
                 state,
-                source_manifest_sha256: package.digest.clone(),
+                source_manifest_sha256: match (&pair.record, action) {
+                    (Some(existing), Action::Install) => existing.source_manifest_sha256.clone(),
+                    _ => package.digest.clone(),
+                },
                 files,
                 created_directories: created.into_iter().collect(),
             };
@@ -486,10 +490,12 @@ pub fn preview(
             }
         }
     }
+    let release = package.and_then(|p| p.release.as_ref());
     let mut preview = Preview {
         action,
         state,
         version,
+        tested_majors: release.map(|r| r.tested_majors.clone()).unwrap_or_default(),
         operations,
         digest: String::new(),
         executable: false,
@@ -500,6 +506,7 @@ pub fn preview(
         paths::key(&roots.profile),
         pair.bytes.as_ref().map(|b| paths::hash(b)),
         package.map(|p| &p.digest),
+        release.map(|r| &r.digest),
         &preview,
     ))?;
     preview.digest = paths::hash(&identity);

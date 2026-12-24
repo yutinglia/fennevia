@@ -15,6 +15,7 @@ pub enum Error {
     InvalidProgram,
     InvalidProfile,
     UnregisteredProfile,
+    UnregisteredSurvivor,
     OverlappingRoots,
     Conflict,
     Stale,

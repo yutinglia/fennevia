@@ -6,6 +6,8 @@ use fennevia_installer_core::{
     planning::{self, Action},
 };
 use std::collections::BTreeMap;
+#[path = "../../../tests/release_fixture.rs"]
+mod release_fixture;
 struct Fixture {
     root: PathBuf,
     roots: Roots,
@@ -66,9 +68,14 @@ impl Fixture {
     }
 }
 
-fn powershell(f: &Fixture, shell: &str, action: &str) -> std::process::Output {
-    use std::os::windows::process::CommandExt;
-    fs::write(f.roots.program.join("firefox.exe"), b"fixture only").unwrap();
+fn browser_fixture(f: &Fixture) {
+    // Minimal x64 header for the release identity check. Never executed.
+    let mut exe = [0u8; 70];
+    exe[..2].copy_from_slice(b"MZ");
+    exe[60..64].copy_from_slice(&64u32.to_le_bytes());
+    exe[64..68].copy_from_slice(b"PE\0\0");
+    exe[68..70].copy_from_slice(&0x8664u16.to_le_bytes());
+    fs::write(f.roots.program.join("firefox.exe"), exe).unwrap();
     fs::write(
         f.roots.program.join("application.ini"),
         "[App]\nName=Firefox\nVersion=157.0\nBuildID=20260924084938\n",
@@ -79,6 +86,10 @@ fn powershell(f: &Fixture, shell: &str, action: &str) -> std::process::Output {
         r#"{"schemaVersion":1,"owner":"fennevia","profileName":"fennevia-dev"}"#,
     )
     .unwrap();
+}
+fn powershell(f: &Fixture, shell: &str, action: &str) -> std::process::Output {
+    use std::os::windows::process::CommandExt;
+    browser_fixture(f);
     std::process::Command::new(shell)
         .args([
             "-NoProfile",
@@ -96,6 +107,138 @@ fn powershell(f: &Fixture, shell: &str, action: &str) -> std::process::Output {
         .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
         .output()
         .unwrap()
+}
+
+#[test]
+fn verified_release_is_shared_by_both_installers() {
+    use crate::{security, worker};
+    // Never consult a real user's registered profiles or change process-wide
+    // environment variables in the parallel test runner.
+    if std::env::var_os("FENNEVIA_RELEASE_TEST_CHILD").is_none() {
+        let sandbox = Fixture::new();
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "transaction::tests::verified_release_is_shared_by_both_installers",
+            ])
+            .env("APPDATA", sandbox.root.join("Roaming"))
+            .env("FENNEVIA_RELEASE_TEST_CHILD", "1")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        return;
+    }
+    let mut f = Fixture::new();
+    browser_fixture(&f);
+    fs::write(
+        f.roots.program.join("defaults/pref/channel-prefs.js"),
+        "pref(\"app.update.channel\", \"release\");\n",
+    )
+    .unwrap();
+    fs::write(f.roots.program.join(".fennevia-program-spike.json"),
+        br#"{"schemaVersion":1,"owner":"fennevia","purpose":"firefox-identity-regression","state":"ready"}"#).unwrap();
+    let manifest = release_fixture::write_release(&f.package.root);
+    f.package = Package::read(&f.package.root).unwrap();
+    let release_path = f.package.root.join("RELEASE-MANIFEST.json");
+    let release_bytes = fs::read(&release_path).unwrap();
+    let plan = |action| {
+        worker::prepare(&worker::Request {
+            schema_version: 1,
+            nonce: Uuid::new_v4(),
+            created: worker::now().unwrap(),
+            user_sid: security::user_sid().unwrap(),
+            program: f.roots.program.clone(),
+            profile: f.roots.profile.clone(),
+            source: Some(f.package.root.clone()),
+            action,
+            installation_id: f.id,
+            digest: String::new(),
+            target_identity: worker::identity(&f.roots).unwrap(),
+            default_confirmed: false,
+        })
+    };
+    let apply = |action| {
+        let review = plan(action).unwrap();
+        let outcome = execute(&f.roots, &review.digest, || plan(action)).unwrap();
+        assert_eq!(outcome.state, "committed");
+    };
+    let original = plan(Action::Install).unwrap();
+    assert_eq!(original.tested_majors, [157]);
+    let mut changed = manifest.clone();
+    changed["knownLimitations"] = serde_json::json!(["different release"]);
+    fs::write(&release_path, serde_json::to_vec(&changed).unwrap()).unwrap();
+    assert!(matches!(
+        execute(&f.roots, &original.digest, || plan(Action::Install)),
+        Err(Error::Stale)
+    ));
+    changed["firefoxCompatibility"] = serde_json::json!([
+        {"version":"162.0","buildId":"20261218144139","channel":"release"},
+        {"version":"157.0","buildId":"20260924084938","channel":"release"},
+        {"version":"162.0.2","buildId":"20261218144139","channel":"release"}
+    ]);
+    fs::write(&release_path, serde_json::to_vec(&changed).unwrap()).unwrap();
+    assert_eq!(plan(Action::Install).unwrap().tested_majors, [157, 162]);
+    fs::write(&release_path, &release_bytes).unwrap();
+    apply(Action::Install);
+    let ownership = || f.roots.read_ownership().unwrap().record.unwrap();
+    assert_eq!(ownership().source_manifest_sha256, f.package.digest);
+    assert!(plan(Action::Disable).unwrap().tested_majors.is_empty());
+    apply(Action::Disable);
+    ps_ok(&f, "pwsh.exe", "Enable");
+    let remove_program_side = || {
+        for path in [ownership::ENABLED, "fennevia.cfg", OWNERSHIP] {
+            fs::remove_file(f.roots.program.join(path)).unwrap();
+        }
+        fs::remove_dir(f.roots.program.join(".fennevia")).unwrap();
+    };
+    remove_program_side();
+    ps_ok(&f, "powershell.exe", "Repair");
+    apply(Action::Uninstall);
+    ps_ok(&f, "powershell.exe", "Install");
+    ps_ok(&f, "pwsh.exe", "Disable");
+    apply(Action::Enable);
+    remove_program_side();
+    let marker = f.roots.profile.join(".fennevia-dev-profile.json");
+    let marker_bytes = fs::read(&marker).unwrap();
+    fs::remove_file(&marker).unwrap();
+    for action in [Action::Repair, Action::Uninstall] {
+        assert!(matches!(plan(action), Err(Error::UnregisteredSurvivor)));
+    }
+    fs::write(&marker, marker_bytes).unwrap();
+    apply(Action::Repair);
+
+    // Recreate the schema-1 record from the originally shipped GUI.
+    apply(Action::Disable);
+    let mut legacy = ownership();
+    legacy.source_manifest_sha256 =
+        paths::hash(format!("{}:{}", f.package.digest, paths::hash(&release_bytes)).as_bytes());
+    for root in [&f.roots.program, &f.roots.profile] {
+        fs::write(
+            root.join(OWNERSHIP),
+            serde_json::to_vec_pretty(&legacy).unwrap(),
+        )
+        .unwrap();
+    }
+    fs::write(&release_path, serde_json::to_vec(&changed).unwrap()).unwrap();
+    assert!(matches!(plan(Action::Enable), Err(Error::Conflict)));
+    assert!(!powershell(&f, "pwsh.exe", "Enable").status.success());
+    fs::write(&release_path, &release_bytes).unwrap();
+    let config = f.roots.program.join("fennevia.cfg");
+    let bytes = fs::read(&config).unwrap();
+    fs::write(&config, b"changed").unwrap();
+    assert!(matches!(plan(Action::Enable), Err(Error::Conflict)));
+    fs::write(&config, bytes).unwrap();
+    ps_ok(&f, "powershell.exe", "Enable");
+    assert!(plan(Action::Install).unwrap().operations.is_empty());
+    remove_program_side();
+    apply(Action::Repair);
+    assert_eq!(
+        ownership().source_manifest_sha256,
+        legacy.source_manifest_sha256
+    );
+    apply(Action::Update);
+    assert_eq!(ownership().source_manifest_sha256, f.package.digest);
+    assert!(plan(Action::Update).unwrap().operations.is_empty());
 }
 fn ps_ok(f: &Fixture, shell: &str, action: &str) -> serde_json::Value {
     let output = powershell(f, shell, action);

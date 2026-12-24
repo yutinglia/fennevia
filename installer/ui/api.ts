@@ -35,6 +35,7 @@ export type Action =
   "install" | "update" | "repair" | "disable" | "enable" | "uninstall";
 export interface Preview {
   action: Action;
+  testedMajors: number[];
   state: string;
   version: string | null;
   digest: string;

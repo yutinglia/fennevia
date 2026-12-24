@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 # Loaded inside FenneviaRelease; uses its closed-schema and path validators.
 function Get-FenneviaNativeDistributionPaths {
-    param([Parameter(Mandatory)] [string] $Root)
+    param(
+        [Parameter(Mandatory)] [string] $Root,
+        [Collections.Generic.Dictionary[string,object]] $VerifiedFiles
+    )
     $manifest = Read-FenneviaReleaseJson -Path (Join-FenneviaReleaseRootPath -Root $Root -RelativePath 'INSTALLER-MANIFEST.json') -Description 'The native installer manifest'
     Assert-FenneviaReleaseExactProperties $manifest @('schemaVersion', 'platform', 'architecture', 'webview2Version', 'files') 'The native installer manifest'
     if ($manifest.schemaVersion -ne 1 -or $manifest.platform -cne 'windows' -or $manifest.architecture -cne 'x64' -or $manifest.webview2Version -cne '157.0.4341.42') { throw 'The native installer platform/runtime is unsupported.' }
@@ -31,6 +34,7 @@ function Get-FenneviaNativeDistributionPaths {
         $source = Join-FenneviaReleaseRootPath -Root $Root -RelativePath $path
         Assert-FenneviaReleaseNoReparseAncestor $source
         if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or (Get-Item -LiteralPath $source).Length -ne [long] $file.size -or (Get-FenneviaReleaseSha256 $source) -cne $file.sha256) { throw 'A native installer file differs from its recorded size or hash.' }
+        if ($null -ne $VerifiedFiles) { $VerifiedFiles.Add($path, $file) }
     }
     return @('INSTALLER-MANIFEST.json') + @($seen | Sort-Object)
 }

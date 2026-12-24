@@ -111,6 +111,21 @@ pub fn development(roots: &Roots) -> bool {
         "ready",
     )
 }
+/// Check at selection and again in the worker. A lone survivor cannot
+/// establish an unregistered target for the native installer.
+pub fn validate_profile(roots: &Roots) -> Result<()> {
+    let pair = roots.read_ownership()?;
+    let registered = discovery::profiles(&registry::data_root()?)?
+        .iter()
+        .any(|p| paths::same(&p.path, &roots.profile));
+    if registered || (pair.record.is_some() && pair.present == [true, true]) || development(roots) {
+        return Ok(());
+    }
+    if pair.record.is_some() {
+        return Err(Error::UnregisteredSurvivor);
+    }
+    Err(Error::UnregisteredProfile)
+}
 pub fn prepare(request: &Request) -> Result<Preview> {
     request.validate()?;
     let roots = request.roots()?;
@@ -141,14 +156,7 @@ pub fn prepare(request: &Request) -> Result<Preview> {
             return Err(Error::InvalidProgram);
         }
     }
-    let pair = roots.read_ownership()?;
-    let development = development(&roots);
-    let registered = discovery::profiles(&registry::data_root()?)?
-        .iter()
-        .any(|p| paths::same(&p.path, &roots.profile));
-    if !development && !registered && !(pair.record.is_some() && pair.present == [true, true]) {
-        return Err(Error::UnregisteredProfile);
-    }
+    validate_profile(&roots)?;
     let mut package = if recovery {
         None
     } else {
@@ -158,10 +166,9 @@ pub fn prepare(request: &Request) -> Result<Preview> {
     };
     if let Some(package) = &mut package {
         if package.root.join("RELEASE-MANIFEST.json").try_exists()? {
-            let release_digest = fennevia_installer_core::release::validate(package)?;
-            package.digest = paths::hash(format!("{}:{release_digest}", package.digest).as_bytes());
+            package.verify_release()?;
             crate::firefox::supported(&roots.program)?;
-        } else if !development {
+        } else if !development(&roots) {
             return Err(Error::DevelopmentOnly);
         }
     }

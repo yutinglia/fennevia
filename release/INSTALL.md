@@ -24,16 +24,15 @@ is no promise that everything will work. Keep this archive for later recovery.
 3. Extract the ZIP to a local directory. Review `RELEASE-MANIFEST.json`, this
    file, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `INSTALLER-NOTICES.txt` and
    `WEBVIEW2-LICENSE.txt`. The last two apply to packages with the native GUI.
-4. Close every Firefox, Browser Console, and Browser Toolbox process using the
-   selected program or profile.
+4. Close all Firefox windows, Browser Console and Browser Toolbox. The native
+   worker checks for running Firefox processes across installations.
 5. Explicitly identify `firefox.exe` and one Firefox profile. Fennevia never
    selects a default. A dedicated profile created through `about:profiles` is
    strongly recommended. The profile must be listed in Firefox's
    `profiles.ini`; do not pass the profile collection directory itself.
-6. The selected Firefox program directory must be writable, or you must approve
-   an administrator prompt from Fennevia Setup. The transaction engine never
-   elevates itself. The GUI asks for administrator permission only after you
-   click **Continue as administrator**.
+6. Start `FenneviaSetup.exe` as a regular user. The GUI rejects elevated
+   startup. If a write needs administrator approval, follow the retry
+   instructions below.
 
 Keep path values local. Do not paste them into issues or logs:
 
@@ -68,7 +67,7 @@ Further instructions: https://github.com/yutinglia/fennevia/blob/main/docs/local
 ## Preview, install, and update
 
 The recommended interactive entry is `FenneviaSetup.exe` in this directory.
-This is the native Tauri GUI in newly built packages. It uses the bundled fixed
+The native Tauri GUI uses the bundled fixed
 WebView2 runtime offline; keep the whole extracted directory together. It needs
 no Node.js, Rust, .NET or PowerShell. Review the included Microsoft WebView2
 license terms before use. A missing runtime fails closed without downloading it.
@@ -77,7 +76,7 @@ Firefox 153/154/157/159/162 testing warning, then confirm the relative-path plan
 selected default profile requires a separate confirmation. If an attempt rolls
 back because the program folder needs administrator access, choose **Continue
 with Windows administrator approval**. Only the native worker is elevated;
-the GUI stays at normal privilege. The GUI never starts Firefox automatically.
+the GUI stays at normal privilege. Use the same Windows account. The GUI never starts Firefox automatically.
 
 Use **Save these locations** to remember the pair locally. On later runs choose
 the saved pair, recheck it and preview again. The saved file is shared with the
@@ -130,6 +129,27 @@ An update refuses modified owned files, a mismatched ownership pair, Firefox
 older than the tested baseline, or a release tree whose recorded bytes changed.
 
 ## Hard disable, repair, enable, and uninstall
+
+Keep the original ZIP. Setup and PowerShell use the browser package manifest
+to identify new installations. Older native records can require the exact
+original release, including the release manifest. Repair or Enable preserves
+that identity. A reviewed Update with both records present migrates the pair.
+Never edit ownership files to force a match.
+
+If the profile is no longer registered and only one record survives, Setup
+refuses to proceed. Preserve that record. With the explicit targets above,
+PowerShell can preview the two recovery options. Use Repair only with the
+matching original package. Uninstall removes the verified installation.
+
+```powershell
+pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Repair `
+  -FirefoxPath $firefox -ProfilePath $profile -ProfileMode Registered -WhatIf
+pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Uninstall `
+  -FirefoxPath $firefox -ProfilePath $profile -ProfileMode Registered -WhatIf
+```
+
+Choose one action and review its plan before removing `-WhatIf`. Stop if
+the tool reports a conflict, unexpected residue or altered files.
 
 Hard-disable Fennevia before investigating a broken runtime or Firefox update:
 
