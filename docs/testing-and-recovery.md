@@ -76,11 +76,22 @@ addon databases or storage. See [user instructions](local-extensions.md).
 
 ## Native installer
 
-To reproduce the Windows CI checks for the Tauri installer, run
+Start in a clean checkout with both dependency trees installed as described
+in the [installer guide](../installer/README.md). From the root run
 `npm --prefix installer run verify`, then in `installer/` run
 `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
 `cargo test --locked --workspace`, and `cargo build --locked --workspace`.
 Build the frontend before Cargo because the native host embeds its output.
+Still in `installer/`, check that Git tracks the inventory, rebuild it and
+verify the result. Each command must succeed.
+
+```powershell
+$inventory = '../docs/dependency-reviews/tauri-installer-lock-inventory.json'
+git ls-files --error-unmatch -- $inventory
+node scripts/dependency-inventory.mjs
+git diff --exit-code -- $inventory
+```
+
 The full [Windows job](development-workflow.md#windows-ci) installs the
 pinned Rust toolchain and runs these checks. `npm --prefix installer run smoke:native` is an additional local
 native-WebView frontend-ready IPC and authenticated, non-mutating worker IPC check,
@@ -138,12 +149,14 @@ later ADR supersedes their production architecture.
 ## Everyday checks
 
 Use [focused checks](development-workflow.md#everyday-work) locally.
-For merging, the Windows job in `.github/workflows/ci.yml` checks formatting,
+The [Windows CI rules](development-workflow.md#windows-ci) select focused
+checks for documentation-only changes. Browser and full runs check formatting,
 lint, types, unit tests with 80% line and function coverage floors on
 loaded `src/app` and `src/firefox` modules, static PowerShell suites,
-dependency audit,
-deterministic build, committed generated artifacts, and the production-artifact
-scan. To reproduce the root checks locally, run `npm run verify` and the
+dependency inventory, deterministic build, committed generated artifacts
+and the production-artifact scan. Both run Rust contract tests. Full runs
+also verify the installer frontend, workspace and native build.
+To reproduce the root checks locally, run `npm run verify` and the
 fixed-list suite under Windows PowerShell 5.1.
 Do not add tests whose only purpose is to satisfy the coverage floor.
 
@@ -333,7 +346,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 - package-manifest synchronization;
 - exact production artifact scanning.
 
-These commands reproduce the root CI checks. For a small change, run the
+CI also requires a clean working tree after rebuilding. Start clean and
+confirm `git status --short` succeeds with no output after verification.
+For a small change, run the
 relevant test directly. Use the [personal prerelease checklist](#personal-prereleases)
 to select any additional Firefox checks.
 

@@ -211,13 +211,10 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
   -ProfileMode Registered -WhatIf
 ```
 
-Then run the same command without `-WhatIf`. The CLI displays the dry-run plan
-again before asking for confirmation:
-
-```powershell
-pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
-  -FirefoxPath $firefox -ProfilePath $profile
-```
+To apply the reviewed plan, repeat the matching preview command and remove
+only `-WhatIf`. Keep `-ProfileMode Registered` for the registered profile
+on this and subsequent operations. The CLI displays the plan again before
+asking for confirmation.
 
 `-AcceptPlan` is intended only for an already-reviewed scripted invocation,
 including isolated validation. It suppresses the interactive prompt after the

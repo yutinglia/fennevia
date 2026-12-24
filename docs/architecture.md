@@ -582,14 +582,12 @@ missing translation support disables only the optional widget.
 Trust and protections apply the same narrowly scoped pre-open route to their
 allowlisted panel IDs so the owner can update native content without first
 painting against its collapsed toolbar anchor.
-The dedicated
-original-toolbar, Downloads, and native-customize buttons are not shown;
-Downloads and translation are available as the placeable `show-downloads` and
-`show-translate` widgets, and the application menu plus fail-open remain the
-complete native-chrome access paths. Settings, customization, and the complete-toolbar action keep their
-previous owners; the complete-toolbar action still reveals the current navbar
-and focuses an original navigation control instead of enumerating
-`CustomizableUI`. The
+The default Top row includes `show-downloads`. Users can add
+`show-translate` through Customize. The application menu and fail-open
+retain access to native chrome without dedicated original-toolbar or
+native-customize buttons. Settings, customization and the complete-toolbar
+action keep their previous owners. The complete-toolbar action reveals the
+current navbar and focuses an original navigation control. The
 public contract contains only ten fixed availability booleans, ten fixed
 action strings, an optional host/transient trigger event for popup actions, and a privacy-safe
 open/closed popup hold. It contains no URL, certificate, tracker, permission,
@@ -949,13 +947,8 @@ added tab IDs for the same duration.
 
 Shortcut hints float outside each revealed panel. Edge panels have no title chrome or hide buttons; they close
 through `Escape`, pointer leave, and the documented keyboard shortcut.
-Responsive rules progressively hide secondary controls
-while retaining accessible names, Unified Extensions, Settings, and the
-application menu. The dedicated original-toolbar, Downloads, and
-native-customize buttons are not shown; Downloads and built-in translation are
-available as the placeable `show-downloads` and `show-translate` widgets, and
-the application menu plus fail-open remain the complete native-chrome access
-paths. The row consumes only
+On narrow windows a wide row scrolls within its own bounds, leaving
+sibling rows in place. The row consumes only
 ordinary adapters and the existing top-edge focus/reveal contract; it does
 not inspect native DOM or create another trigger, timer, controller, or widget
 registry. ADR-043 overlays a decorative 2px load light in that same top root

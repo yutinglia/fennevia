@@ -708,10 +708,9 @@ actions require a project-owned XHTML host in this window, keep native chrome
 hidden, and re-anchor the Firefox-owned panel beside that host. Settings,
 customization, and complete original-toolbar access keep their previous owners;
 only the complete-toolbar action still requests reversible navbar reveal. The
-top row does not show dedicated original-toolbar, Downloads, or
-native-customize buttons; Downloads and translation are available as the
-placeable `show-downloads` and `show-translate` widgets, and the application
-menu plus fail-open remain the visible native-chrome access paths.
+default Top row includes `show-downloads`. Users can also place
+`show-translate`. The application menu and fail-open retain access to
+native chrome without dedicated original-toolbar or native-customize buttons.
 
 Only ten availability booleans, the fixed action/result values, an optional
 host and transient initiating event for popup actions, and a privacy-safe

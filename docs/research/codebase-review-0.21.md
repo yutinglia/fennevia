@@ -265,3 +265,45 @@ examined before these changes took about 8 and 11 minutes. The Rust step
 alone took 220 and 310 seconds. The new scopes and parallel PowerShell
 execution were checked locally. Hosted duration, physical interaction,
 secure-desktop UAC and release publication have not been tested here.
+
+### Follow-up on the draft branch
+
+The [first full PR run](https://github.com/yutinglia/fennevia/actions/runs/51679979632)
+at `2e81492` passed in 454 seconds, including 125 seconds for the two
+PowerShell hosts together and 236 seconds for Rust. A local comparison
+with Rust 1.99.1, four workers, a populated offline registry and separate
+fresh targets took 181 seconds with default profiles and 112 seconds
+with incremental compilation and debug symbols disabled. Output fell
+from 3.6 to 1.6 GiB. These are single measurements of Clippy, test
+compilation and build time. Test execution was excluded from the comparison.
+The Windows job keeps all checks. It uses the smaller profiles without
+adding a build cache or changing local and release profiles.
+
+At `e153fd1` the toolbar controller delegates native reads, palette assembly
+and snapshot publication. Failed refreshes revoke stale actions, including
+when observer cleanup fails. Private windows suppress ineligible extension
+details even if a previously placed button is still in the document.
+Tab focus and drag measurement have dedicated tests. Invalid pinned-tab
+ordering cancels measurement. Component tests now render the real Svelte
+controls. Removing unused CSS, duplicate guards and obsolete translations
+contributed to a net reduction of 634 lines under `src/` in this pass.
+
+- All 563 root tests passed with 89.72% line and 96.44% function coverage.
+  Type checking, lint, formatting, inventory, build and artifact checks passed.
+- On Windows x64 Firefox 162.0 release, BuildID `20261202184225`, all 16
+  installed hashes matched before and after the failure scenarios. The
+  copied program passed missing bootstrap dependency, safe start with
+  valid and broken packages, missing and throwing frontend, and missing
+  boundary, bookmarks, downloads, tabs, navigation and Urlbar capabilities.
+  Ordinary startup recovered after restoration. Browser Toolbox, second
+  and private windows, tab scrolling, controls, settings transfer, panel
+  opacity, background-window pointer exit and native dialogs also passed.
+- A separate fresh marker-owned profile with the three fixture-only
+  rollout preferences enabled passed Mini Window, tab groups, Fire Button
+  cancellation and cleanup. Uninstall and stock restart passed. This
+  evidence covers the test fixtures only. Physical display, assistive
+  technology and secure-desktop UAC checks remain open.
+
+The [Bun evaluation](../../plans/021-bun-tooling-evaluation.md) records
+the separate installation and runtime experiments. Tool pins, package
+manager and release requirements remain unchanged.
