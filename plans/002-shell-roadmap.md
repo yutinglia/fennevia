@@ -12,6 +12,13 @@ collision system, glass token set, or window-global coordination layer.
 
 ## Current status
 
+The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
+(BuildID `20261218144139`). It restores native widget names in Customize
+and the paused download indicator. The public prerelease remains
+`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+Native Mini Window, Fire Button and tab group actions stay with Firefox.
+Custom group management remains deferred.
+
 The owner requested publication of `0.20.0-beta.1`, published on 2026-11-09.
 This release adds ADR-092 through ADR-098 and Firefox 159.0.1 compatibility metadata;
 release gates, publication, and its separately approved validation exception are
@@ -1303,7 +1310,7 @@ accepted artifacts. The fixed-list suite also passed under Windows PowerShell
 dragging, normal/second/private windows, and Browser Console rows remain `not
 run`. Plan: `plans/016-urlbar-editing-and-container-padding.md`.
 
-## Unreleased owner follow-ups
+## Owner follow-ups included in 0.20
 
 ### ADR-094 container scrolling
 
@@ -1315,7 +1322,7 @@ for the receiving container and compensates insertion geometry for local and
 ancestor scrolling. Development evidence and limits are in
 `docs/research/firefox-157-scoped-container-scroll.md`.
 
-### ADR-093 settings backup — unreleased implementation
+### ADR-093 settings backup
 
 The owner's 2026-10-01 scope confirmation covers all Fennevia layout, panel,
 appearance and interaction settings. Customize > Panels now offers a bounded,

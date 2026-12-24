@@ -46,7 +46,9 @@
   border-radius: var(--fennevia-control-radius);
 }
 
-#fennevia-shell-frame-host .fennevia-downloads__item > .fennevia-firefox-icon {
+#fennevia-shell-frame-host
+  .fennevia-downloads__item
+  > :is(.fennevia-firefox-icon, .fennevia-icon) {
   inline-size: 12px;
   block-size: 12px;
 }

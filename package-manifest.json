@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "packageId": "fennevia",
-  "packageVersion": "0.20.0-beta.1",
+  "packageVersion": "0.21.0-beta.1",
   "expectedFiles": [
     "chrome.manifest",
     "content/Bootstrap.sys.mjs",
@@ -42,7 +42,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/firefox/BridgeBoundary.sys.mjs",
-      "sha256": "51be4e9846ddca95dad41c0df858ec1e99a8970446f8f2c43a79ef4d5147816d"
+      "sha256": "b2312f2ce4cbeb84d0d51372225635bfde5dad7e09a8345d2cc6fc2e04b69d3d"
     },
     {
       "scope": "profile",
@@ -87,12 +87,12 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellApp.js",
-      "sha256": "73b8a18745adb08ee2381c862ee7d7e07337547e662725320584da71f7eed305"
+      "sha256": "e60034710c9485d6c1f371674d0a86d2c9a5d047b2c416cd7c16e30ceecc910b"
     },
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellStyles.sys.mjs",
-      "sha256": "45427f5d7a26069a7608937928a75005a4282f977567a003af69123213c9796f"
+      "sha256": "33a1e6f1fa574e40ebe61161bcaeb3a870a50f837668762904e3e3c1dac599f9"
     },
     {
       "scope": "profile",

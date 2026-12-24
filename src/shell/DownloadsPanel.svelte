@@ -12,6 +12,7 @@
     type FenneviaLocale,
   } from "../app/locale-state";
   import FirefoxIcon, { type FirefoxIconName } from "./FirefoxIcon.svelte";
+  import ShellIcon from "./ShellIcon.svelte";
   import DownloadProgressIcon from "./features/downloads/DownloadProgressIcon.svelte";
 
   type Props = Readonly<{
@@ -22,7 +23,7 @@
   }>;
 
   type DownloadPresentation = Readonly<{
-    icon: FirefoxIconName;
+    icon: FirefoxIconName | "pause";
     label: string;
     tone: "danger" | "muted" | "positive" | "warning";
   }>;
@@ -241,6 +242,7 @@
 
   <ul aria-label={t("downloads.itemsAria")} class="fennevia-downloads__items">
     {#each current.items as item, index (item.id)}
+      {@const icon = presentations[item.state].icon}
       <li
         aria-label={item.progressPercent === null
           ? t("downloads.itemAria", {
@@ -262,7 +264,11 @@
               percent: item.progressPercent,
             })}
       >
-        <FirefoxIcon name={presentations[item.state].icon} />
+        {#if icon === "pause"}
+          <ShellIcon name="pause" />
+        {:else}
+          <FirefoxIcon name={icon} />
+        {/if}
         {#if item.progressPercent !== null && item.state !== "succeeded"}
           <span>{item.progressPercent}%</span>
         {:else}

@@ -4512,3 +4512,25 @@ The IOUtils-owned barrier drains work before its final flush; normal shutdown
 does not add per-addon uninstall. The runtime's ordinary stop disables proven-owned
 items and the optional service never participates in shell health requirements.
 Validation: [implementation record](research/firefox-159-local-extension-implementation.md).
+
+## ADR-099: Keep native widget labels and make download pause independent of media packaging
+
+**Status:** Accepted for the 2026-12-25 owner request. Amends ADR-046 and
+only the paused download state in ADR-060.
+
+Firefox 160 removed the legacy widget properties API. Extend the existing
+per-window Fluent map for unused built-ins. Keep live and palette node names
+first, the existing guarded fallback last, and all command handling in Firefox.
+Mini Window, Fire Button and tab groups remain native, including rollout,
+private eligibility and confirmation. Do not create missing widgets or change
+rollout preferences at runtime.
+
+The old Firefox media pause resource fails in 162 and the replacement fails
+in 159. An original decorative two-bar path in ShellIcon uses currentColor
+and preserves the localized Downloads status. This removes one external
+resource dependency without adding version data to the frontend, probing
+resources at runtime or changing their exposure. Both Firefox mask maps now
+live in one typed module shared with the real-browser regression test.
+The installed code adds no observer, preference, log or privileged operation.
+
+[Source comparison, test results and limits](research/firefox-162-0.21.0-beta.1-release-validation.md).

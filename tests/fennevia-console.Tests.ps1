@@ -309,6 +309,8 @@ try {
     Assert-True -Condition (@($logLines | Where-Object { $_ -match "hidden" }).Count -eq 0) -Message "The in-TUI log must drop absolute paths."
     Assert-True -Condition (-not (Test-FenneviaTuiHostActive)) -Message "Layout tests must not open a real console host."
 
+    $unknownWarning = Get-FenneviaConsoleFirefoxSupportWarning -Plan $null
+    Assert-True -Condition ($unknownWarning.Title -match "unavailable" -and $unknownWarning.Warning -notmatch "\d{3}") -Message "Missing metadata must not invent a tested Firefox version."
     $supportWarning = Get-FenneviaConsoleFirefoxSupportWarning -Plan ([pscustomobject]@{
         CompatibilityKind = "untested-newer"
         TestedFirefoxMajors = "153,154"

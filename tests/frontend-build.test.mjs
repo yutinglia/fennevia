@@ -906,6 +906,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     readProjectFile("src/shell/CustomizePanel.svelte"),
     readProjectFile("src/shell/ShellIcon.svelte"),
   ]);
+  const iconMap = await readProjectFile("src/shell/firefox-icons.ts");
   const nativeFirefoxIconUrls = [
     "chrome://browser/skin/fxa/avatar-empty.svg",
     "chrome://global/skin/icons/arrow-down.svg",
@@ -946,7 +947,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     "chrome://global/skin/icons/reload.svg",
     "chrome://global/skin/icons/search-glass.svg",
     "chrome://global/skin/icons/settings.svg",
-    "chrome://global/skin/media/pause-fill.svg",
     "chrome://global/skin/media/picture-in-picture-closed.svg",
     "chrome://mozapps/skin/extensions/extension.svg",
     "chrome://browser/skin/translations.svg",
@@ -954,7 +954,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     "resource://content-accessible/close-12.svg",
   ];
   for (const iconUrl of nativeFirefoxIconUrls) {
-    assert.ok(firefoxIcon.includes(iconUrl), iconUrl);
+    assert.ok(iconMap.includes(iconUrl), iconUrl);
   }
   for (const name of [
     "back",
@@ -998,7 +998,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(downloads, /<DownloadProgressIcon/u);
   assert.match(
     downloads,
-    /<FirefoxIcon name=\{presentations\[item\.state\]\.icon\} \/>/u,
+    /<ShellIcon name="pause" \/>[\s\S]*<FirefoxIcon name=\{icon\} \/>/u,
   );
   assert.match(customizePanel, /<FirefoxIcon name="close" \/>/u);
   assert.doesNotMatch(
@@ -1035,7 +1035,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
 
   for (const state of ["active", "disabled", "insecure", "warning"]) {
     assert.match(
-      trustIcon,
+      iconMap,
       new RegExp(`chrome://browser/skin/trust-icon-${state}\\.svg`, "u"),
     );
   }

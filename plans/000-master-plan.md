@@ -57,6 +57,11 @@ Firefox-owned.
 
 ## 2. Current baseline
 
+The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
+(BuildID `20261218144139`). It restores native widget names in Customize
+and the paused download indicator. The public prerelease remains
+`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+
 As of 2026-11-09, public prerelease package `0.20.0-beta.1` is published
 for Windows x64, with Firefox 159.0.1 BuildID 20261102144711 automated
 validation. Historical evidence remains Firefox 157.0 BuildID 20260924084938,

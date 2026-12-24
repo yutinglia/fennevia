@@ -213,14 +213,21 @@ export const TOOLBAR_FLUENT_RESOURCE_IDS: readonly string[] = Object.freeze([
 export const builtinFluentIdByWidgetId: ReadonlyMap<string, string> = new Map([
   ["bookmarks-menu-button", "bookmarks-menu-button"],
   ["characterencoding-button", "repair-text-encoding-button"],
+  ["developer-button", "toolbar-button-developer"],
+  ["edit-controls", "toolbar-edit-controls"],
   ["email-link-button", "toolbar-button-email-link"],
-  ["firefox-view-button", "toolbar-button-firefox-view-2"],
+  ["find-button", "toolbar-button-find"],
+  ["fire-button", "fire-button-toolbar-button2"],
+  ["firefox-view-button", "toolbar-button-firefox-view-3"],
   ["fullscreen-button", "appmenuitem-fullscreen"],
+  ["history-panelmenu", "toolbar-button-history"],
   ["import-button", "browser-import-button2"],
   ["library-button", "navbar-library"],
   ["logins-button", "toolbar-button-logins"],
+  ["mini-window-button", "toolbar-button-mini-window"],
   ["new-window-button", "appmenuitem-new-window"],
   ["open-file-button", "toolbar-button-open-file"],
+  ["panic-button", "toolbar-button-forget"],
   ["preferences-button", "toolbar-settings-button"],
   ["print-button", "navbar-print"],
   ["privatebrowsing-button", "toolbar-button-new-private-window"],
@@ -232,6 +239,7 @@ export const builtinFluentIdByWidgetId: ReadonlyMap<string, string> = new Map([
   ["sidebar-button", "show-sidebars"],
   ["sync-button", "toolbar-button-synced-tabs"],
   ["tab-groups-button", "toolbar-button-tab-groups"],
+  ["zoom-controls", "toolbar-zoom-controls"],
 ]);
 
 // Pinned Firefox 153/154 `toolbarbutton-icons.css` URLs for unused API widgets
@@ -245,6 +253,7 @@ export const builtinIconUrlByWidgetId: ReadonlyMap<string, string> = new Map([
   ["developer-button", "chrome://global/skin/icons/developer.svg"],
   ["email-link-button", "chrome://browser/skin/mail.svg"],
   ["find-button", "chrome://global/skin/icons/search-glass.svg"],
+  ["fire-button", "chrome://browser/skin/flame.svg"],
   ["firefox-view-button", "chrome://browser/skin/firefox-view.svg"],
   ["fullscreen-button", "chrome://browser/skin/fullscreen.svg"],
   [
@@ -253,6 +262,10 @@ export const builtinIconUrlByWidgetId: ReadonlyMap<string, string> = new Map([
   ],
   ["library-button", "chrome://browser/skin/library.svg"],
   ["logins-button", "chrome://browser/skin/login.svg"],
+  [
+    "mini-window-button",
+    "chrome://browser/content/miniwindow/assets/mini-window.svg",
+  ],
   ["new-window-button", "chrome://browser/skin/window.svg"],
   ["open-file-button", "chrome://browser/skin/open.svg"],
   ["panic-button", "chrome://browser/skin/forget.svg"],

@@ -42,13 +42,16 @@ of inventing a new architecture.
   behavior.
 - Initial support targets the latest Firefox stable available during
   implementation and a Windows-first development environment.
+- Local candidate `0.21.0-beta.1` includes Windows x64 Firefox 162.0.2 release
+  BuildID `20261218144139`. See `docs/research/firefox-162-0.21.0-beta.1-release-validation.md`
+  for exact checks and pending gates. No earlier publication exception applies.
 - Current public prerelease `0.20.0-beta.1` has automated Windows x64 Firefox 159.0.1
   BuildID `20261102144711` evidence. Publication and remaining manual gates are
   tracked in `docs/research/firefox-159-0.20.0-beta.1-release-validation.md`.
   Previous prerelease `0.19.0-beta.1` has Windows x64 Firefox 157.0 BuildID
   `20260924084938` evidence. Firefox 153.0.4 BuildID
   `20260810162159`, Firefox 154.0 BuildID `20260812182057`, and Firefox 154.0.1
-  BuildID `20260824154132` retain historical evidence. The installer accepts
+  BuildID `20260824154132` retain historical evidence. The published 0.20 installer accepts
   Firefox 153 and newer after an explicit warning that only majors 153, 154,
   157, and 159 have tested evidence and that later versions may break with no
   working promise.

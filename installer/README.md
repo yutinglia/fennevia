@@ -12,7 +12,7 @@ Its adjacent release source is verified automatically. Select a Firefox build
 and profile, optionally save the pair, preview the relative-path changes, then
 confirm. Nothing is silently selected or installed. Close all Firefox processes.
 Default profiles require extra confirmation. Firefox stable 153+ is accepted
-with a warning; only 153/154/157/159 retain recorded browser compatibility evidence.
+with a warning; the 0.21 candidate has browser evidence for 162 with earlier 153/154/157/159 records.
 Source-tree writes remain restricted to marked development targets.
 
 Saving persists only local paths and random IDs, at most ten pairs, in the

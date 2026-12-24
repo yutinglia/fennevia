@@ -22,6 +22,11 @@ floating edge panels that stay hidden until you need them.
 > plan to maintain compatibility with every historical Firefox version, and it
 > does not target ESR, Beta, or Nightly.
 
+The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
+(BuildID `20261218144139`). It restores native widget names in Customize
+and the paused download indicator. The public prerelease remains
+`0.20.0-beta.1`. See [candidate checks and remaining gates](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+
 ## What Fennevia changes
 
 Version 0.20 includes **Customize → Local extensions**: add a Firefox-compatible

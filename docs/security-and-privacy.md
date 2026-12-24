@@ -1187,7 +1187,7 @@ Install, update, repair, disable, enable, and uninstall must:
   removal remains ownership-listed or an empty recorded directory;
 - validate a release's strict whole-tree inventory/digests before planning,
   require Firefox major version 153 or newer for install, update, repair, and
-  enable, warn that only 153 and 154 are tested, and require enable to use
+  enable, warn about the tested majors in the selected release, and require enable to use
   ownership's exact source manifest;
 - remove only ownership-proven files/directories;
 - restrict GUI elevation continuation state to an exclusive, bounded,

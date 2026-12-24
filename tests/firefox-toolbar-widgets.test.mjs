@@ -1379,6 +1379,47 @@ test("sync Localization includes allowlisted chrome document Fluent resources", 
   }
 });
 
+test("unused Firefox widgets keep translated names without legacy properties or live nodes", () => {
+  const native = createNativeWindow();
+  const messages = new Map([
+    ["find-button", "toolbar-button-find"],
+    ["history-panelmenu", "toolbar-button-history"],
+    ["developer-button", "toolbar-button-developer"],
+    ["panic-button", "toolbar-button-forget"],
+    ["zoom-controls", "toolbar-zoom-controls"],
+    ["edit-controls", "toolbar-edit-controls"],
+    ["mini-window-button", "toolbar-button-mini-window"],
+    ["firefox-view-button", "toolbar-button-firefox-view-3"],
+    ["fire-button", "fire-button-toolbar-button2"],
+    ["tab-groups-button", "toolbar-button-tab-groups"],
+  ]);
+  const ui = native.window.CustomizableUI;
+  delete ui.getLocalizedProperty;
+  ui.getWidgetIdsInArea = () => [];
+  ui.getUnusedWidgets = () => [...messages.keys()].map((id) => ({ id }));
+  ui.getWidget = () => ({});
+  for (const id of messages.keys()) native.targets.delete(id);
+  native.window.Localization = class {
+    formatMessagesSync([{ id }]) {
+      return [{ attributes: { label: "譯文 " + id } }];
+    }
+  };
+  const pair = createController(native);
+  try {
+    const palette = pair.controller.toolbarWidgets.snapshot().palette;
+    const labels = palette
+      .filter((item) => item.kind === "built-in")
+      .map((item) => item.label);
+    assert.deepEqual(
+      labels.sort(),
+      [...messages.values()].map((id) => "譯文 " + id).sort(),
+    );
+    assert.ok(!native.calls.some(([name]) => name === "forWindow"));
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("missing CustomizableUI degrades to an unavailable optional capability", () => {
   const native = createNativeWindow({ withCustomizableUi: false });
   const pair = createController(native);

@@ -9,6 +9,7 @@ import process from "node:process";
 import { runUrlbarCompatibilityProbe } from "./firefox-urlbar-compatibility-probe.mjs";
 import { runTabDragScrollProbe } from "./firefox-tab-drag-scroll-probe.mjs";
 import { runPanelStyleProbe } from "./firefox-panel-style-probe.mjs";
+import { runNativeWidgetsProbe } from "./firefox-native-widgets-probe.mjs";
 import { runUiControlsProbe } from "./firefox-ui-controls-probe.mjs";
 import { runSettingsTransferProbe } from "./firefox-settings-transfer-probe.mjs";
 import { runBackgroundPanelProbe } from "./firefox-background-panel-probe.mjs";
@@ -113,6 +114,7 @@ function parseArguments(argv) {
     urlbarSuggestionsProbe: false,
     tabDragScrollProbe: false,
     panelStyleProbe: false,
+    nativeWidgetsProbe: false,
     uiControlsProbe: false,
     settingsTransferProbe: false,
     backgroundPanelProbe: false,
@@ -209,6 +211,10 @@ function parseArguments(argv) {
       result.panelStyleProbe = true;
       continue;
     }
+    if (argument === "--native-widgets-probe") {
+      result.nativeWidgetsProbe = true;
+      continue;
+    }
     if (argument === "--ui-controls-probe") {
       result.uiControlsProbe = true;
       continue;
@@ -261,6 +267,7 @@ function parseArguments(argv) {
       result.urlbarSuggestionsProbe,
       result.tabDragScrollProbe,
       result.panelStyleProbe,
+      result.nativeWidgetsProbe,
       result.uiControlsProbe,
       result.settingsTransferProbe,
       result.backgroundPanelProbe,
@@ -291,6 +298,7 @@ function parseArguments(argv) {
       result.urlbarSuggestionsProbe ||
       result.tabDragScrollProbe ||
       result.panelStyleProbe ||
+      result.nativeWidgetsProbe ||
       result.uiControlsProbe ||
       result.settingsTransferProbe ||
       result.backgroundPanelProbe ||
@@ -7747,15 +7755,17 @@ async function waitForProcessExit(child, timeoutMs) {
   if (child.exitCode !== null) {
     return child.exitCode;
   }
-  return Promise.race([
-    new Promise((resolve) => child.once("exit", resolve)),
-    new Promise((resolve, reject) =>
-      setTimeout(
-        () => reject(new Error("FENNEVIA_FIREFOX_TEST_PROCESS_EXIT_TIMEOUT")),
-        timeoutMs,
-      ),
-    ),
-  ]);
+  return new Promise((resolve, reject) => {
+    const exited = (code) => {
+      clearTimeout(timer);
+      resolve(code);
+    };
+    const timer = setTimeout(() => {
+      child.off("exit", exited);
+      reject(new Error("FENNEVIA_FIREFOX_TEST_PROCESS_EXIT_TIMEOUT"));
+    }, timeoutMs);
+    child.once("exit", exited);
+  });
 }
 
 async function run() {
@@ -8279,34 +8289,39 @@ async function run() {
     if (
       options.tabDragScrollProbe ||
       options.panelStyleProbe ||
+      options.nativeWidgetsProbe ||
       options.uiControlsProbe ||
       options.settingsTransferProbe ||
       options.backgroundPanelProbe ||
       options.nativeDialogProbe
     ) {
-      const probeEvidence = options.settingsTransferProbe
-        ? await runSettingsTransferProbe(client, (diagnostic) =>
-            console.log(
-              `settingsTransferObserved=${JSON.stringify(diagnostic)}`,
-            ),
+      const probeEvidence = options.nativeWidgetsProbe
+        ? await runNativeWidgetsProbe(client, (diagnostic) =>
+            console.log("nativeWidgetsObserved=" + JSON.stringify(diagnostic)),
           )
-        : options.nativeDialogProbe
-          ? await runNativeDialogProbe(client, (diagnostic) =>
+        : options.settingsTransferProbe
+          ? await runSettingsTransferProbe(client, (diagnostic) =>
               console.log(
-                `nativeDialogDiagnostics=${JSON.stringify(diagnostic)}`,
+                `settingsTransferObserved=${JSON.stringify(diagnostic)}`,
               ),
             )
-          : options.backgroundPanelProbe
-            ? await runBackgroundPanelProbe(client, originalHandle)
-            : options.uiControlsProbe
-              ? await runUiControlsProbe(client, (diagnostic) =>
-                  console.log(
-                    `uiControlsObserved=${JSON.stringify(diagnostic)}`,
-                  ),
-                )
-              : options.panelStyleProbe
-                ? await runPanelStyleProbe(client)
-                : await runTabDragScrollProbe(client);
+          : options.nativeDialogProbe
+            ? await runNativeDialogProbe(client, (diagnostic) =>
+                console.log(
+                  `nativeDialogDiagnostics=${JSON.stringify(diagnostic)}`,
+                ),
+              )
+            : options.backgroundPanelProbe
+              ? await runBackgroundPanelProbe(client, originalHandle)
+              : options.uiControlsProbe
+                ? await runUiControlsProbe(client, (diagnostic) =>
+                    console.log(
+                      `uiControlsObserved=${JSON.stringify(diagnostic)}`,
+                    ),
+                  )
+                : options.panelStyleProbe
+                  ? await runPanelStyleProbe(client)
+                  : await runTabDragScrollProbe(client);
       const postProbeEvidence = await collectEvidence(client);
       assert.equal(postProbeEvidence.firstPartyScriptErrorCount, 0);
       assert.equal(
@@ -8323,20 +8338,22 @@ async function run() {
       }
       await waitForProcessExit(child, PROCESS_EXIT_TIMEOUT_MS);
       console.log(
-        `${options.settingsTransferProbe ? "settingsTransferEvidence" : options.nativeDialogProbe ? "nativeDialogEvidence" : options.backgroundPanelProbe ? "backgroundPanelEvidence" : options.uiControlsProbe ? "uiControlsEvidence" : options.panelStyleProbe ? "panelStyleEvidence" : "tabDragScrollEvidence"}=${JSON.stringify(probeEvidence)}`,
+        `${options.nativeWidgetsProbe ? "nativeWidgetsEvidence" : options.settingsTransferProbe ? "settingsTransferEvidence" : options.nativeDialogProbe ? "nativeDialogEvidence" : options.backgroundPanelProbe ? "backgroundPanelEvidence" : options.uiControlsProbe ? "uiControlsEvidence" : options.panelStyleProbe ? "panelStyleEvidence" : "tabDragScrollEvidence"}=${JSON.stringify(probeEvidence)}`,
       );
       console.log(
-        options.settingsTransferProbe
-          ? "PASS: settings UI export, preview, cancel, apply, round-trip, stale-state rejection and restoration."
-          : options.nativeDialogProbe
-            ? "PASS: native dialog fixture actions and lifecycle observations."
-            : options.backgroundPanelProbe
-              ? "PASS: inactive-window panel pointer exit and event propagation."
-              : options.uiControlsProbe
-                ? "PASS: download indicator, disabled bookmark icons, window controls and side scrolling."
-                : options.panelStyleProbe
-                  ? "PASS: floating panel background opacity."
-                  : "PASS: tab drag scrolling, stationary preview, native scroll ownership and terminal cleanup.",
+        options.nativeWidgetsProbe
+          ? "PASS: Mini Window, tab groups, Fire Button cancellation and cleanup."
+          : options.settingsTransferProbe
+            ? "PASS: settings UI export, preview, cancel, apply, round-trip, stale-state rejection and restoration."
+            : options.nativeDialogProbe
+              ? "PASS: native dialog fixture actions and lifecycle observations."
+              : options.backgroundPanelProbe
+                ? "PASS: inactive-window panel pointer exit and event propagation."
+                : options.uiControlsProbe
+                  ? "PASS: download indicator, disabled bookmark icons, window controls and side scrolling."
+                  : options.panelStyleProbe
+                    ? "PASS: floating panel background opacity."
+                    : "PASS: tab drag scrolling, stationary preview, native scroll ownership and terminal cleanup.",
       );
       return;
     }

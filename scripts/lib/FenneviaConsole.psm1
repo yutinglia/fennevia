@@ -412,10 +412,10 @@ function Get-FenneviaConsoleFirefoxSupportWarning {
         [object] $Plan
     )
 
-    $testedText = "153 and 154"
+    $testedText = ""
     $kind = ""
-    $majors = "153,154"
-    $warning = "Fennevia is only tested on Firefox 153 and 154. Later Firefox versions may break the shell. Confirming install does not promise that everything will work."
+    $majors = "unavailable"
+    $warning = "Tested Firefox versions are unavailable for this plan. Confirming install does not promise that everything will work."
     if ($null -ne $Plan) {
         if ($null -ne $Plan.PSObject.Properties["TestedFirefoxMajors"] -and -not [string]::IsNullOrWhiteSpace([string] $Plan.TestedFirefoxMajors)) {
             $majors = [string] $Plan.TestedFirefoxMajors
@@ -451,9 +451,11 @@ function Get-FenneviaConsoleFirefoxSupportWarning {
         $lines.Add("compatibilityKind=$kind")
     }
     $lines.Add("warning=$warning")
+    $title = if ($testedText) { "Tested only on Firefox $testedText. Continue with no working promise?" }
+             else { "Tested Firefox versions unavailable. Continue with no working promise?" }
     return [pscustomobject]@{
         Lines = $lines.ToArray()
-        Title = "Tested only on Firefox $testedText. Continue with no working promise?"
+        Title = $title
         Warning = $warning
     }
 }

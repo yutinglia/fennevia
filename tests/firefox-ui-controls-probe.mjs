@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { createDefaultComposableCustomizeLayout } from "../src/firefox/customize-layout/migration.ts";
 import { runWindowControlLayoutProbe } from "./firefox-window-control-layout-probe.mjs";
 import { runScopedScrollProbe } from "./firefox-scoped-scroll-probe.mjs";
+import { runWidgetPresentationProbe } from "./firefox-widget-presentation-probe.mjs";
 
 // Test-only fixtures inside the marker-owned browser; return geometry and bounded
 // states, never download metadata or bookmark contents.
 export async function runUiControlsProbe(client, report) {
+  await runWidgetPresentationProbe(client, report);
   await runScopedScrollProbe(client, report);
   await runWindowControlLayoutProbe(client, report);
   const result = await client.execute(`
@@ -61,7 +63,13 @@ export async function runUiControlsProbe(client, report) {
         for (const item of [first, second, unknown]) { item.stopped = true; item.canceled = true; item.hasPartialData = true; item.onchange?.(); }
         phase = 'download-paused';
         await wait(() => !ring());
-        evidence.downloads.push(!!button().querySelector('[data-fennevia-firefox-icon="download"]'));
+        const paused = frame.querySelectorAll('[data-fennevia-download-state="paused"] svg[data-fennevia-icon="pause"]');
+        evidence.downloads.push(!!button().querySelector('[data-fennevia-firefox-icon="download"]') &&
+          paused.length === 3 && [...paused].every(icon =>
+            icon.getAttribute('aria-hidden') === 'true' &&
+            icon.querySelector('path')?.getTotalLength() > 0 &&
+            getComputedStyle(icon).stroke !== 'none' &&
+            icon.getBoundingClientRect().width > 0));
         Object.assign(first, { canceled: false, stopped: false, currentBytes: 0, totalBytes: 100 }); first.onchange?.();
         phase = 'download-zero';
         await wait(() => arc()?.getAttribute('stroke-dasharray') === '0 100');

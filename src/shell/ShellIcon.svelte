@@ -9,6 +9,7 @@
     | "maximize"
     | "minimize"
     | "padding"
+    | "pause"
     | "restore"
     | "row"
     | "shield"
@@ -47,6 +48,8 @@
   {:else if name === "padding"}
     <rect height="16" rx="2" width="16" x="4" y="4" />
     <rect height="8" rx="1" stroke-dasharray="2 2" width="8" x="8" y="8" />
+  {:else if name === "pause"}
+    <path d="M8 5v14M16 5v14" stroke-width="4" stroke-linecap="butt" />
   {:else if name === "maximize"}
     <rect height="14" rx="1.5" width="14" x="5" y="5" />
   {:else if name === "minimize"}

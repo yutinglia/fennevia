@@ -1,4 +1,4 @@
-//#region src/firefox/bridge-boundary.ts
+// src/firefox/bridge-boundary.ts
 var e = /^[A-Za-z0-9._+-]{1,64}$/u, t = /^window-[a-z0-9-]{1,64}$/u, n = /^FENNEVIA_[A-Z0-9_]{1,95}$/u, r = /^[A-Za-z][A-Za-z0-9:-]{0,63}$/u, i = /^[a-z][a-z0-9-]{0,31}$/u, a = /^[a-z][a-z0-9-]{0,31}-registry-[1-9][0-9]*-handle-[1-9][0-9]*$/u, o = /^[a-z][a-z0-9-]{0,95}$/u, s = /^[A-Za-z][A-Za-z0-9.[\]-]{0,127}$/u, c = new Set(), l = new WeakMap(), u = 0, d = (e) => typeof e == "object" && !!e || typeof e == "function", f = (e) => typeof e == "object" && !!e, p = (e) => f(e) && typeof e.addEventListener == "function" && typeof e.removeEventListener == "function", m = (t) => {
 	let n = String(t ?? "");
 	return e.test(n) ? n : "unknown";
@@ -309,8 +309,7 @@ var E = /^data:image\/(?:avif|gif|jpeg|png|vnd\.microsoft\.icon|webp|x-icon);bas
 	let t = e.href.indexOf(":");
 	return t > 0 ? `${e.href.slice(0, t).toLowerCase()}:` : null;
 };
-//#endregion
-//#region src/firefox/bookmarks/controller.ts
+// src/firefox/bookmarks/controller.ts
 function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 	if (e.assertOwnsWindow(r), !j(r) || typeof t != "function" || typeof n != "function") throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_OPTIONS_INVALID", "firefox-bookmarks-create", "ChromeUtils.importESModule");
 	let i, a;
@@ -444,7 +443,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 	}, te = (e) => (S(), v.resolve(e).guid), ae = async (e) => {
 		if (e.type !== c.bookmarks.TYPE_BOOKMARK) return;
 		let t = S(), n = c.favicons, r = t.Services, i = j(r) ? r.io : void 0, a = j(i) ? i.newURI : void 0, o = n?.getFaviconForPage, s = j(e.url) ? e.url.href : void 0;
-		if (!(!n || !M(o) || !j(i) || !M(a) || typeof s != "string")) try {
+		if (n && M(o) && j(i) && M(a) && typeof s == "string") try {
 			let e = Reflect.apply(a, i, [s]), r = typeof t.devicePixelRatio == "number" && Number.isFinite(t.devicePixelRatio) ? t.devicePixelRatio : 1, c = Math.min(64, Math.max(16, Math.round(16 * r))), l = await Reflect.apply(o, n, [e, c]);
 			S();
 			let u = j(l) ? l.dataURI : void 0;
@@ -689,8 +688,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		}
 	});
 }
-//#endregion
-//#region src/app/browser-tools-state.ts
+// src/app/browser-tools-state.ts
 var oe = Object.freeze([
 	"site-information",
 	"protections",
@@ -717,8 +715,7 @@ function ue(e) {
 function de(e) {
 	return typeof e == "string" && le.has(e);
 }
-//#endregion
-//#region src/firefox/browser-tools/support.ts
+// src/firefox/browser-tools/support.ts
 var fe = Object.freeze({ capture: !0 }), pe = Object.freeze([
 	"appMenu-popup",
 	"downloadsPanel",
@@ -779,7 +776,7 @@ var fe = Object.freeze({ capture: !0 }), pe = Object.freeze([
 	});
 }, De = (e, t) => {
 	let n = e.document;
-	if (!(!L(n) || !R(n.getElementById))) return Reflect.apply(n.getElementById, n, [t]);
+	if (L(n) && R(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
 }, Oe = (e) => L(e) ? e.panel : void 0, z = (e) => Object.freeze(e), ke = Object.freeze([
 	z({
 		isAvailable: (e) => xe(e) && R(e.checkVisibility),
@@ -1002,8 +999,7 @@ function Re({ direction: e = "auto", hostRect: t, popupSize: n, viewportSize: r 
 		y: Math.round(i ? Ie(t.y, t.height, n.height, r.height) : Le(t.y, t.height, n.height, r.height, e === "auto" ? void 0 : e === "down"))
 	});
 }
-//#endregion
-//#region src/firefox/browser-tools/panel-placement.ts
+// src/firefox/browser-tools/panel-placement.ts
 var ze = Object.freeze([
 	Object.freeze([
 		"top",
@@ -1232,11 +1228,8 @@ function Be({ boundary: e, requireWindow: t }) {
 			}
 			await Promise.resolve();
 		}
-		if (p()) {
-			h();
-			return;
-		}
-		throw _(f) ? f : B(e, "FENNEVIA_FIREFOX_BROWSER_TOOLS_ACTION_FAILED", "firefox-browser-tools-action", `${a}.openPopup`, f);
+		if (p()) h();
+		else throw _(f) ? f : B(e, "FENNEVIA_FIREFOX_BROWSER_TOOLS_ACTION_FAILED", "firefox-browser-tools-action", `${a}.openPopup`, f);
 	};
 	return Object.freeze({
 		findOpenPanel: a,
@@ -1253,8 +1246,7 @@ function Be({ boundary: e, requireWindow: t }) {
 		resolvePopupPosition: d
 	});
 }
-//#endregion
-//#region src/firefox/browser-tools/popup-actions.ts
+// src/firefox/browser-tools/popup-actions.ts
 var Ve = 1e4;
 function He({ beginHandoff: e, boundary: t, closeOpenPanel: n, invokeMethod: r, panelPlacement: i, resolveTranslationTriggerEvent: a, waitForPanelShown: o }) {
 	let s = async (e, n, a) => {
@@ -1401,8 +1393,7 @@ function He({ beginHandoff: e, boundary: t, closeOpenPanel: n, invokeMethod: r, 
 		throw B(t, "FENNEVIA_FIREFOX_BROWSER_TOOLS_ACTION_INVALID", "firefox-browser-tools-action", "browser-tools.action");
 	} });
 }
-//#endregion
-//#region src/firefox/browser-tools/controller.ts
+// src/firefox/browser-tools/controller.ts
 function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n, frame: r, requestNativeUiReveal: i, window: a }) {
 	if (t.assertOwnsWindow(a), !L(a) || !L(r) || typeof r.contains != "function" || typeof i != "function" || typeof e != "function" || typeof n != "function") throw B(t, "FENNEVIA_FIREFOX_BROWSER_TOOLS_OPTIONS_INVALID", "firefox-browser-tools-create", "window");
 	let o = (e) => Reflect.apply(r.contains, r, [e]) === !0, s = a, c = !1, l = 0, u = null, d = new Set(), f = [], p = new Set(), m = new Set(), h = () => {
@@ -1532,9 +1523,7 @@ function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 				x.placePanelBesideHost(t, u.host, u.position, `document.${n}.moveToAnchor`);
 			} catch {}
 			k(!0);
-			return;
-		}
-		if (r === "popuphidden") {
+		} else if (r === "popuphidden") {
 			if (d.has(n)) return;
 			u = null, n === "permission-popup" && O(), C(n), k(!1);
 		}
@@ -1642,8 +1631,7 @@ function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		}
 	});
 }
-//#endregion
-//#region src/app/edge-surfaces/contracts.ts
+// src/app/edge-surfaces/contracts.ts
 var We = Object.freeze([
 	"single-dynamic",
 	"single-reserved",
@@ -1682,8 +1670,7 @@ var Ge = Object.freeze({
 function Ye(e) {
 	return We.includes(e);
 }
-//#endregion
-//#region src/app/toolbar-widgets/contracts.ts
+// src/app/toolbar-widgets/contracts.ts
 var Xe = Object.freeze([
 	"built-in",
 	"extension-action",
@@ -1848,8 +1835,7 @@ var Et = new Set(pt), Dt = new Set(mt), Ot = new Set(ht), kt = new Set(gt), At =
 	"spring"
 ]);
 new Set(At);
-//#endregion
-//#region src/app/toolbar-widgets/errors.ts
+// src/app/toolbar-widgets/errors.ts
 var V = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaToolbarWidgetsStateError", Object.defineProperties(t, {
@@ -1872,8 +1858,7 @@ function Ft(e) {
 function It(e, t) {
 	return typeof t == "string" && Pt(e).includes(t);
 }
-//#endregion
-//#region src/app/toolbar-widgets/validation.ts
+// src/app/toolbar-widgets/validation.ts
 function Lt(e) {
 	return typeof e == "string" && wt.has(e);
 }
@@ -2004,15 +1989,11 @@ function an(e) {
 function on(e) {
 	if (!e || typeof e != "object") throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
 	let t = Object.keys(e), n = {};
-	for (let r of t) {
-		if (tn(r)) {
-			let t = rn(e[r]);
-			if (t === null) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
-			Object.assign(n, { [r]: t });
-			continue;
-		}
-		Object.assign(n, { [r]: e[r] });
-	}
+	for (let r of t) if (tn(r)) {
+		let t = rn(e[r]);
+		if (t === null) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
+		Object.assign(n, { [r]: t });
+	} else Object.assign(n, { [r]: e[r] });
 	let r = an({
 		...Qt(),
 		...n
@@ -2197,8 +2178,7 @@ function mn(e) {
 		default: throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 	}
 }
-//#endregion
-//#region src/app/settings-transfer.ts
+// src/app/settings-transfer.ts
 var hn = /^settings-import-[0-9a-f-]{36}$/u, gn = () => {
 	throw Error("FENNEVIA_SETTINGS_TRANSFER_CONTRACT_INVALID");
 };
@@ -2213,8 +2193,7 @@ function _n(e) {
 		title: t.title
 	}) : gn();
 }
-//#endregion
-//#region src/firefox/customize-model.ts
+// src/firefox/customize-model.ts
 var vn = Object.freeze([
 	"separator",
 	"spacer",
@@ -2463,8 +2442,7 @@ function Yn(e, t) {
 		type: "widget"
 	}) !== null;
 }
-//#endregion
-//#region src/firefox/downloads/support.ts
+// src/firefox/downloads/support.ts
 var Xn = "resource://gre/modules/Downloads.sys.mjs", Zn = (e) => typeof e == "object" && !!e, Qn = (e) => typeof e == "function", $n = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
@@ -2496,8 +2474,7 @@ var Xn = "resource://gre/modules/Downloads.sys.mjs", Zn = (e) => typeof e == "ob
 	succeededCount: 0,
 	truncated: !1
 });
-//#endregion
-//#region src/firefox/downloads/controller.ts
+// src/firefox/downloads/controller.ts
 function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 	if (e.assertOwnsWindow(r), !Zn(r) || typeof t != "function" || typeof n != "function") throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_OPTIONS_INVALID", "firefox-downloads-create", "ChromeUtils.importESModule");
 	let i;
@@ -2710,7 +2687,7 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			}
 		}
 	}), I = b(() => {
-		!S || !d || (S = !1, Reflect.apply(d.removeView, d, [ie]));
+		S && d && (S = !1, Reflect.apply(d.removeView, d, [ie]));
 	});
 	e.assertRequiredCapabilities(), j();
 	let ae = (async () => {
@@ -2779,8 +2756,7 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		}
 	});
 }
-//#endregion
-//#region src/app/locale-state.ts
+// src/app/locale-state.ts
 var cr = Object.freeze(["en", "zh-Hant"]), lr = "en", ur = new Set(cr), dr = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaLocaleStateError", Object.defineProperties(t, {
@@ -2816,8 +2792,7 @@ function _r(e = "en") {
 		}
 	});
 }
-//#endregion
-//#region src/app/i18n.ts
+// src/app/i18n.ts
 var vr = Object.freeze({
 	en: {
 		"customize.tab.extensions": "Local extensions",
@@ -3949,8 +3924,7 @@ function yr(e, t) {
 function br(e, t, n) {
 	return yr((vr[e] ?? vr.en)[t] ?? vr.en[t] ?? t, n);
 }
-//#endregion
-//#region src/firefox/locale.ts
+// src/firefox/locale.ts
 var xr = "intl:app-locales-changed", Sr = Object.freeze([
 	"frame",
 	"overlay",
@@ -4086,8 +4060,7 @@ function Fr({ boundary: e, onError: t, window: n }) {
 		}
 	});
 }
-//#endregion
-//#region src/app/local-extensions.ts
+// src/app/local-extensions.ts
 var Ir = [
 	"disabled",
 	"waiting",
@@ -4165,8 +4138,7 @@ function zr(e) {
 		}))
 	});
 }
-//#endregion
-//#region src/firefox/local-extensions/model.ts
+// src/firefox/local-extensions/model.ts
 var H = Object.freeze({
 	entries: 24,
 	registry: 524288,
@@ -4260,8 +4232,7 @@ function Yr(e) {
 function Xr(e, t) {
 	return e.id === t.id && e.name === t.name && e.version === t.version && JSON.stringify(e.required) === JSON.stringify(t.required) && JSON.stringify(e.optional) === JSON.stringify(t.optional);
 }
-//#endregion
-//#region src/firefox/local-extensions/native.ts
+// src/firefox/local-extensions/native.ts
 var Zr = (e) => {
 	if (typeof e != "object" || !e) throw new U("unavailable");
 	return e;
@@ -4478,11 +4449,8 @@ function $r(e) {
 				let n = !1, i = (t) => {
 					n || (n = !0, r.removeEventListener("abort", s), e(t));
 				}, s = () => i(null);
-				if (r.addEventListener("abort", s, { once: !0 }), r.aborted) {
-					s();
-					return;
-				}
-				try {
+				if (r.addEventListener("abort", s, { once: !0 }), r.aborted) s();
+				else try {
 					o.open((e) => {
 						if (!n) try {
 							i(e === a.returnOK ? o.file?.path ?? null : null);
@@ -4574,8 +4542,7 @@ function $r(e) {
 		}
 	};
 }
-//#endregion
-//#region src/firefox/local-extensions/service.ts
+// src/firefox/local-extensions/service.ts
 function ei(e, t) {
 	let n = {
 		version: 1,
@@ -4609,24 +4576,23 @@ function ei(e, t) {
 	}, T = (e, r) => {
 		if (a) return;
 		let i = n.entries.find((e) => e.id === r.id);
-		if (!(!i && d?.id !== r.id)) {
-			if (d?.id === r.id) {
-				r.sourceURI?.spec !== d.uri && !S(r, r.id) && w(r.id);
-				return;
+		if (i || d?.id === r.id) {
+			if (d?.id === r.id) r.sourceURI?.spec !== d.uri && !S(r, r.id) && w(r.id);
+			else {
+				if (e === "installing" || e === "installed") {
+					if (S(r, r.id)) return;
+					w(r.id);
+				} else if (e === "enabled") return;
+				i && ((e === "disabled" && S(r, r.id) || e === "removed") && p.set(i.payload.key, "disabled"), v(), y(async () => {
+					if (a) return;
+					let e = _(i.payload.key);
+					e && await x({
+						...e,
+						enabled: !1,
+						interrupted: !!e.pending
+					});
+				}).catch(t));
 			}
-			if (e === "installing" || e === "installed") {
-				if (S(r, r.id)) return;
-				w(r.id);
-			} else if (e === "enabled") return;
-			i && ((e === "disabled" && S(r, r.id) || e === "removed") && p.set(i.payload.key, "disabled"), v(), y(async () => {
-				if (a) return;
-				let e = _(i.payload.key);
-				e && await x({
-					...e,
-					enabled: !1,
-					interrupted: !!e.pending
-				});
-			}).catch(t));
 		}
 	}, E = async (n, r, i = !1) => {
 		if (!r() || !e.allowed()) throw new U("cancelled");
@@ -4711,7 +4677,7 @@ function ei(e, t) {
 			s = !0;
 			for (let r of [...n.entries]) {
 				if (a || !e.enabled() || !e.allowed()) break;
-				if (!(!r.enabled || r.interrupted)) try {
+				if (r.enabled && !r.interrupted) try {
 					await D(r, () => !a && e.enabled());
 				} catch (e) {
 					p.set(r.payload.key, Hr(e).status === "conflict" ? "conflict" : "failed"), t(e);
@@ -4906,8 +4872,7 @@ function ei(e, t) {
 		}
 	};
 }
-//#endregion
-//#region src/firefox/local-extensions.ts
+// src/firefox/local-extensions.ts
 function ti(e) {
 	let t = (t) => e(t, t instanceof U ? t.symbol : void 0), n = null, r = !1, i = !1, a = null, o = null, s = (e) => (i = !0, a ??= (n?.stop(e) ?? Promise.resolve()).finally(() => {
 		o?.(), o = null;
@@ -4931,8 +4896,7 @@ function ti(e) {
 		stop: s
 	};
 }
-//#endregion
-//#region src/app/navigation-state.ts
+// src/app/navigation-state.ts
 var ni = 2048, ri = 4096, ii = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaNavigationStateError", Object.defineProperties(t, {
@@ -4958,8 +4922,7 @@ function ai(e) {
 		shiftKey: t.shiftKey
 	});
 }
-//#endregion
-//#region src/firefox/navigation/support.ts
+// src/firefox/navigation/support.ts
 var oi = Object.freeze({
 	back: Object.freeze({
 		id: "Browser:Back",
@@ -5033,7 +4996,7 @@ var oi = Object.freeze({
 	return W(t) ? t.documentElement : void 0;
 }, Di = (e, t) => {
 	let n = e.document;
-	if (!(!W(n) || !G(n.getElementById))) return Reflect.apply(n.getElementById, n, [t]);
+	if (W(n) && G(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
 }, Oi = (e) => W(e) && G(e.hasAttribute), ki = (e) => yi(e) && typeof e.untrimmedValue == "string" && typeof e.value == "string" && G(e.getAttribute) && G(e.handleCommand), Ai = (e) => W(e) && G(e.getConnectionSecurityInformation), ji = (e) => W(e) && G(e.onContentBlockingEvent), Mi = (e) => W(e) && G(e.canHandle), Ni = (e) => W(e) && typeof e.canGoBack == "boolean" && typeof e.canGoForward == "boolean", Pi = (e) => W(e) && (typeof e.displaySpec == "string" || typeof e.spec == "string"), Fi = Object.freeze([
 	Object.freeze({
 		isAvailable: Ni,
@@ -5188,8 +5151,7 @@ var oi = Object.freeze({
 	let t = e.detail.changed;
 	return !Array.isArray(t) || t.some((e) => typeof e != "string") ? !0 : t.some((e) => ci.has(e));
 };
-//#endregion
-//#region src/firefox/navigation/controller.ts
+// src/firefox/navigation/controller.ts
 function Bi({ boundary: e, onError: t, window: n }) {
 	if (e.assertOwnsWindow(n), !W(n) || typeof t != "function") throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_OPTIONS_INVALID", "firefox-navigation-create", "window");
 	let r = n, i = !1, a = null, o = 0, s = Object.freeze({
@@ -5496,8 +5458,7 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		}
 	});
 }
-//#endregion
-//#region src/app/tab-state.ts
+// src/app/tab-state.ts
 var Vi = Object.freeze([
 	"playing",
 	"muted",
@@ -5533,8 +5494,7 @@ function qi(e) {
 function Ji(e) {
 	return typeof e == "string" && Gi.has(e);
 }
-//#endregion
-//#region src/firefox/tabs/support.ts
+// src/firefox/tabs/support.ts
 var Yi = Object.freeze([
 	"TabOpen",
 	"TabClose",
@@ -5570,7 +5530,7 @@ var Yi = Object.freeze([
 	return q(n) ? n[t] : void 0;
 }, oa = (e, t) => {
 	let n = e.document;
-	if (!(!q(n) || !ra(n.getElementById))) return Reflect.apply(n.getElementById, n, [t]);
+	if (q(n) && ra(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
 }, sa = (e) => q(e) && ra(e.openPopup) && ra(e.moveTo) && ra(e.addEventListener) && ra(e.removeEventListener), ca = Object.freeze([
 	Object.freeze({
 		isAvailable: Array.isArray,
@@ -5772,8 +5732,7 @@ function ba({ createToken: e }) {
 		}
 	});
 }
-//#endregion
-//#region src/firefox/tabs/controller.ts
+// src/firefox/tabs/controller.ts
 var xa = "tabContextMenu";
 function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n, dragCoordinator: r, isTabDetachAllowed: i, moduleLoader: a, onError: o, window: s }) {
 	if (t.assertOwnsWindow(s), !q(s) || typeof e != "function" || typeof n != "function" || !r || typeof r.begin != "function" || typeof r.cancel != "function" || typeof r.cancelContext != "function" || typeof r.consume != "function" || typeof r.inspect != "function" || typeof r.resolve != "function" || typeof r.resolveForEnd != "function" || typeof r.snapshot != "function" || typeof i != "function" || typeof o != "function") throw J(t, "FENNEVIA_FIREFOX_TABS_OPTIONS_INVALID", "firefox-tabs-create", "window");
@@ -6162,11 +6121,8 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		},
 		pin(e) {
 			let n = ie(e);
-			if (ae(n)) {
-				I("pinMultiSelectedTabs", []), F(!0);
-				return;
-			}
-			if (!A(n, "pinned")) {
+			if (ae(n)) I("pinMultiSelectedTabs", []), F(!0);
+			else if (!A(n, "pinned")) {
 				if (I("pinTab", [n]), !A(n, "pinned")) throw J(t, "FENNEVIA_FIREFOX_TAB_PIN_REJECTED", "firefox-tabs-action", "window.gBrowser.pinTab");
 				F(!0);
 			}
@@ -6211,11 +6167,8 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		},
 		unpin(e) {
 			let n = ie(e);
-			if (ae(n)) {
-				I("unpinMultiSelectedTabs", []), F(!0);
-				return;
-			}
-			if (A(n, "pinned")) {
+			if (ae(n)) I("unpinMultiSelectedTabs", []), F(!0);
+			else if (A(n, "pinned")) {
 				if (I("unpinTab", [n]), A(n, "pinned")) throw J(t, "FENNEVIA_FIREFOX_TAB_UNPIN_REJECTED", "firefox-tabs-action", "window.gBrowser.unpinTab");
 				F(!0);
 			}
@@ -6249,7 +6202,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		})), h.push(t.subscribe(r, "popuphidden", (e) => {
 			if (!_a(e, r)) return;
 			let t = _e();
-			t && o(t), !l && P(Object.freeze({
+			t && o(t), l || P(Object.freeze({
 				open: !1,
 				type: "context-menu"
 			}));
@@ -6320,8 +6273,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		tabs: ve
 	});
 }
-//#endregion
-//#region src/firefox/toolbar-widgets/native-support.ts
+// src/firefox/toolbar-widgets/native-support.ts
 var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.layout", Ea = "fennevia.customize.style", Da = "fennevia.customize.panels", Oa = "fennevia.customize.", ka = "after_start", Aa = Object.freeze({ capture: !0 }), ja = /^rgba?\([0-9\s.,%]{1,48}\)$/u, Ma = /url\(\s*"((?:[^"\\]|\\.){1,512})"\s*\)/u, Na = /url\(\s*'((?:[^'\\]|\\.){1,512})'\s*\)/u, Pa = /url\(\s*((?:[^"')\\]|\\.){1,512})\s*\)/u, Fa = "moz-extension://", Ia = "-browser-action", La = /["'\\<>\s]/u, Ra = /#([A-Za-z_][\w-]*)/gu, za = /^(?:branding|browser|toolkit|preview)\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.ftl$/u, Ba = /^(?:[A-Za-z][\w-]*\.)?(?:label|tooltiptext\d*)$/u, Va = /%[0-9$]*[Ssd]/u, Ha = Object.freeze([
 	"back-button",
 	"forward-button",
@@ -6406,14 +6358,21 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 ]), qa = new Map([
 	["bookmarks-menu-button", "bookmarks-menu-button"],
 	["characterencoding-button", "repair-text-encoding-button"],
+	["developer-button", "toolbar-button-developer"],
+	["edit-controls", "toolbar-edit-controls"],
 	["email-link-button", "toolbar-button-email-link"],
-	["firefox-view-button", "toolbar-button-firefox-view-2"],
+	["find-button", "toolbar-button-find"],
+	["fire-button", "fire-button-toolbar-button2"],
+	["firefox-view-button", "toolbar-button-firefox-view-3"],
 	["fullscreen-button", "appmenuitem-fullscreen"],
+	["history-panelmenu", "toolbar-button-history"],
 	["import-button", "browser-import-button2"],
 	["library-button", "navbar-library"],
 	["logins-button", "toolbar-button-logins"],
+	["mini-window-button", "toolbar-button-mini-window"],
 	["new-window-button", "appmenuitem-new-window"],
 	["open-file-button", "toolbar-button-open-file"],
+	["panic-button", "toolbar-button-forget"],
 	["preferences-button", "toolbar-settings-button"],
 	["print-button", "navbar-print"],
 	["privatebrowsing-button", "toolbar-button-new-private-window"],
@@ -6424,7 +6383,8 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	["share-tab-button", "toolbar-button-share-tab"],
 	["sidebar-button", "show-sidebars"],
 	["sync-button", "toolbar-button-synced-tabs"],
-	["tab-groups-button", "toolbar-button-tab-groups"]
+	["tab-groups-button", "toolbar-button-tab-groups"],
+	["zoom-controls", "toolbar-zoom-controls"]
 ]), Ja = new Map([
 	["bookmarks-menu-button", "chrome://browser/skin/bookmark-star-on-tray.svg"],
 	["characterencoding-button", "chrome://browser/skin/characterEncoding.svg"],
@@ -6433,11 +6393,13 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	["developer-button", "chrome://global/skin/icons/developer.svg"],
 	["email-link-button", "chrome://browser/skin/mail.svg"],
 	["find-button", "chrome://global/skin/icons/search-glass.svg"],
+	["fire-button", "chrome://browser/skin/flame.svg"],
 	["firefox-view-button", "chrome://browser/skin/firefox-view.svg"],
 	["fullscreen-button", "chrome://browser/skin/fullscreen.svg"],
 	["ipprotection-button", "chrome://browser/content/ipprotection/assets/states/ipprotection-off.svg"],
 	["library-button", "chrome://browser/skin/library.svg"],
 	["logins-button", "chrome://browser/skin/login.svg"],
+	["mini-window-button", "chrome://browser/content/miniwindow/assets/mini-window.svg"],
 	["new-window-button", "chrome://browser/skin/window.svg"],
 	["open-file-button", "chrome://browser/skin/open.svg"],
 	["panic-button", "chrome://browser/skin/forget.svg"],
@@ -6579,7 +6541,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	}
 }, mo = (e, t) => {
 	let n = e.document;
-	if (!(!Y(n) || !X(n.getElementById))) return Reflect.apply(n.getElementById, n, [t]);
+	if (Y(n) && X(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
 }, ho = (e, t) => {
 	if (X(e.querySelector)) try {
 		return Reflect.apply(e.querySelector, e, [t]);
@@ -6793,9 +6755,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		if (u && r === "customizationui-widget-panel") {
 			let e = d;
 			m(!0), d = "", g(t, e);
-			return;
-		}
-		if (f) {
+		} else if (f) {
 			let e = t.anchorNode;
 			if (b(f.anchor, e)) {
 				let { handle: e, host: n, reanchor: r } = f;
@@ -7017,8 +6977,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		onPopupShown: x
 	});
 }
-//#endregion
-//#region src/firefox/customize-layout/contracts.ts
+// src/firefox/customize-layout/contracts.ts
 var Go = Object.freeze(["row", "column"]), Ko = Object.freeze(["none", "standard"]), qo = Object.freeze([
 	"center",
 	"expanded",
@@ -7163,9 +7122,7 @@ function ws(e, t, n, r = Yo.directMaxEntries) {
 				target: e,
 				type: "item"
 			}));
-			continue;
-		}
-		if (r.type === "container" && ls(r, is) && us(r.direction)) {
+		} else if (r.type === "container" && ls(r, is) && us(r.direction)) {
 			let e = bs(r.padding), a = t + 1;
 			if (a > Yo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
 			i.push(Object.freeze({
@@ -7175,9 +7132,7 @@ function ws(e, t, n, r = Yo.directMaxEntries) {
 				...e ? { padding: e } : {},
 				type: "container"
 			}));
-			continue;
-		}
-		if (r.type === "wrapper" && ls(r, as) && ps(r.kind)) {
+		} else if (r.type === "wrapper" && ls(r, as) && ps(r.kind)) {
 			let e = t + 1;
 			if (e > Yo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
 			i.push(Object.freeze({
@@ -7186,9 +7141,7 @@ function ws(e, t, n, r = Yo.directMaxEntries) {
 				kind: r.kind,
 				type: "wrapper"
 			}));
-			continue;
-		}
-		throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
+		} else throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
 	}
 	return Object.freeze(i);
 }
@@ -7506,8 +7459,7 @@ function cc(e, t) {
 	}
 	return !1;
 }
-//#endregion
-//#region src/firefox/customize-layout/migration.ts
+// src/firefox/customize-layout/migration.ts
 var $ = (e, t) => Object.freeze({
 	...t ? { style: t } : {},
 	target: Object.freeze({
@@ -7606,8 +7558,7 @@ function hc(e, t) {
 		]
 	}, { adopted: e.adopted });
 }
-//#endregion
-//#region src/firefox/settings/model.ts
+// src/firefox/settings/model.ts
 var gc = 65536, _c = class extends Error {
 	status;
 	constructor(e) {
@@ -7675,8 +7626,7 @@ function xc(e) {
 function Sc(e) {
 	return Object.freeze([...new Set(xc(e).flatMap((e) => e.target.source === "firefox" ? [e.target.id] : []))]);
 }
-//#endregion
-//#region src/firefox/settings/native.ts
+// src/firefox/settings/native.ts
 var Cc = class extends Error {
 	constructor() {
 		super("FENNEVIA_SETTINGS_NATIVE_UNAVAILABLE");
@@ -7738,8 +7688,7 @@ function Tc(e) {
 		addonsArea: ao(n)
 	});
 }
-//#endregion
-//#region src/firefox/settings/transaction.ts
+// src/firefox/settings/transaction.ts
 var Ec = [
 	"fennevia.customize.layout",
 	"fennevia.customize.style",
@@ -7810,8 +7759,7 @@ function kc(e, t, n, r) {
 		return "failed";
 	}
 }
-//#endregion
-//#region src/firefox/settings/transfer.ts
+// src/firefox/settings/transfer.ts
 function Ac(e) {
 	let t = !1, n = !1, r = 0, i = null, a = null, o = (e) => {
 		if (!Y(e.crypto)) throw new Cc();
@@ -7938,8 +7886,7 @@ function Ac(e) {
 		}
 	});
 }
-//#endregion
-//#region src/firefox/toolbar-widgets/controller.ts
+// src/firefox/toolbar-widgets/controller.ts
 function jc(e) {
 	return !(e instanceof Error) || e.name !== "FenneviaComposableLayoutError" ? !1 : Reflect.get(e, "fenneviaPhase") === "customize-layout" && typeof Reflect.get(e, "fenneviaCode") == "string";
 }
@@ -8596,13 +8543,9 @@ function Nc({ boundary: e, frame: t, window: n }) {
 		if (a || c) return;
 		c = !0;
 		let e = () => {
-			c = !1, !a && Te();
+			c = !1, a || Te();
 		}, t = i, n = t?.setTimeout;
-		if (t && X(n)) {
-			Reflect.apply(n, t, [e, 0]);
-			return;
-		}
-		queueMicrotask(e);
+		t && X(n) ? Reflect.apply(n, t, [e, 0]) : queueMicrotask(e);
 	}, De = Object.freeze({
 		onAreaReset: () => Ee(),
 		onCustomizeEnd: () => Ee(),
@@ -8941,8 +8884,7 @@ function Nc({ boundary: e, frame: t, window: n }) {
 		toolbarWidgets: qe
 	});
 }
-//#endregion
-//#region src/app/urlbar-coverage-state.ts
+// src/app/urlbar-coverage-state.ts
 var Pc = Object.freeze([
 	"autoplay",
 	"camera",
@@ -8982,8 +8924,7 @@ var Pc = Object.freeze([
 	"more-page-actions"
 ]);
 new Set(Pc), new Set(Fc), new Set(Ic);
-//#endregion
-//#region src/firefox/urlbar-coverage/support.ts
+// src/firefox/urlbar-coverage/support.ts
 var Lc = Object.freeze([
 	"blocked-permissions-container",
 	"identity-permission-box",
@@ -9151,8 +9092,7 @@ var Lc = Object.freeze([
 	let n = e.classList;
 	return Hc(n) && Uc(n.contains) && !!Reflect.apply(n.contains, n, [t]);
 }, il = (e, t) => e.permissions.available === t.permissions.available && e.permissions.hasPermissions === t.permissions.hasPermissions && e.permissions.blocked.length === t.permissions.blocked.length && e.permissions.blocked.every((e, n) => e === t.permissions.blocked[n]) && e.permissions.sharing.length === t.permissions.sharing.length && e.permissions.sharing.every((e, n) => e === t.permissions.sharing[n]) && e.items.length === t.items.length && e.items.every((e, n) => e === t.items[n]);
-//#endregion
-//#region src/firefox/urlbar-coverage/controller.ts
+// src/firefox/urlbar-coverage/controller.ts
 function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 	if (e.assertOwnsWindow(r), !Hc(r) || typeof t != "function" || typeof n != "function") throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_OPTIONS_INVALID", "firefox-urlbar-coverage-create", "window");
 	let i = r, a = !1, o = null, s = 0, c = null, l = Object.freeze({
@@ -9338,8 +9278,7 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 		urlbarCoverage: w
 	});
 }
-//#endregion
-//#region src/app/urlbar-suggestions-state.ts
+// src/app/urlbar-suggestions-state.ts
 var ol = 1024, sl = 2048, cl = Object.freeze([
 	"tab-switch",
 	"search",
@@ -9394,8 +9333,7 @@ function pl(e) {
 		shiftKey: e.shiftKey
 	});
 }
-//#endregion
-//#region src/firefox/urlbar-suggestions/support.ts
+// src/firefox/urlbar-suggestions/support.ts
 var ml = Object.freeze({
 	TAB_SWITCH: 1,
 	SEARCH: 2,
@@ -9578,8 +9516,7 @@ var ml = Object.freeze({
 		type: Il(e.type)
 	});
 };
-//#endregion
-//#region src/firefox/urlbar-suggestions/controller.ts
+// src/firefox/urlbar-suggestions/controller.ts
 function Bl({ boundary: e, onError: t, window: n }) {
 	if (e.assertOwnsWindow(n), !yl(n) || typeof t != "function") throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_OPTIONS_INVALID", "firefox-urlbar-suggestions-create", "window.gURLBar");
 	let r = n, i = !1, a = 0, o = 0, s = !1, c = null, l = Object.freeze({
@@ -9691,15 +9628,12 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		if (c !== n) return;
 		c = null;
 		let r = n.retryZeroPrefixOnEmpty && o === n.revision && l.phase === "querying";
-		if (n.retryZeroPrefixOnEmpty && (s = !0), r) {
-			try {
-				D("", !1);
-			} catch (e) {
-				x(null, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_QUERY_FAILED", "firefox-urlbar-suggestions-query", "window.gURLBar.startQuery", e);
-			}
-			return;
+		if (n.retryZeroPrefixOnEmpty && (s = !0), r) try {
+			D("", !1);
+		} catch (e) {
+			x(null, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_QUERY_FAILED", "firefox-urlbar-suggestions-query", "window.gURLBar.startQuery", e);
 		}
-		o === n.revision && l.phase === "querying" && _("empty");
+		else o === n.revision && l.phase === "querying" && _("empty");
 	}, T = (t, n, r, i = !1) => {
 		if (!yl(t)) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CONTEXT_INVALID", "firefox-urlbar-suggestions-query", "UrlbarQueryContext");
 		y(c);
@@ -9883,8 +9817,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		urlbarSuggestions: A
 	});
 }
-//#endregion
-//#region src/app/window-controls-state.ts
+// src/app/window-controls-state.ts
 var Vl = Object.freeze([
 	"close",
 	"minimize",
@@ -9893,11 +9826,10 @@ var Vl = Object.freeze([
 function Ul(e) {
 	return typeof e == "string" && Hl.has(e);
 }
-//#endregion
-//#region src/firefox/window-controls.ts
+// src/firefox/window-controls.ts
 var Wl = (e) => typeof e == "object" && !!e, Gl = (e) => typeof e == "function", Kl = (e, t) => {
 	let n = e.document;
-	if (!(!Wl(n) || !Gl(n.getElementById))) return Reflect.apply(n.getElementById, n, [t]);
+	if (Wl(n) && Gl(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
 }, ql = (e) => Object.freeze(e), Jl = Object.freeze([
 	ql({
 		isAvailable: Gl,
@@ -10042,5 +9974,4 @@ function $l({ boundary: e, onError: t, window: n }) {
 		windowControls: d
 	});
 }
-//#endregion
 export { g as FirefoxBridgeError, Un as addCustomizeLayoutEntry, Dn as copyCustomizeLayout, Tn as copyCustomizeLayoutEntry, kn as createCustomizeLayout, On as createEmptyCustomizeLayout, ae as createFirefoxBookmarksBridge, T as createFirefoxBridgeBoundary, Ue as createFirefoxBrowserToolsBridge, sr as createFirefoxDownloadsBridge, ti as createFirefoxLocalExtensionsRuntime, Fr as createFirefoxLocaleBridge, Bi as createFirefoxNavigationBridge, ba as createFirefoxTabDragCoordinator, Sa as createFirefoxTabsBridge, Nc as createFirefoxToolbarWidgetsBridge, al as createFirefoxUrlbarCoverageBridge, Bl as createFirefoxUrlbarSuggestionsBridge, $l as createFirefoxWindowControlsBridge, b as createIdempotentDisposer, S as createOpaqueHandleRegistry, _r as createStaticLocaleBridge, bn as customizeLayoutBounds, Yn as customizeLayoutContainsWidget, vn as customizeSpecialKinds, lr as defaultFenneviaLocale, zn as findCustomizeLayoutEntry, Gn as getCustomizeLayoutEntry, Pr as getShellChromeHostLabel, Cn as isCustomizeSpecialKind, wn as isCustomizeWidgetId, _ as isFirefoxBridgeError, Kn as moveCustomizeLayoutEntry, An as parseCustomizeLayout, Ln as parseCustomizePanels, Mn as parseCustomizeStyle, Wn as removeCustomizeLayoutEntry, jn as serializeCustomizeLayout, Rn as serializeCustomizePanels, Nn as serializeCustomizeStyle, Sr as shellChromeHostNames, x as subscribeFirefoxEvent, v as toFirefoxBridgeDiagnostic, qn as withCustomizeAdopted, Jn as withoutCustomizeAdopted };

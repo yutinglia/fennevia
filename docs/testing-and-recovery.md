@@ -1,6 +1,6 @@
 # Testing and Recovery
 
-## Local extensions (ADR-098, unreleased)
+## Local extensions (ADR-098, released in 0.20)
 
 Ordinary gate: `node --test tests/local-extensions.test.mjs`, then root
 `npm run verify` and Windows PowerShell 5.1 static suite. The state-machine tests
@@ -136,6 +136,11 @@ account/extension/permission/early-network rows are recorded in
 safety/privacy/fail-open/native-UI rules or create new platform support.
 
 ## 1. Current validated baseline
+
+The local `0.21.0-beta.1` candidate targets Windows x64 Firefox 162.0.2
+(BuildID `20261218144139`). It restores native widget names in Customize
+and the paused download indicator. The public prerelease remains
+`0.20.0-beta.1`. See [candidate checks and remaining gates](research/firefox-162-0.21.0-beta.1-release-validation.md).
 
 As of 2026-11-09 the `0.20.0-beta.1` candidate has automated Windows x64 Firefox
 159.0.1 BuildID `20261102144711` evidence, passing main CI/CodeQL, independent
@@ -2139,6 +2144,18 @@ node .\tests\firefox-window-lifecycle.mjs `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --panel-style-probe
 ```
+
+The `--ui-controls-probe` mode decodes the fixed shell, Trust and pinned widget
+resources in Firefox, checks the translated built-in tiles in the default
+palette and verifies the actual paused-state glyph in the Downloads fixture.
+Use a clean en-US release profile with no custom layout. The separate
+`--native-widgets-probe` mode requires a fresh installed disposable profile
+with `browser.mini-window.enabled`, `browser.toolbars.tab-groups.enabled` and
+`browser.fireButton.enabled` set to true before startup in that fixture only.
+Exercise native selection and panel cancellation without confirming deletion.
+Never change these rollout preferences in the product or a normal profile.
+Check other locales, keyboard operation, the private-window exclusion and
+actual replacement-window behavior separately.
 
 The current integration harnesses include:
 
