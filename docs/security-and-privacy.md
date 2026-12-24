@@ -10,7 +10,8 @@ window. The app manifest enumerates custom commands and the capability grants
 only those commands. It has no general shell, filesystem, HTTP, updater, or
 remote-window permission. Navigation is restricted to its embedded document;
 new windows are denied. An elevated GUI process is rejected before creating a
-WebView. Only the fixed native worker can perform a transaction or request UAC.
+WebView. Setup runs transactions through the fixed native worker.
+Only this worker can be launched through UAC.
 
 The user may explicitly remember at most ten executable/profile pairs in
 `%LOCALAPPDATA%/Fennevia/Setup/targets.json` (64 KiB, schema version 1).
@@ -33,8 +34,13 @@ and existing ownership; their operations contain relative paths only. The
 core `executable` field remains false: a digest alone is never execution authority.
 An eligible host review additionally carries a single-use approval token. The
 backend retains the request, expiry, selected roots, volume/file identities,
-Firefox identity-file hash, source, action and digest. Apply accepts no caller
-operation list. Scan, target/package changes and new previews invalidate consent.
+Firefox identity-file hash, source, action and digest. Apply accepts no caller operation list.
+The two engines persist the browser package digest separately from the
+single-use approval. A release approval also binds the verified distribution
+digest. Earlier native records must match the combined digest recomputed
+from the complete verified source. Each validation pass can reuse verified
+file facts within that pass only. Both inventory entries must agree on
+path, size and hash. Locked revalidation starts from fresh files. Scan, target/package changes and new previews invalidate consent.
 
 Source-tree mutation still requires marked disposable Firefox and development
 profiles. Verified release containers additionally allow explicitly selected
@@ -297,11 +303,10 @@ Requirements:
 - disposal clears all holds, timers, observers, delegated listeners, roots, and
   focus-origin records.
 
-The fixed top navigation, configured tabs-side address/status, centered detailed
-popup, configured bookmark-side panel, and optional bottom download-status
-surface are complete for #12–#14, #32, and #37, with ADR-064's bounded role and
-presentation extension. #15's completed gate activates exact reversible hiding only after
-health; complete native reveal and fail-open cleanup remain available.
+ADR-074 lets the user move navigation, the address launcher, tabs, bookmarks
+and download status between edges. Top remains enabled and the centered
+address popup retains its own root. The same health, native access and
+fail-open rules apply to each placement.
 
 ## 6. Data classification and logging
 
@@ -837,7 +842,12 @@ widgets, `removeWidgetFromArea(id)` otherwise), and layout reset restores every
 adopted id and clears the pref. Confirmed **Clean all panels** restores the same
 adopted ids, then persists a tree containing only Top Customize. Fennevia never
 writes any other CustomizableUI state and never edits placements the user made
-natively.
+natively. Validate the complete layout and its serialized bounds before
+adoption. Failed writes restore the original preference and native positions.
+A failed rollback requests native fallback. The snapshot indicates
+when old data requires explicit reset without sending the stored JSON. Native popup
+notifications route through the existing opaque handle and a per-invocation
+hold. No widget ID or native object is added to the event.
 
 ADR-093 records the owner's explicit 2026-10-01 request to extend the same
 closed settings scope to user-selected local backup files. Customize > Panels
@@ -1190,7 +1200,7 @@ Install, update, repair, disable, enable, and uninstall must:
   enable, warn about the tested majors in the selected release, and require enable to use
   ownership's exact source manifest;
 - remove only ownership-proven files/directories;
-- restrict GUI elevation continuation state to an exclusive, bounded,
+- restrict legacy WinForms elevation continuation state to an exclusive, bounded,
   owner-only non-reparse file directly under the OS temporary directory, and
   surface cleanup failure without disclosing its path;
 - never silently choose a default or daily-use profile;
@@ -1200,34 +1210,32 @@ Install, update, repair, disable, enable, and uninstall must:
 a readable release manifest. Uninstall may also use one valid surviving
 ownership record, but cannot delete a changed present file or proceed through
 missing-side metadata residue. They remain ownership-limited recovery actions
-after Firefox updates. Registered mode is opt-in and proves only the explicitly
-passed path against Firefox registration; it never enumerates a profile into
-normal output or chooses one for the operator.
+after Firefox updates. Registered mode is opt-in and requires explicit
+selection and proof of registration or eligible ownership. It never lists
+profile contents in normal output or chooses a profile for the operator.
 
-The optional `scripts/fennevia.ps1` console and the release GUI
-(`FenneviaSetup.exe` / `scripts/lib/FenneviaGui.psm1`) may list `profiles.ini`
-**Name** values in a local interactive picker. That listing is not written to
-`installer.plan`, `installer.result`, `installer.status`, or other copyable
-output. Neither host preselects Firefox's default profile; both require a
-second confirmation before using a default. They do not kill Firefox or apply a
-package plan without the displayed `planSha256`. The transaction engine does
-not elevate itself. The GUI may relaunch through Windows UAC only after the
-user clicks **Continue as administrator** because the selected program
-directory is not writable, and only after the warning and plan are confirmed.
-The elevated instance recomputes the plan and refuses a changed digest. Status
-never elevates.
+The PowerShell console and native Setup may list registered profile names
+in their local pickers. Both require explicit target selection, extra
+confirmation for a default profile and confirmation of the reviewed plan.
+They must never kill Firefox or include profile names in copyable output.
+Status never elevates.
 
-The current implementation is in `scripts/fennevia.ps1`,
-`scripts/fennevia-gui.ps1`,
-`scripts/fennevia-package.ps1`, `scripts/lib/FenneviaConsole.psm1`,
-`scripts/lib/FenneviaGui.psm1`,
-`scripts/lib/FenneviaTui.psm1`, and
-`scripts/lib/FenneviaInstaller.psm1` plus its fixed, release-inventoried
-`scripts/lib/installer/{Common,Discovery,Ownership,Planning,Transaction,Public}.ps1`
-implementation files. The module never scans that directory; missing or
-unexpectedly unshipped required files fail import rather than weakening path,
-ownership, or rollback checks. Operator behavior and recovery are in
-`docs/installation.md`.
+The [Tauri installer boundary](#tauri-installer-boundary-adr-095097) governs
+the release GUI and its same-account worker. Setup stays unelevated. A
+second, single-use approval is available only after a normal access-denied
+attempt rolls back completely and the program write probe also reports
+access denied. The worker revalidates the request and plan under lock.
+
+The PowerShell transaction engine does not elevate itself. Only the legacy
+WinForms fallback (`scripts/fennevia-gui.ps1` and `FenneviaGui.psm1`) uses
+the protected continuation file above. An explicit administrator retry
+requires a non-writable program directory, confirmed warning and plan, and
+a recomputed matching `planSha256`.
+
+`FenneviaInstaller.psm1` loads only its fixed, release-inventoried
+[implementation files](../scripts/lib/installer/). Missing files fail
+import. See [installation and recovery](installation.md) for source
+verification, registration and ownership requirements in each engine.
 
 The development-profile helper follows the same principles and manages only its
 marker-owned `%LOCALAPPDATA%\fennevia\profiles\...` root and, when requested,
@@ -1318,7 +1326,7 @@ hidden-toolbox anchor before initial placement. The exact callback/descriptor
 is restored on failure, unload, and disposal. A successful pre-anchor keeps
 original chrome hidden with one native security-delay cycle; unavailable or
 ineffective routing immediately holds complete native reveal. The
-owner-observed Firefox 154 AMO path currently uses that accepted native-chrome
+owner-observed Firefox 154 AMO path used that accepted native-chrome
 fallback. Fennevia reads no
 notification contents/actions. The placeable translation widget delegates to
 `FullPageTranslationsPanel.open(event)` and routes only the native panel to the

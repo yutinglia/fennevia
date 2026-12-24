@@ -1,13 +1,12 @@
 # Installation and Package Lifecycle
 
-New source builds use the Tauri `FenneviaSetup.exe` as their primary GUI. Extract
-the complete package, run it as a standard user, choose Firefox and a profile,
-preview the operation, then confirm. The adjacent release package is verified
-automatically; another extracted package can be selected explicitly. All six
-lifecycle actions use the native worker, rollback and ownership rules described
-below. No PowerShell process is started by the GUI. Build instructions and
-unrun release checks are in `installer/README.md` and
-`docs/research/tauri-installer-release-validation.md`.
+[Fennevia Setup](../installer/README.md) is the recommended release installer.
+Extract the complete package and run `FenneviaSetup.exe` as a regular user.
+Select Firefox and a profile, review the plan, then confirm. The Tauri GUI
+automatically verifies the adjacent release package and can also inspect
+another extracted release. All six actions use the native worker. The GUI
+never starts PowerShell. See the [native validation record](research/tauri-installer-release-validation.md)
+for the checks performed and their limits.
 
 The native GUI and `scripts/fennevia.ps1` release console both scan Firefox and
 registered profiles and can explicitly save pairs in
@@ -19,18 +18,17 @@ on request in the local interface. Saving a pair does not install anything.
 The old WinForms script remains a legacy manual fallback; it is no longer the
 EXE launcher target and does not implement the shared saved-location interface.
 
-The package includes its pinned WebView2 runtime and notices. Missing/changed
-runtime files fail closed without a download. Verify the downloaded ZIP checksum
-and trusted source: manifest hashes detect changes, not publisher identity.
-Disable/Uninstall remain available from ownership when source files are broken.
+The package includes its pinned WebView2 runtime and notices. Setup refuses
+to start with missing or modified runtime files and never downloads them.
+Disable and Uninstall can use ownership even if the Firefox payload is damaged.
 
 This document is the normative Windows-first workflow for installing, updating,
 repairing, hard-disabling, re-enabling, and removing Fennevia. Source-tree
 development uses an unregistered marker-owned profile and copied Firefox
 program. A versioned release uses an explicitly selected Firefox-registered
-profile only after `-ProfileMode Registered` is supplied. Neither mode selects
-a default profile or broad target, and a dedicated profile remains strongly
-recommended.
+profile. For scripted installation of a release, pass `-ProfileMode Registered`.
+Neither mode selects a default profile or broad target. A dedicated profile
+is strongly recommended.
 
 ## 1. Source of truth
 
@@ -63,69 +61,32 @@ profile/chrome/fennevia/
       THIRD_PARTY_NOTICES.txt
 ```
 
-The installer verifies the manifest schema, package identity, version, exact
-profile artifact inventory, every source SHA-256, and the privileged-artifact
-policy before planning a write. The policy implementation is loaded only from
-`SecurityChecks.psm1` beside the already trusted installer module, never from
-the package source being inspected. Paths outside the two approved program
-files and `profile/chrome/fennevia/` are rejected. Generated build output may be
-added only by updating this manifest and the production-artifact gate; `dist/`
-is never edited or adopted by the installer.
+Both engines check the package identity, version, exact inventory, source
+hashes and privileged-artifact policy before planning a package write. The
+native installer implements these checks in
+[`installer-core`](../installer/crates/installer-core/src/package.rs).
+PowerShell loads `SecurityChecks.psm1` beside the trusted installer module.
+Neither engine executes checks supplied by the package under inspection.
 
-The installed layout is:
+The installed files follow the same relative paths under the chosen program
+and profile roots. Hard disable renames `defaults/pref/fennevia.js` to
+`fennevia.js.disabled`. Each root also gets a byte-identical
+`.fennevia/ownership.json`. Neither parent root nor the profile's general
+`chrome/` directory becomes Fennevia-owned.
 
-```text
-<FIREFOX_PROGRAM>/
-  defaults/pref/fennevia.js        # renamed to .js.disabled when hard-disabled
-  fennevia.cfg
-  .fennevia/ownership.json
+The release ZIP has two additional inventories. They describe files in the
+extracted release directory, outside the installed browser package.
 
-<FENNEVIA_PROFILE>/
-  chrome/fennevia/
-    chrome.manifest
-    content/
-      Bootstrap.sys.mjs
-      firefox/
-        BridgeBoundary.sys.mjs
-      runtime/
-        HealthState.sys.mjs
-        Logger.sys.mjs
-        NativeUi.sys.mjs
-        Runtime.sys.mjs
-        StartupNativeHide.css
-        StartupNativeHide.sys.mjs
-        WindowManager.sys.mjs
-        WindowShell.sys.mjs
-      shell/
-        ShellApp.js
-        ShellStyles.sys.mjs
-        THIRD_PARTY_NOTICES.txt
-  .fennevia/ownership.json
-```
-
-The two `ownership.json` files must be byte-identical. Neither parent root nor
-the profile's general `chrome/` directory becomes Fennevia-owned.
-
-A release adds a second, distribution-level inventory:
-
-```text
-fennevia-<VERSION>/
-  FenneviaSetup.exe
-  RELEASE-MANIFEST.json
-  package-manifest.json
-  program/
-  profile/
-  scripts/fennevia.ps1
-  scripts/fennevia-gui.ps1
-  scripts/fennevia-package.ps1
-  scripts/verify-release.ps1
-  scripts/gui/FenneviaSetup.cs
-  scripts/lib/{FenneviaConsole,FenneviaGui,FenneviaTui,FenneviaInstaller,FenneviaRelease,SecurityChecks}.psm1
-  scripts/lib/installer/{Common,Discovery,Ownership,Planning,Transaction,Public}.ps1
-  INSTALL.md
-  LICENSE
-  THIRD_PARTY_NOTICES.md
-```
+- `INSTALLER-MANIFEST.json` covers `FenneviaSetup.exe`,
+  `fennevia-installer-worker.exe`, `INSTALLER-NOTICES.txt`,
+  `WEBVIEW2-LICENSE.txt`, `WEBVIEW2-INVENTORY.json` and `WebView2/`.
+  The [native validator](../installer/crates/installer-core/src/distribution.rs)
+  also checks the runtime against the compiled inventory.
+- `RELEASE-MANIFEST.json` covers the native distribution and its manifest,
+  the browser package, PowerShell tools and libraries, legacy GUI sources,
+  installation guide, license and notices. The
+  [release module](../scripts/lib/FenneviaRelease.psm1) defines the exact
+  file list and checks the extracted tree.
 
 `RELEASE-MANIFEST.json` records the exact version, annotated tag, source commit
 and source archive, archive/checksum names, package-manifest SHA-256, supported
@@ -133,20 +94,21 @@ platform, tested Firefox version/BuildID records, compatibility evidence, known
 limitations, and every other release file's size and SHA-256. It intentionally
 does not contain a recursive self-hash. The release validator rejects an extra,
 missing, renamed, reparse-point, changed, credential-like, high-confidence
-secret-bearing, or local-machine-path-bearing file. The separately published
-`.sha256` file authenticates the ZIP as a whole; verify it before trusting the
-installer and validator code inside that ZIP.
+secret-bearing, or local-machine-path-bearing file.
 
-`FenneviaInstaller.psm1` loads the six installer implementation files above
+Check the ZIP against the separately published `.sha256` file before running
+anything from it. Obtain both from a trusted release source.
+A matching checksum alone cannot establish publisher identity.
+
+`FenneviaInstaller.psm1` loads six [implementation files](../scripts/lib/installer/)
 from a fixed ordered allowlist. It does not enumerate or execute arbitrary
-`.ps1` files. Splitting the module changes only review boundaries: target
-validation, ownership proofs, plan hashes, transaction journals, rollback, and
-the exported command surface remain unchanged.
+`.ps1` files.
 
 ## 2. Target and preflight rules
 
-Close the selected Firefox instance, Browser Console, and Browser Toolbox before
-applying changes. Every command requires both targets:
+Close all Firefox instances, Browser Console and Browser Toolbox. The native
+worker checks for any running `firefox.exe`. The following flags apply to the
+scripted PowerShell interface.
 
 - `-FirefoxPath` must explicitly name an existing `firefox.exe` whose sibling
   `application.ini` identifies `Name=Firefox` and provides a version and build
@@ -156,7 +118,7 @@ applying changes. Every command requires both targets:
   paired to a valid Fennevia ownership manifest;
 - explicit `-ProfileMode Registered` requires `-ProfilePath` to match a path in
   Firefox's current `profiles.ini`/`installs.ini`, or to retain a valid Fennevia
-  ownership pair from an earlier registered-mode installation;
+  ownership pair. See [section 4](#4-ownership-and-conflicts) for one-sided recovery.
 - program and profile roots must be absolute, canonical, non-overlapping, and
   free of reparse-point ancestors;
 - drive roots, user/home roots, AppData roots, Firefox profile collections,
@@ -174,17 +136,16 @@ applying changes. Every command requires both targets:
   Firefox 153 and newer may proceed after a compatibility warning. The 0.21
   package lists 153, 154, 157, 159 and 162. Evidence varies by package and
   build. Confirming installation does not guarantee compatibility. `Enable` also
-  requires the package-manifest hash recorded by ownership. `Disable` and `Uninstall` deliberately remain
-  available on an older or untested updated Firefox for recovery.
+  requires the source digest recorded by ownership. `Disable` and `Uninstall`
+  remain available on older or untested Firefox builds for recovery.
 
-The script proves that the selected executable is stock Firefox, but it cannot
-infer whether that installation is disposable or writable. Development must
-use the copied stock program and marker-owned profile procedure from
-`docs/development-setup.md`. A release may target an explicitly selected normal
-Firefox installation, but system-managed program files can require administrator
-permission. The transaction engine never elevates itself. The release GUI may
-relaunch through Windows UAC only after the user clicks **Continue as
-administrator** because the selected program directory is not writable.
+The native release worker additionally checks the Firefox executable's
+architecture and release channel. Neither tool can tell whether a target
+is disposable. For development, use a [marked copy](development-setup.md).
+Setup built from this source shows the tested Firefox majors from the
+selected package's verified release manifest. The published 0.21 GUI has
+a fixed list. Check the selected release's `RELEASE-MANIFEST.json` when
+using that older GUI with a different folder.
 
 Normal output always substitutes `<FIREFOX_PROGRAM>` and `<FENNEVIA_PROFILE>`.
 It does not enumerate unrelated profile files or print absolute paths.
@@ -192,14 +153,17 @@ It does not enumerate unrelated profile files or print absolute paths.
 ## 3. Preview and execute
 
 The recommended interactive release entry is `FenneviaSetup.exe` at the extracted
-archive root. New builds use the native Tauri GUI over the same lifecycle contract. From an
-extracted release:
+archive root. It uses the native Tauri GUI and a separate worker.
 
-1. Double-click `FenneviaSetup.exe`.
-2. Select `firefox.exe` and one registered profile **by name**.
-3. Acknowledge the Firefox release compatibility warning when shown.
-4. Confirm the redacted plan. If the program directory is not writable, choose
-   **Continue as administrator** and approve the Windows prompt.
+1. Run `FenneviaSetup.exe` as a regular user. Elevated startup is rejected.
+2. Choose the Firefox program and registered profile. A default profile
+   requires separate confirmation.
+3. Review the compatibility warning and relative-path plan before applying.
+4. If a normal attempt rolls back completely after access denial and a
+   separate program-folder write probe also gets access denied, Setup offers
+   **Continue with Windows administrator approval**. Confirm again to request
+   UAC for the worker under the same account. The GUI stays unelevated.
+   Cancelling UAC does not trigger another attempt.
 
 The PowerShell console remains the development entry and the advanced release
 host. From an extracted release or the source tree:
@@ -307,7 +271,7 @@ The versioned ownership record contains only:
 - schema and package identity;
 - one installation UUID and package version;
 - `enabled` or `disabled` state;
-- source-manifest SHA-256;
+- `sourceManifestSha256` recording the engine's source digest;
 - exact logical and installed relative paths with SHA-256 values;
 - profile-package directories that this installation actually created.
 
@@ -320,6 +284,26 @@ or recursively removed.
 If either ownership record is invalid or the pair differs, stop and investigate.
 Do not copy one manifest over the other merely to make the installer proceed.
 
+**Keep the original release ZIP.** In this source tree both engines write
+the SHA-256 of `package-manifest.json` on a new installation or Update.
+For a release, the preview also binds approval to the exact verified
+`RELEASE-MANIFEST.json`. A changed distribution invalidates that approval.
+
+Earlier native releases recorded a combined digest. The updated tools
+recognize it only after full verification of the exact original release.
+Enable and one-sided Repair preserve the recorded identity. An explicit
+Update from a complete pair writes the common format through the normal
+two-root transaction. Never edit the records to migrate them.
+
+For the **published 0.21 ZIP**, use the tool that installed or last updated
+the package for Enable and one-sided Repair. Its older tools can reject
+each other's source records. See the [original finding](research/codebase-review-0.21.md#installer-recovery).
+
+For a normal release installation with only one valid record, the native
+GUI and worker also require current Firefox profile registration. PowerShell
+Registered mode can use the surviving record as registration proof.
+The remaining source, path and file checks still apply.
+
 A valid one-sided ownership state has two explicit recovery exits. Use `Repair`
 only when the exact recorded source is available and the missing side should be
 reconstructed. Use `Uninstall` when the installation should be removed,
@@ -330,14 +314,12 @@ install, update, disable, or enable to infer a complete pair.
 
 - exactly one valid ownership record must survive; both absent is
   `FENNEVIA_INSTALL_NOT_INSTALLED` and requires a reviewed clean install;
-- Development mode requires the selected profile to retain its valid project
-  development marker. Registered mode requires current exact registration or
-  the valid surviving ownership side, so a Firefox update that loses
-  registration does not erase the only recovery proof;
+- Development mode requires the valid project marker. For a release profile,
+  apply the registration rules above.
 - every survivor-side file and hash must match;
 - the supplied package version, manifest hash, logical files, installed paths,
   enabled/disabled state, installation ID, and created-directory record must
-  regenerate the survivor byte-for-byte;
+  match the surviving record under the engine's ownership checks;
 - the missing metadata directory and every missing-side owned file must be
   entirely absent. A partial file set, alternate enabled/disabled preference,
   foreign AutoConfig declaration, retained profile package, or metadata residue

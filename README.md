@@ -4,7 +4,7 @@
 
 ![Fennevia — Browse Your Way, beside a modular four-edge browser chrome blueprint](docs/media/fennevia-customize-hero.png)
 
-_An original brand illustration of Fennevia's modular browser chrome. Current runtime screenshots appear below._
+_An original brand illustration of Fennevia's modular browser chrome. The screenshots below show the 0.18 layout._
 
 Fennevia is an experimental, content-first interface for **stock Firefox**. It
 keeps the web page in the foreground and places browser controls in four
@@ -132,7 +132,7 @@ real-Firefox validation matrix.
 
 ### New four-edge default
 
-![Current Fennevia layout with aligned address and tab content, bookmarks, and download status](docs/media/fennevia-layout-showcase.png)
+![Fennevia 0.18 layout with aligned address and tab content, bookmarks, and download status](docs/media/fennevia-layout-showcase.png)
 
 ### Customize the whole shell
 
@@ -197,8 +197,8 @@ installation, download safety, DevTools, the full native address bar, and the
 window commands behind the custom caption buttons. Native caption nodes stay in
 place for fail-open recovery. Fennevia can reveal the complete native Firefox
 interface when a feature is unsupported or recovery is needed.
-The current Firefox 154 AMO install flow may use that complete native-chrome
-fallback; this is an accepted safety behavior rather than a custom prompt.
+Firefox may reveal its complete native interface for an extension installation
+prompt. This preserves access to Firefox's security controls.
 
 ## Current release
 
@@ -232,137 +232,9 @@ Firefox from source.
 
 ## Current progress
 
-Fennevia has moved beyond the first four-edge MVP. The current prerelease also
-includes a Fennevia-owned widget editor with live drag-and-drop across all four
-edges, a tabbed customize drawer, optional compact windows, Firefox-owned tab
-multi-select, a fixed bounded pinned-tabs area, related New Tab insertion after
-the current tab, bounded appearance,
-panel-role/activity-light, and edge-interaction
-controls, cached bookmark favicons with middle-click open, Firefox design-token
-defaults, English and Traditional Chinese shell catalogs, first-paint
-native-toolbox hiding, generic Firefox-owned popup proxy anchoring, four-panel
-context actions, spatial tab drag preview with a visible cross-window target,
-same-kind transfer and Firefox-owned detach, native-safe extension-install
-prompts, a placeable
-Firefox built-in translation widget, and the `FenneviaSetup.exe` Windows setup
-wizard.
-
-This release adds ADR-074 through ADR-077's recursive everything-is-a-widget
-editor: nested Row/Column layouts, Flutter-style
-natural-size children, Center/Expanded/Padding wrappers, axis-aware primary
-features, opt-in compatible duplicates, independent Left/Right/Bottom panel
-switches, a movable Downloads-status widget, and an always-reachable Customize
-widget. A confirmed **Clean all panels** action restores adopted Firefox
-widgets and leaves only Customize in Top; Reset layout still restores the
-default composition. Empty enabled panels are usable targets during customize,
-drag target outlines are cleared on every exit/end path, and one selected
-widget opens a single floating inspector for move/remove/layout and eligible
-Style controls. The inspector stays outside Row/Column sizing, avoids the
-central customize panel when another side fits, and replaces the previous
-selection instead of stacking editors. During widget dragging it fades and
-yields pointer hit testing so it cannot cover an underlying drop target.
-The customize session also places a dark pointer-blocking backdrop over website
-content while keeping all four panels, the drawer, and the inspector usable.
-Closing it stays closed while focus
-returns to the widget. Every editable widget keeps a blue customize boundary;
-hover and selection strengthen it without changing the widget's real size. The
-editor also shows one exact insertion preview while
-dragging, subdues the source, autoscrolls near panel edges, and provides
-localized palette search plus All/Main features/Fennevia/Firefox/Layout
-filters, paired primary/action tiles, and an optional layout Guide. Eligible
-placed widgets also have closed per-instance variants: Address may include the
-existing site-status/Trust action in one capsule, and Tabs may include the New
-Tab action after the final tab. These are semantic options, not arbitrary CSS;
-standalone Trust and New Tab widgets remain available. In ordinary mode, Space,
-Flexible space, separators, empty containers, and other unoccupied project
-chrome can drag the Firefox window.
-
-Current source also reflows the four panels before Firefox's ordinary minimum
-width becomes difficult to use. Bottom gets a separate full-width lane; one
-side grows while preserving a clear content corridor for pointer exit and
-auto-hide; and two visible sides split without overlap. Only the ultra-narrow
-tier normally reached through the optional compact-window setting lets a lone
-side use the full available width. Focused automated coverage is complete; the
-real-Firefox narrow-window matrix remains pending.
-
-This release also simplifies the centred address/search popup around the
-search task while retaining Trust, permission, Firefox-provider results, and
-the complete native Urlbar handoff. The Firefox bridge retries only the first
-completed empty zero-prefix query once to cover the observed first-open warm-up
-case. Tab dragging now requires a small intentional displacement before an
-unconsumed drag may detach into a new window, and nested layout handlers no
-longer cancel their child tab's drag session. Known built-in toolbar labels use
-their synchronous Fluent mapping before the legacy fallback, reducing avoidable
-Browser Console localization noise.
-
-This release keeps the launcher compact but restores
-Firefox's retained full address when a fresh editor receives focus. It also
-keeps tokenized vertical breathing room around the launcher while its
-standard-padded parent owns horizontal alignment with Tabs, keeps the
-fixed-height Top inset bounded, and adds the optional standard Row/Column
-content inset described above. The source default now matches that four-edge
-composition, and customize mode darkens and blocks website pointer access.
-Narrow Top scrollbars remain draggable without removing the rest of the empty
-titlebar drag area. The centered address panel keeps its existing spacing.
-These changes are included in the `v0.18.0-beta.1` archive.
-
-The current prerelease also projects bounded results from Firefox's own
-per-window Urlbar provider manager into the centred combobox. Firefox still
-owns engines, provider selection, ranking, search-suggestion/private policy,
-and result execution. Ordinary rows delegate to Firefox's `pickResult`; rich or
-unknown rows open the complete native address bar. This work has focused tests
-and Firefox 154 provider-contract, production-panel, failure-injection, and
-release probes, while its representative provider matrix remains
-pending.
-
-The release includes a Firefox 155.0.1 compatibility fix for
-suggestion execution and asynchronous search-mode handoff. Corrected Urlbar
-probes pass on 155.0.1 and 154.0.1; the 155 core-feature, lifecycle, and recovery
-audit also passes. Search-mode entries use Firefox's complete native address
-bar with the draft preserved. These changes are included in the published
-`v0.19.0-beta.1` archive. See the [Firefox 155 investigation](docs/research/firefox-155-compatibility.md)
-for the tested scope and remaining release checks.
-
-The release also corrects Firefox 157 Nova's nearly transparent
-floating backgrounds. Panel-color opacity and native Urlbar production probes
-pass on 157.0, now included in the package's tested-major metadata.
-See the [Firefox 157 investigation](docs/research/firefox-157-compatibility.md)
-and [native-dialog follow-up](docs/research/firefox-157-native-dialogs.md)
-for remaining theme, native-UI, security-warning, and release checks.
-The same follow-up corrects background hover exits being ignored when their
-coordinates still lie inside a panel. Foreground/background boundary probes
-pass; physical mouse movement across another application awaits confirmation.
-Known independent native confirmations also keep resting chrome hidden and
-release transitional focus holds on close. Eight native accept/cancel cases,
-including unsaved-tab close, pass on 157.0; error and unknown-dialog fallback
-remain intact.
-
-These follow-ups are published in `0.19.0-beta.1`. See the
-[release validation record](docs/research/firefox-157-0.19.0-beta.1-release-validation.md)
-for exact archive evidence and the owner-approved one-time exception for
-remaining manual/hardware checks, which remain recorded as `not run`.
-
-The release also adds download progress rings to both the launcher and status
-widget, keeps window controls visible while narrow panels scroll, enables
-horizontal side scrolling, and fixes hidden
-bookmark actions becoming visible during middle-click opening (ADR-091).
-
-The `0.20.0-beta.1` release keeps window controls aligned in their configured Row and
-scopes scrolling to the overflowing Row/Column, so scrolling a wide tool Row
-does not move the address or tabs beside it. It also includes portable settings
-import/export, native Windows installation and local extension management.
-
-The `0.19.0-beta.1` release reran the complete automated lifecycle, recovery,
-performance-control, deterministic-archive, extracted-package installer,
-independently downloaded public-package verification, and public-package
-recovery matrix on Firefox 157.0. The remaining real-Firefox visual,
-assistive-technology, account/device, popup-placement, complete customize,
-first-paint, GUI installer, literal fresh-profile first-zero-prefix, and
-representative Urlbar-provider rows are still pending. The main remaining work
-is therefore compatibility and release validation rather than a missing core
-shell feature.
-See [Current project status](docs/current-status.md) for the reviewed capability
-inventory, evidence boundary, known risks, and recommended priorities.
+The [current status](docs/current-status.md) summarizes the latest checks,
+known limitations and priorities. The [release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+distinguishes the local test package from the published ZIP.
 
 ## Install
 
@@ -374,13 +246,11 @@ inventory, evidence boundary, known risks, and recommended priorities.
    Firefox; a profile created through `about:profiles` satisfies this.
 4. Locate the `firefox.exe` you intend to use. A common path is
    `C:\Program Files\Mozilla Firefox\firefox.exe`.
-5. Close every Firefox window, Browser Console, and Browser Toolbox using that
-   program or profile.
+5. Close all Firefox windows, Browser Console and Browser Toolbox. The native
+   installer checks for any running `firefox.exe`, including other copies.
 
-A system-managed Firefox installation may require administrator permission to
-write AutoConfig files. Fennevia Setup asks for that permission only after you
-choose **Continue as administrator**. It does not elevate when you first open
-the wizard.
+Open Fennevia Setup as a regular user. It refuses to start with administrator
+privileges.
 
 ### 2. Download and verify the release
 
@@ -403,11 +273,9 @@ Do not continue if the checksum does not match.
 
 Extract the ZIP and double-click `FenneviaSetup.exe` in the extracted Fennevia
 directory. Select `firefox.exe` and one registered profile **by name**. Fennevia
-never preselects Firefox's default profile. Review the Firefox 153/154/157/159/162 testing
-warning, then the redacted plan, then confirm. Confirming install on a newer
-Firefox is not a promise that the shell will keep working. If the selected
-Firefox program folder is not writable, choose **Continue as administrator**
-and approve the Windows prompt.
+never preselects Firefox's default profile. Review the compatibility warning
+and the relative paths in the preview. Using a default profile requires a
+separate confirmation.
 
 Keep the extracted folder. The PowerShell console remains available as an
 advanced host:
@@ -434,8 +302,12 @@ full update, recovery, and removal instructions.
 
 ### 4. Install
 
-After reviewing the preview in Fennevia Setup, confirm the displayed plan. The
-scripted equivalent repeats the command without `-WhatIf`:
+Confirm the displayed plan. If Setup reports that it rolled back the changes
+because it could not write to the Firefox program folder, choose **Continue
+with Windows administrator approval** and approve the Windows prompt with
+the same account. Only the worker runs with elevated privileges.
+
+For a scripted install, repeat the command without `-WhatIf`.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
@@ -443,9 +315,10 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
   -ProfileMode Registered
 ```
 
-Start Firefox with the selected profile. Keep the exact extracted release
-folder or ZIP: update, repair, enable, and some recovery actions verify the
-original package bytes.
+Start Firefox with the selected profile. **Keep the original ZIP and note
+whether you installed or last updated with Setup or PowerShell.** Use that
+same tool and package to re-enable Fennevia or repair a missing ownership
+record. The two tools can reject each other's [source records](docs/installation.md#4-ownership-and-conflicts).
 
 For update, disable, repair, enable, and uninstall commands, read:
 

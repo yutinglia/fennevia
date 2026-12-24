@@ -1,10 +1,10 @@
 # Fennevia Documentation
 
-This index separates end-user guidance, contributor instructions, current
-technical documentation, and historical evidence. The root READMEs intentionally
-avoid implementation-level detail. Only the public README is translated into
-Traditional Chinese for now; technical and contributor documentation remains in
-English.
+Use the public guides for installation, the technical references for
+current behavior and the research records for evidence tied to a specific
+build. Both public guides cover the same release. Most contributor material
+is in English. The local extension guide and some decisions are in
+Traditional Chinese.
 
 ## For users
 
@@ -52,9 +52,8 @@ following references as needed.
 
 ## Current technical documentation
 
-- [Current project status](current-status.md) — concise current capability and
-  evidence boundary; use this before reading milestone history as present-tense
-  product documentation.
+- [0.21 code and design review](research/codebase-review-0.21.md) — findings,
+  implementation follow-up and regression checks.
 - [Technical overview](technical-overview.md) — current product model,
   engineering status, architecture summary, technology choices, and boundaries.
 - [Architecture](architecture.md) — normative runtime, bridge, ownership, and
@@ -83,44 +82,17 @@ following references as needed.
 
 ## Plans and project status
 
-- [Current project status](current-status.md) — the present-tense summary. It
-  does not replace normative plans, ADRs, or testing requirements.
-- [Master plan](../plans/000-master-plan.md) — current project-wide goals,
-  completed phases, success criteria, and remaining support gates.
-- [Shell roadmap](../plans/002-shell-roadmap.md) — the completed MVP sequence and
-  ongoing maintenance rules.
-- [Bootstrap feasibility plan](../plans/001-bootstrap-spike.md) and
-  [security-foundation plan](../plans/003-security-foundation.md) — phase plans
-  retained for their decisions and acceptance criteria.
-- [Single-line toolbar plan](../plans/004-single-line-toolbar-ui-ux.md) — ADR-037
-  implementation boundary, focused automation, and pending real-Firefox matrix.
-- [Topbar widget mirror plan](../plans/005-topbar-widget-mirror.md) — ADR-044
-  read-only nav-bar mirror, owner-approved privacy relaxation, and pending
-  real-Firefox matrix. ADR-045 later supersedes the mirror-as-sole-model.
-- [Customize mode plan](../plans/006-customize-mode.md) — ADR-045 Fennevia-owned
-  four-edge widget editor, bounded style tokens, and owner-approved
-  CustomizableUI adopt/restore writes; ADR-046 localized names and native
-  built-in icons; ADR-047 live four-edge drag-and-drop; ADR-054 bounded
-  separate in-window/window-leave hide, temporary-reveal, shortcut-tip, and
-  edge-trigger settings.
-- [Codebase modularization plan](../plans/007-codebase-modularization.md) —
-  ADR-053 feature-first source boundaries, compatibility facades, and fixed
-  installer implementation inventory.
+The [master plan](../plans/000-master-plan.md) and
+[shell roadmap](../plans/002-shell-roadmap.md) link earlier milestones to
+current design decisions. Browse [all plans](../plans/) or start with a topic.
 
-The [current public prerelease](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
-has automated Windows x64 Firefox 162.0.2 BuildID `20261218144139` evidence.
-See the [release record](research/firefox-162-0.21.0-beta.1-release-validation.md) for exact checks,
-package hashes and unrun manual tests. Firefox 153/154/157/159 evidence is historical.
-
-The historical `v0.18.0-beta.1` prerelease follows the planned Windows MVP and
-versioned distribution path. Tested Firefox builds are 153.0.4 BuildID
-`20260810162159`, 154.0 BuildID `20260812182057`, and 154.0.1 BuildID
-`20260824154132`; see
-[`docs/research/firefox-154-stable-transition.md`](research/firefox-154-stable-transition.md)
-and the
-[`0.12.0-beta.1` Firefox 154 release-validation record](research/firefox-154-0.12.0-beta.1-release-validation.md),
-plus ADR-048. The installer accepts Firefox 153 and newer after a warning that
-later versions may break with no working promise.
+| Topic | Plans |
+| --- | --- |
+| Foundations | [Bootstrap](../plans/001-bootstrap-spike.md), [security](../plans/003-security-foundation.md), [module boundaries](../plans/007-codebase-modularization.md) |
+| Browser controls | [Toolbar](../plans/004-single-line-toolbar-ui-ux.md), [widget mirror](../plans/005-topbar-widget-mirror.md), [Urlbar suggestions](../plans/008-native-urlbar-suggestions.md), [native popup placement](../plans/012-adaptive-native-popup-placement.md) |
+| Layout editor | [Customize](../plans/006-customize-mode.md), [widget trees](../plans/009-composable-widget-layout.md), [dragging](../plans/010-customize-mode-drag-ux.md), [inspector](../plans/011-floating-widget-inspector.md), [palette and guide](../plans/014-customize-palette-and-layout-guide.md) |
+| Panel behavior | [Panel placement](../plans/013-configurable-panel-dodge-and-horizontal-features.md), [narrow windows](../plans/015-narrow-window-four-panel-ui-ux.md), [URL editing and padding](../plans/016-urlbar-editing-and-container-padding.md), [defaults and backdrop](../plans/017-owner-default-layout-and-customize-backdrop.md) |
+| Settings and distribution | [Settings transfer](../plans/018-settings-import-export.md), [Windows installer](../plans/019-native-gui-installer.md), [local extensions](../plans/020-local-extension-loader.md) |
 
 ## Historical research and validation records
 

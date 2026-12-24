@@ -1,79 +1,20 @@
 # Fennevia Technical Overview
 
-This document contains the engineering-level material intentionally removed from
-the public README. For installation and ordinary use, start with the
-[English README](../README.md) or [繁體中文 README](../README.zh-Hant.md). For a
-short reviewed progress snapshot, see [Current project status](current-status.md).
+This guide explains how the browser shell, Firefox integration and installer
+fit together. For installation and use, see the [English](../README.md) or
+[繁體中文](../README.zh-Hant.md) guide.
 
 ## Current engineering status
 
-Installer update, 2026-11-09: new source builds use Tauri/Svelte/Rust for the GUI,
-discovery, preferences and worker transactions, with an offline fixed WebView2.
-The PowerShell console remains independent and shares explicit saved locations.
-See ADR-095–097 and `installer/README.md`. This does not change the published
-package or imply that manual native-installer release gates have passed.
+The [current status](current-status.md) tracks the published package, tested
+browser build and gaps in validation. The [module map](architecture.md#11-current-module-boundaries)
+links to the active source for each layer.
 
-The following milestone overview retains its August release context; the
-current release and subsequent changes are in `docs/current-status.md`.
-
-As of 2026-08-28, Fennevia has a published Windows x64 prerelease,
-`v0.18.0-beta.1`, tested on stock Firefox 153.0.4 release, Build ID
-`20260810162159`, Firefox 154.0 Build ID `20260812182057`, and Firefox 154.0.1
-Build ID `20260824154132`. The installer accepts Firefox 153 and newer after
-an explicit warning that later versions may break with no working promise;
-see ADR-048 and `docs/research/firefox-154-stable-transition.md`.
-
-The tested MVP and current post-MVP implementation include:
-
-| Area                                                                          | Status                                                                                                                         | Current result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bootstrap and package lifecycle                                               | Complete                                                                                                                       | Fixed AutoConfig/Chrome Registry startup plus ownership-checked install, update, disable, enable, repair, rollback, and uninstall; `FenneviaSetup.exe` is the recommended release GUI, and `scripts/fennevia.ps1` remains the development console and scripted TUI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Window runtime and recovery                                                   | Complete                                                                                                                       | Existing and later normal/private windows, persisted multi-tab Session Restore across separate Firefox processes, health states, safe start, emergency fallback, and deterministic disposal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Frontend and bridge foundation                                                | Complete                                                                                                                       | Deterministic Svelte 5 build, root-scoped CSS, typed per-window Firefox boundary, and opaque native-handle ownership                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Four-edge frame                                                               | Complete; ADR-080 real-Firefox narrow-window matrix pending                                                                    | Independent top, left, right, and bottom XHTML surfaces, shared reveal/collision/focus policy, accessibility fallbacks, and a viewport-driven retained-floor/ultra-compact panel mosaic                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| Tabs and address launcher                                                     | Complete; ADR-059/ADR-060/ADR-062/ADR-063/ADR-071/ADR-072/ADR-073/ADR-081 real-Firefox follow-up pending                       | Event-driven vertical tabs with a fixed, height-capped pinned partition above independently scrolling regular tabs, Firefox's packaged loading/status/action icon family, audio/container/attention/PiP, closed camera/microphone/screen-sharing and crash indicators, Firefox-owned multi-select, fixed trailing actions, verified live source-row drag/keyboard reorder with spatial and accessible move feedback plus enlarged owned edge targets, composable-layout isolation that preserves child tab drag ownership, target-window tab-surface reveal and visible landing row, same-kind cross-window adoption/content append, no-drop target-exit cleanup, same-context stale-drag recovery and terminal-displacement intent before Firefox-owned external detach through a marker-only transfer, native tab context-menu handoff, compact committed address launcher with a leading Firefox Trust shield, and centred address/search popup |
-| Top controls                                                                  | Complete; ADR-060 real-Firefox follow-up pending                                                                               | Native-synchronised Back, Forward, Reload/Stop, Home, New Tab, bounded page status, Firefox tool handoffs, packaged Firefox control icons including the Settings gear, and compact project-owned window-command controls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Default toolbar and native handoffs                                           | Focused implementation; ADR-074/ADR-084 real-Firefox matrix pending                                                            | Deterministic native-v2 four-edge layout: Top navigation and handoffs around an empty Expanded region; a standard-padded Address Row plus expanded Tabs and Separator on the configured tabs side; expanded Bookmarks opposite; centered Downloads status at Bottom; retained Firefox/OS owners back native handoffs and window commands                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Nav-bar widget mirror (ADR-044)                                               | Focused implementation; superseded as a default/sole model by ADR-074; real-Firefox matrix pending                             | `CustomizableUI` built-ins, extension actions with current icon/badge, and structural spaces remain palette/placeable items and valid v1 migration inputs, with popups anchored on the project button; profile-specific nav-bar placement is no longer copied into the native-v2 default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Fennevia customize mode (ADR-045, ADR-046, ADR-047, ADR-054, ADR-074–ADR-080) | Focused implementation; real-Firefox matrix pending                                                                            | Strict recursive four-edge widget trees, feature-first paired and searchable/filterable CustomizableUI/project palette, optional layout Guide, exact projected drops, bounded autoscroll, one session-wide obstacle-aware floating inspector, viewport-clamped narrow sheet, nested Row/Column orientation, compatible duplicates, independent optional panels, confirmed Clean all, closed per-instance Address/Tabs variants, bounded appearance/interaction prefs, and owner-approved adopt/restore writes; native customize mode remains available                                                                                                                                                                                                                                   |
-| Appearance, interaction, and localization                                     | Focused implementation; real-Firefox matrix pending                                                                            | Firefox chrome design tokens provide the default theme; bounded panel/window appearance, motion, separate in-window/window-leave hide timing, temporary reveal timing, shortcut-tip timing, and edge trigger thickness are profile-local; shell strings follow Firefox UI locale with English and Traditional Chinese catalogs                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Urlbar coverage                                                               | Complete; ADR-059 real-Firefox follow-up pending                                                                               | One Firefox-style Trust shield and popup row derived from bounded connection/protection state, permission/action summaries, and complete native Trust/Urlbar handoff                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Urlbar suggestions/providers (ADR-061)                                        | Focused implementation complete; Firefox 154 contract and production-panel probes passed; full provider/release matrix pending | The centred combobox projects bounded results from Firefox's existing per-window provider manager, executes ordinary rows through Firefox `pickResult`, and hands rich/unknown rows to the complete native Urlbar; no Fennevia engine, provider, ranking, persistence, or network endpoint exists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Bookmarks                                                                     | Complete                                                                                                                       | Bounded lazy Places hierarchy with live updates and Firefox-owned opening behavior                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Downloads                                                                     | Complete                                                                                                                       | Anonymous event-driven aggregate progress/status while Firefox retains safety and file management                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Content-only activation                                                       | Complete for durable hide; first-paint sheet implemented, real flash matrix `not run`                                          | Exact health-gated native-surface hiding, transient native reveal, fullscreen/customize suspension, fail-open cleanup, and a self-expiring first-paint author sheet (ADR-050)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Firefox-update hardening                                                      | Complete for the tested build                                                                                                  | Fixed local/CI gates, resource baseline, ownership repair, compatibility inventory, and same-build update rehearsal                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Licensing and distribution                                                    | Complete                                                                                                                       | MPL-2.0 policy, third-party provenance, deterministic ZIP/checksum, exact source/file manifest, and verified prerelease publication                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Later stable transition                                                       | Recorded for ordinary 154.0 runtime                                                                                            | First real stock-stable move is Firefox 153.0.4 / `20260810162159` to 154.0 / `20260812182057`; ADR-048 then relaxed the installer gate to Firefox 153+ with a no-promise warning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-
-The planned Windows MVP and first public prerelease are complete. ADR-037's
-single-line toolbar and native handoffs, ADR-044's nav-bar widget mirror,
-ADR-045's Fennevia-owned customize mode, ADR-046's localized names and native
-built-in widget icons, ADR-047's live-zone drag-and-drop, ADR-050's first-paint
-hide, ADR-054's bounded interaction settings, ADR-058's tab indicators,
-ADR-059's unified Trust shield, ADR-060's native shell icons, ADR-071/ADR-072's
-tab selection/drop behavior, ADR-073's pinned-tab partition, ADR-074's
-recursive everything-is-a-widget layout, ADR-075's projected editor and
-per-instance styles, ADR-076's session-wide floating inspector, ADR-077's
-panel policy, ADR-078's feature-first paired palette and Guide, and ADR-080's
-narrow-window four-panel mosaic, ADR-082/ADR-083's URL/container and narrow-Top
-interaction refinements, and ADR-084's owner default and customize backdrop
-have focused automated coverage. Their changed
-real-Firefox visual and interaction matrices remain pending and are not part of
-a completed real-Firefox validation claim for `v0.18.0-beta.1`.
-
-[Issue #1](https://github.com/yutinglia/fennevia/issues/1) recorded the first
-real stock-stable transition to Firefox 154.0 Build ID `20260812182057` on
-2026-08-19; see `docs/research/firefox-154-stable-transition.md`. ADR-048
-relaxes the installer to Firefox 153 and newer with an explicit warning.
-Historical research files record what was actually true at each milestone and
-are not rewritten when later work supersedes their production shape.
-
-The practical review conclusion is that Fennevia is no longer waiting for a
-primary shell feature. Its largest remaining gap is converting focused
-implementation evidence into repeatable real-Firefox visual, interaction,
-installer, and stable-update support evidence. The detailed review and
-recommended priorities are maintained in [Current project status](current-status.md).
+The Windows installer runs separately from Firefox. [Tauri Setup](../installer/README.md)
+uses a local WebView, Rust planner and a worker for file changes. The
+PowerShell console also supports the six lifecycle operations. They share
+saved locations and writer locks. For re-enabling or one-sided repair,
+check the [source identity requirements](installation.md#4-ownership-and-conflicts).
 
 ## Product model
 
@@ -116,11 +57,13 @@ Firefox mirrors may repeat only when the user opts in; stateful Tabs, Bookmarks,
 Downloads status, address launcher, private indicator, and Customize remain
 singleton. At least one Customize widget must stay on an enabled edge.
 
-Fresh profiles, malformed-layout fallback, and Reset layout use that explicit
-tree. Firefox nav-bar built-ins, extension actions, spacers, and springs remain
-available in the palette but are not copied into the default. Valid v1 data
-keeps its explicit order during in-memory migration, and valid saved v2 data is
-never replaced just because the documented default changes.
+Fresh profiles, malformed-layout fallback and Reset layout use that explicit
+tree. Firefox nav-bar built-ins, extension actions, spacers and springs remain
+available in the palette. The default never replaces a valid saved v2 tree.
+Older layouts migrate in memory. If the migrated tree exceeds a bound, the
+editor displays a recovery message and preserves the original preference.
+Choosing **Reset layout** discards the old layout and restores editing and
+settings transfer.
 
 While customization is open, one non-focusable project-owned backdrop darkens
 the page and intercepts page-only pointer and wheel targeting. It stays below
@@ -146,10 +89,9 @@ All/Main features/Fennevia/Firefox/Layout categories. Its first category keeps
 Address/Trust, Tabs/New Tab, Bookmarks/Show Bookmarks, and Download
 status/Show Downloads together as wide-primary/compact-companion pairs when
 both entries are available; incomplete groups use ordinary full/compact flow
-without reserved holes. An
-optional fifth Guide tab explains fixed edge directions, wrappers, structural
-widgets, recipes, editor actions, and recovery without storing onboarding
-state. On narrow windows the drawer becomes a viewport-clamped sheet; its
+without reserved holes. The Guide tab explains fixed edge directions,
+wrappers, structural widgets, recipes, editor actions and recovery without
+storing onboarding state. On narrow windows the drawer becomes a viewport-clamped sheet; its
 destination selector and click/keyboard placement remain usable when precise
 cross-panel dragging is obstructed. Confirmed Clean all restores adopted
 Firefox widgets, empties every root, and retains one Top Customize without
@@ -188,12 +130,16 @@ window exit and retains `blur` as the stuck-pointer fallback. Color defaults
 resolve to Firefox chrome design tokens so Light, Dark, and System chrome remain
 authoritative defaults. This is not an arbitrary CSS or geometry editor.
 
-The retained Firefox toolbar is transient in active mode. **Original Firefox
-toolbar** from its placed project control reveals pinned extension widgets and any
-unmodeled control; **Open Firefox address bar** reveals and focuses the
-complete Urlbar. Placed native-handoff actions open Firefox's authoritative
-panels. Returning focus to web content and closing native panels restores the
-content-only resting view.
+The edge context menu offers **Show original Firefox toolbar** when
+available. **Open Firefox address bar** reveals and focuses the complete
+Urlbar. Returning focus to web content and closing native panels restores
+the content-only resting view.
+
+**Panels → Settings backup** exports layout, panel, appearance and
+interaction settings. Import previews replacements and missing widget
+references. **Local extensions** manages separate, trusted Firefox-compatible
+packages. Extension files and data stay outside the settings backup. See the
+[local extension guide](local-extensions.md) for restoration limits.
 
 ## Architecture summary
 
@@ -212,7 +158,9 @@ Stock Firefox
               │   ├─ fixed native browser-tool handoffs
               │   ├─ Places/bookmarks
               │   ├─ Downloads
-              │   └─ toolbar widgets and bounded customize actions
+              │   ├─ toolbar widgets and bounded customize actions
+              │   ├─ settings transfer
+              │   └─ normal-window access to the optional local extension service
               ├─ locale selection and en / zh-Hant catalogs
               └─ Svelte frame with five project-owned roots
                   ├─ top: mandatory composable widget tree
@@ -224,10 +172,11 @@ Stock Firefox
 Firefox continues to own `gBrowser`, web-content containers, SessionStore,
 Places, Downloads, commands, principals, permissions, dialogs, notifications,
 native popups, DevTools, security-sensitive prompts, and the OS window command
-implementation. Fennevia owns only its frame, descendants, bounded profile-local
-layout/style preferences, and the accepted `CustomizableUI` adopt/restore
-operations. ADR-061 permits only bounded per-window result presentation fields
-and opaque action tokens to enter project memory while the popup is active;
+implementation. Fennevia owns its frame and descendants, bounded profile-local
+settings and managed local extension copies. The bridge performs the
+approved `CustomizableUI` adopt/restore operations and delegates temporary
+extension installation to Firefox. ADR-061 allows bounded per-window result
+fields and opaque action tokens in memory while the popup is active.
 Firefox still owns query contexts, engines, registered providers, ranking,
 private/search-suggestion policy, telemetry, principals, and destinations.
 
@@ -242,9 +191,9 @@ failed, or disposed state removes the active gate and exposes native Firefox UI.
 ## Technology and support choices
 
 - **Browser:** official stock Firefox rather than a maintained source fork.
-- **Supported release boundary:** Firefox major version 153 or newer on
-  Windows x64, with tested evidence on 153.0.4 / `20260810162159` and 154.0 /
-  `20260812182057`. Later majors may install after a no-promise warning.
+- **Release scope** — Windows x64, stock Firefox release channel. Consult the
+  [tested build and installer threshold](current-status.md#at-a-glance)
+  before updating.
 - **Bootstrap:** AutoConfig only for fixed manifest registration and one fixed
   privileged entry.
 - **Runtime:** privileged `.sys.mjs` modules with one process runtime and
@@ -304,9 +253,9 @@ failed, or disposed state removes the active gate and exposes native Firefox UI.
 - A complete `browser.xhtml` override.
 - A branded Firefox fork, Inno/NSIS/MSI product installer, automatic update
   channel, or commercial support product. The PowerShell console in
-  `scripts/fennevia.ps1` remains the development TUI. ADR-049 adds a
-  native Tauri release interface in new builds; the legacy WinForms script is
-  retained as a manual fallback. Neither is a general Program Files product installer.
+  `scripts/fennevia.ps1` remains the development TUI. ADR-095 through ADR-097
+  define the native release installer. The ADR-049 WinForms script remains a
+  legacy manual fallback.
 - An unrestricted CSS editor or unbounded geometry/layout-expression builder.
 - Pixel-for-pixel reproduction of Firefox, `my-firefox-custom`, Arc, Edge, or
   another browser.
@@ -318,19 +267,12 @@ four edge hosts, always-enabled Top path, hidden-at-rest behavior, reveal model,
 native-ownership boundaries, and interaction hierarchy remain product
 decisions rather than a fully user-programmable shell.
 
-That boundary no longer means “not configurable.” ADR-045 through ADR-047 add a
-project-owned four-edge widget editor, and ADR-054 extends the current style
-model with bounded in-window/window-leave hide, temporary-reveal,
-zero-disable shortcut-tip, and trigger-thickness values in addition to
-background, text, border, saturation, shadow, and motion. These settings are
-versioned, size-limited, validated, profile-local, and kept away from
-Firefox-owned DOM and sensitive extension identity persistence.
-ADR-064 adds one similarly bounded panel preference for the paired side-role
-swap, bottom-panel enablement, and top/bottom activity-light sources. The top
-role remains fixed in that historical version. ADR-074 supersedes its placement
-clauses with recursive widget trees, independent Left/Right/Bottom enablement,
-axis-aware features, and opt-in compatible duplicates while keeping Top and all
-native-ownership boundaries mandatory.
+The layout, panel and style preferences have separate schemas. They are
+validated and size-limited. The layout may reference Firefox widget IDs
+so that placements survive a restart. A settings export can therefore
+identify extensions. It excludes browsing data, managed extension files and
+extension storage. The [architecture](architecture.md#4-firefox-bridge)
+and [privacy rules](security-and-privacy.md) describe the constraints.
 
 `yutinglia/my-firefox-custom` may be consulted for desired capabilities and broad
 visual ideas such as edge activation, delayed hiding, glass surfaces,
