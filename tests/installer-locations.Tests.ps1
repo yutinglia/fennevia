@@ -11,7 +11,13 @@ function Assert-LocationReject([scriptblock] $Action) {
     try { & $Action | Out-Null } catch { $rejected = $true }
     Assert-LocationTest $rejected 'Unsafe preferences operation was accepted.'
 }
+# Parallel CI hosts use different directories but the production writer
+# deliberately locks per user. Serialize just this fixture across the hosts.
+$testLock = [Threading.Mutex]::new($false, 'Local\FenneviaTests-SavedLocations')
+$held = $false
 try {
+    $held = $testLock.WaitOne(30000)
+    if (-not $held) { throw 'Saved-location fixture lock timed out.' }
     $env:LOCALAPPDATA = $fixture
     [void] [IO.Directory]::CreateDirectory((Join-Path $fixture 'Firefox'))
     [void] [IO.Directory]::CreateDirectory((Join-Path $fixture 'Profile with spaces'))
@@ -53,6 +59,8 @@ try {
     Assert-LocationTest ((Get-FenneviaSavedLocations).Revision -eq 'absent') 'Explicit clear did not recover the corrupt list.'
     Write-Output 'PASS: saved locations restart, stale revisions, private ACLs, duplicate saves, missing paths, removal, corrupt schema and path rejection.'
 } finally {
+    if ($held) { $testLock.ReleaseMutex() }
+    $testLock.Dispose()
     $env:LOCALAPPDATA = $original
     $resolved = [IO.Path]::GetFullPath($fixture)
     if ($resolved.StartsWith([IO.Path]::GetFullPath([IO.Path]::GetTempPath()), [StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $resolved) -like 'fennevia-locations-test-*') {
