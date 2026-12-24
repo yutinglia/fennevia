@@ -110,7 +110,8 @@ and SDK third-party notice. Provenance and hashes are in the dependency review.
 ## Build-only dependencies
 
 The [Firefox 162 build-tool review](docs/dependency-reviews/firefox-162-build-tools.md)
-covers the Vite, Rolldown and lint updates in the 0.21 candidate. The two-bar
+covers the Vite, Rolldown, lint and native installer crate updates in
+the 0.21 candidate. The two-bar
 pause mark is original project geometry. No Mozilla asset was bundled.
 
 The remaining resolved npm packages execute only on development and CI hosts;
