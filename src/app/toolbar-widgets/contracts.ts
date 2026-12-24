@@ -289,35 +289,11 @@ export function isAllowedToolbarWidgetIconUrl(value: string): boolean {
   );
 }
 
-export const toolbarWidgetKindSet = new Set<ToolbarWidgetKind>(
-  toolbarWidgetKinds,
-);
-export const toolbarZoneNameSet = new Set<ToolbarZoneName>(toolbarZoneNames);
-export const toolbarPaletteKindSet = new Set<ToolbarPaletteKind>(
-  toolbarPaletteKinds,
-);
-export const toolbarPaletteFeatureGroupSet =
-  new Set<ToolbarPaletteFeatureGroup>(toolbarPaletteFeatureGroups);
-export const toolbarStyleThemeSet = new Set<ToolbarStyleTheme>(
-  toolbarStyleThemes,
-);
-export const toolbarStyleDensitySet = new Set<ToolbarStyleDensity>(
-  toolbarStyleDensities,
-);
-export const sidePanelLayoutSet = new Set<SidePanelLayout>(sidePanelLayouts);
-export const progressLightSourceSet = new Set<ProgressLightSource>(
-  progressLightSources,
-);
-
 export const nonInteractiveToolbarWidgetKinds = Object.freeze([
   "separator",
   "spacer",
   "spring",
 ] as const);
-
-export const nonInteractiveKindSet = new Set<string>(
-  nonInteractiveToolbarWidgetKinds,
-);
 
 export type ToolbarWidgetSnapshot = Readonly<{
   badgeBackground: string;

@@ -793,6 +793,11 @@ frontend state and rendered DOM (`img src`, button label/tooltip, badge chip).
 Built-in chrome/resource icon URLs follow the same in-memory-only rule via
 per-element `mask-image` (ADR-046). Widget ids, compound child ids, and native
 nodes stay in the privileged handle/token registries.
+In a private window, a widget excluded by Firefox or an extension with
+an unreadable wrapper is absent from the palette. A saved placement retains
+only a generic unavailable presentation, even if its original node still
+exists. The bridge processes pending inventory changes before dispatch.
+If a refresh fails, it revokes outstanding actions and clears the snapshot.
 Extension identity never enters logs, diagnostics, serialized frontend state,
 CSS custom properties on shared roots, root datasets, clipboard, or network
 requests; diagnostics stay at widget counts, revisions, and fixed codes.

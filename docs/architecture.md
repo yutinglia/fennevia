@@ -605,7 +605,13 @@ ADR-044, ADR-045, and ADR-074 add `src/firefox/toolbar-widgets.ts`,
 `src/firefox/customize-model.ts`, and `src/firefox/customize-layout/` to the
 same generated private ESM. One optional controller per window reads the
 current `CustomizableUI` inventory and keeps Firefox widget ids and native
-nodes in privileged handle/token registries. Its ordinary snapshot projects a
+nodes in privileged handle/token registries. The
+[snapshot publisher](../src/firefox/toolbar-widgets/snapshots.ts) shares
+one inventory per refresh with the [palette](../src/firefox/toolbar-widgets/palette.ts).
+The [native reader](../src/firefox/toolbar-widgets/native-widget-reader.ts)
+checks window eligibility before exposing presentation data or actions.
+The controller coordinates subscriptions, edits and activation.
+Its ordinary snapshot projects a
 strict version-2 tree under each existing Top, Left, Right, and Bottom root.
 Tree nodes are layout-local instances of project widgets, Firefox toolbar
 widgets, Separator/Space/Flexible space, nested Row/Column containers, or

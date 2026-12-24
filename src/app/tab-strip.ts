@@ -59,7 +59,8 @@ export const defaultTabStripLabels: TabStripLabels = Object.freeze({
 
 export type TabStripKeyAction =
   | Readonly<{ tabId: string; type: "close" }>
-  | Readonly<{ tabId: string; type: "select" }>;
+  | Readonly<{ tabId: string; type: "select" | "range" | "toggle-multi" }>
+  | Readonly<{ tabId: string; type: "move"; targetIndex: number }>;
 
 export type TabDropPreview = Readonly<{
   index: number;
@@ -595,12 +596,52 @@ export function getTabStripKeyAction(
   key: string,
   direction: "ltr" | "rtl" = "ltr",
   orientation: "horizontal" | "vertical" = "horizontal",
+  modifiers?: Readonly<{
+    altKey: boolean;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+    getModifierState?: (key: string) => boolean;
+  }>,
 ): TabStripKeyAction | null {
   const currentIndex = tabs.findIndex((tab) => tab.id === currentTabId);
   if (currentIndex < 0 || tabs.length === 0) {
     return null;
   }
 
+  if (modifiers?.altKey) return null;
+  const accelerator = modifiers && hasAccelModifier(modifiers);
+  const previous = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
+  const next = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+  const step = key === next ? 1 : key === previous ? -1 : 0;
+  const delta =
+    orientation === "horizontal" && direction === "rtl" ? -step : step;
+  if (modifiers?.shiftKey) {
+    if (!delta) return null;
+    if (!accelerator) {
+      const target = tabs[currentIndex + delta];
+      return target ? Object.freeze({ tabId: target.id, type: "range" }) : null;
+    }
+    const current = tabs[currentIndex];
+    const moving = current.multiselected
+      ? tabs
+          .filter((tab) => tab.multiselected && tab.pinned === current.pinned)
+          .map((tab) => tab.id)
+      : [currentTabId];
+    const stepDirection = delta > 0 ? 1 : -1;
+    const targetIndex =
+      moving.length > 1
+        ? findTabGroupMoveIndex(tabs, moving, stepDirection)
+        : findTabMoveIndex(tabs, currentTabId, stepDirection);
+    return targetIndex === null
+      ? null
+      : Object.freeze({ type: "move", tabId: moving[0], targetIndex });
+  }
+  if (accelerator) {
+    return key === " "
+      ? Object.freeze({ tabId: currentTabId, type: "toggle-multi" })
+      : null;
+  }
   if (key === "Delete") {
     return Object.freeze({ tabId: currentTabId, type: "close" });
   }
@@ -613,18 +654,7 @@ export function getTabStripKeyAction(
     targetIndex = 0;
   } else if (key === "End") {
     targetIndex = tabs.length - 1;
-  } else if (
-    orientation === "vertical" &&
-    (key === "ArrowUp" || key === "ArrowDown")
-  ) {
-    const delta = key === "ArrowDown" ? 1 : -1;
-    targetIndex = (currentIndex + delta + tabs.length) % tabs.length;
-  } else if (
-    orientation === "horizontal" &&
-    (key === "ArrowLeft" || key === "ArrowRight")
-  ) {
-    const logicalDelta = key === "ArrowRight" ? 1 : -1;
-    const delta = direction === "rtl" ? -logicalDelta : logicalDelta;
+  } else if (delta) {
     targetIndex = (currentIndex + delta + tabs.length) % tabs.length;
   }
 

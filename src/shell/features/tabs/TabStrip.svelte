@@ -25,29 +25,21 @@
   import {
     findCloseFocusTarget,
     findOpenedTabIds,
-    findTabGroupMoveIndex,
-    findTabMoveIndex,
     getDisplayTabTitle,
     getTabAccessibleName,
     getTabActionAccessibleName,
     getTabAudioAction,
     getTabStripKeyAction,
     countMultiSelectedTabs,
-    hasAccelModifier,
     hasTabDetachIntent,
     isDraggedTabMissing,
     isCollapsedDragMember,
     isTabInDragGroup,
     newTabHighlightDurationMs,
-    normalizeTabDropPointerY,
-    resolveDraggedTabTranslateY,
     resolveRovingTabId,
     resolveTabPointerAction,
     resolveExternalTabDragShift,
-    resolveExternalTabDropIndex,
     resolveTabDragShift,
-    resolveTabDropIndex,
-    resolveTabDropPreview,
     type TabDropPreview,
     type TabDragScreenPoint,
     type TabPointerAction,
@@ -55,6 +47,11 @@
   import FirefoxIcon, { type FirefoxIconName } from "../../FirefoxIcon.svelte";
   import { createTabStripLabels } from "../../locale-ui";
   import { isPointInsideElement } from "../../runtime/pointer-geometry";
+  import {
+    createTabDragGeometry,
+    type DropGeometry,
+  } from "./tab-drag-geometry";
+  import { createTabFocus } from "./tab-focus";
   import { createTabDragAutoScroller } from "./tab-drag-autoscroll";
 
   type Props = Readonly<{
@@ -75,17 +72,15 @@
   type PointerInteraction = Readonly<{
     clientX: number;
     clientY: number;
-    focusTarget: HTMLElement | null;
   }>;
 
-  const closeFocusRetryDelayMs = 200;
   const props: Props = $props();
   const t = (key: MessageKey, vars?: MessageVars): string =>
     translate(props.localeId, key, vars);
 
   let currentTabs: BrowserTabsState = $state(createBrowserTabsState([]));
   let rovingTabId: string | null = $state(null);
-  let highlightedTabIds: readonly string[] = $state([]);
+  let highlightedTabIds: readonly string[] = $state.raw([]);
   let draggingTabId: string | null = $state(null);
   let sourceDragId: string | null = $state(null);
   let sourceDragOrigin: TabDragScreenPoint | null = null;
@@ -109,8 +104,8 @@
   let tabStripElement: HTMLDivElement | undefined = $state();
   let pinnedTabListElement: HTMLDivElement | undefined = $state();
   let regularTabListElement: HTMLDivElement | undefined = $state();
-  let delayedFocusTimer: DelayedTimer | undefined;
   let highlightTimer: DelayedTimer | undefined;
+  let destroyed = false;
   let dragHoldActive = false;
   let dragScroller: ReturnType<typeof createTabDragAutoScroller> | undefined;
   let scrollPreview: Readonly<{
@@ -118,21 +113,12 @@
     list: HTMLElement;
     pointer: number;
   }> | null = null;
-  const dragGeometry = {
-    dragId: null as string | null,
-    itemHeights: [] as readonly number[],
-    itemMids: [] as readonly number[],
-    itemTops: [] as readonly number[],
-    listTop: 0,
-    pinnedScrollTop: 0,
-    pointerOffsetY: null as number | null,
-    regularScrollTop: 0,
-    tabIds: [] as readonly string[],
-  };
-  const tabButtons: Array<{
-    node: HTMLButtonElement;
-    tabId: string;
-  }> = [];
+  const dragGeometry = createTabDragGeometry(() => ({
+    horizontal: props.orientation === "row",
+    tabs: currentTabs.tabs,
+    pinned: pinnedTabListElement,
+    regular: regularTabListElement,
+  }));
 
   let tabLabels = $derived(createTabStripLabels(props.localeId));
   let tabEntries = $derived(
@@ -156,27 +142,6 @@
   const primaryPointerCoordinate = (event: DragEvent): number =>
     props.orientation === "row" ? event.clientX : event.clientY;
 
-  type ElementBounds = ReturnType<HTMLElement["getBoundingClientRect"]>;
-
-  const primaryBoundsStart = (bounds: ElementBounds): number =>
-    props.orientation === "row" ? bounds.left : bounds.top;
-
-  const primaryBoundsEnd = (bounds: ElementBounds): number =>
-    props.orientation === "row" ? bounds.right : bounds.bottom;
-
-  const primaryBoundsSize = (bounds: ElementBounds): number =>
-    props.orientation === "row" ? bounds.width : bounds.height;
-
-  const primaryScrollPosition = (
-    element: HTMLElement | undefined,
-    fallback = 0,
-  ): number =>
-    element
-      ? props.orientation === "row"
-        ? element.scrollLeft
-        : element.scrollTop
-      : fallback;
-
   const getAudioIconName = (
     action: "mute" | "resume-media" | "unmute",
   ): FirefoxIconName =>
@@ -192,6 +157,28 @@
   const reportAsyncError = (work: Promise<unknown>): void => {
     void work.catch(props.onFatalError);
   };
+
+  const getSurfaceRoot = () =>
+    tabStripElement?.closest<HTMLElement>("[data-fennevia-surface-root]") ??
+    undefined;
+  const {
+    registerTabButton,
+    focusTab,
+    scrollTab,
+    cancelDelayedFocus,
+    releaseSurfaceFocus,
+    restoreFocusAfterClose,
+    dispose: disposeFocus,
+  } = createTabFocus({
+    root: getSurfaceRoot,
+    tabs: () => currentTabs.tabs,
+    setRoving: (tabId) => (rovingTabId = tabId),
+    releaseHolds() {
+      props.shell.setFocusHeld(props.edge, false);
+      props.shell.releaseKeyboard(props.edge);
+    },
+    reportAsyncError,
+  });
 
   $effect(() => {
     const initialTabs = props.tabs.snapshot();
@@ -217,46 +204,6 @@
     });
   });
 
-  const registerTabButton = (node: HTMLButtonElement, tabId: string) => {
-    const registration = { node, tabId };
-    tabButtons.push(registration);
-    return {
-      destroy() {
-        const index = tabButtons.indexOf(registration);
-        if (index >= 0) {
-          tabButtons.splice(index, 1);
-        }
-      },
-      update(nextTabId: string) {
-        registration.tabId = nextTabId;
-      },
-    };
-  };
-
-  const focusTab = async (tabId: string | null) => {
-    if (!tabId) {
-      return;
-    }
-    rovingTabId = tabId;
-    await tick();
-    const button = tabButtons.find(
-      (registration) => registration.tabId === tabId,
-    )?.node;
-    if (button?.isConnected) {
-      button.focus({ preventScroll: true });
-      button.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-  };
-
-  const cancelDelayedFocus = () => {
-    const timer = delayedFocusTimer;
-    if (!timer) {
-      return;
-    }
-    delayedFocusTimer = undefined;
-    timer.view.clearTimeout(timer.id);
-  };
-
   const cancelHighlight = () => {
     const timer = highlightTimer;
     if (!timer) {
@@ -280,16 +227,13 @@
       return;
     }
     await tick();
+    // A newer batch may have arrived before this render finished.
+    if (destroyed || highlightedTabIds !== tabIds) return;
     const preferredTabId =
       tabIds.find((tabId) =>
         currentTabs.tabs.some((tab) => tab.id === tabId && tab.selected),
       ) ?? tabIds.at(-1);
-    const button = tabButtons.find(
-      (registration) => registration.tabId === preferredTabId,
-    )?.node;
-    if (button?.isConnected) {
-      button.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
+    scrollTab(preferredTabId);
     const view = tabStripElement?.ownerDocument.defaultView;
     if (!view) {
       highlightedTabIds = [];
@@ -306,57 +250,17 @@
     highlightTimer = timer;
   }
 
-  const releaseSurfaceFocus = () => {
-    if (delayedFocusTimer) {
-      return;
-    }
-    const surfaceRoot = tabStripElement?.closest<HTMLElement>(
-      "[data-fennevia-surface-root]",
-    );
-    if (
-      surfaceRoot?.contains(surfaceRoot.ownerDocument.activeElement ?? null)
-    ) {
-      return;
-    }
-    props.shell.setFocusHeld(props.edge, false);
-    props.shell.releaseKeyboard(props.edge);
-    rovingTabId = resolveRovingTabId(currentTabs.tabs);
-  };
-
   const blurOwnedSurfaceControl = () => {
-    const surfaceRoot = tabStripElement?.closest<HTMLElement>(
-      "[data-fennevia-surface-root]",
-    );
-    const activeElement = surfaceRoot?.ownerDocument.activeElement;
+    const surfaceRoot = getSurfaceRoot();
+    if (!surfaceRoot) return;
+    const activeElement = surfaceRoot.ownerDocument.activeElement;
     if (
       activeElement instanceof HTMLElement &&
-      surfaceRoot?.contains(activeElement)
+      surfaceRoot.contains(activeElement)
     ) {
       activeElement.blur();
     }
     releaseSurfaceFocus();
-  };
-
-  const restoreFocusAfterClose = (tabId: string | null) => {
-    cancelDelayedFocus();
-    reportAsyncError(focusTab(tabId));
-    const view = tabStripElement?.ownerDocument.defaultView;
-    if (!view || !tabId) {
-      return;
-    }
-    const timer: DelayedTimer = { id: 0, view };
-    timer.id = view.setTimeout(() => {
-      if (delayedFocusTimer !== timer) {
-        return;
-      }
-      delayedFocusTimer = undefined;
-      reportAsyncError(
-        focusTab(resolveRovingTabId(currentTabs.tabs, tabId)).then(
-          releaseSurfaceFocus,
-        ),
-      );
-    }, closeFocusRetryDelayMs);
-    delayedFocusTimer = timer;
   };
 
   const pointerInteractionFromMouseEvent = (
@@ -378,8 +282,6 @@
     return Object.freeze({
       clientX: event.clientX,
       clientY: event.clientY,
-      focusTarget:
-        event.currentTarget instanceof HTMLElement ? event.currentTarget : null,
     });
   };
 
@@ -572,112 +474,43 @@
   };
 
   const handleTabKeydown = (event: KeyboardEvent, tabId: string) => {
-    const previousKey = props.orientation === "row" ? "ArrowLeft" : "ArrowUp";
-    const nextKey = props.orientation === "row" ? "ArrowRight" : "ArrowDown";
-    if (
-      hasAccelModifier(event) &&
-      event.shiftKey &&
-      !event.altKey &&
-      (event.key === previousKey || event.key === nextKey)
-    ) {
-      const tab = currentTabs.tabs.find((candidate) => candidate.id === tabId);
-      const movingIds =
-        tab?.multiselected === true
-          ? currentTabs.tabs
-              .filter(
-                (candidate) =>
-                  candidate.multiselected === true &&
-                  candidate.pinned === tab.pinned,
-              )
-              .map((candidate) => candidate.id)
-          : [tabId];
-      const delta = event.key === nextKey ? 1 : -1;
-      const targetIndex =
-        movingIds.length > 1
-          ? findTabGroupMoveIndex(currentTabs.tabs, movingIds, delta)
-          : findTabMoveIndex(currentTabs.tabs, tabId, delta);
-      if (targetIndex === null) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      cancelDelayedFocus();
-      try {
-        props.tabs.move(movingIds[0] ?? tabId, targetIndex);
-        announceTabMove(movingIds[0] ?? tabId, targetIndex);
-      } catch (error) {
-        props.onFatalError(error);
-        return;
-      }
-      reportAsyncError(focusTab(tabId));
-      return;
-    }
-    if (
-      event.shiftKey &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      (event.key === previousKey || event.key === nextKey)
-    ) {
-      const currentIndex = currentTabs.tabs.findIndex(
-        (candidate) => candidate.id === tabId,
-      );
-      const next =
-        currentTabs.tabs[currentIndex + (event.key === nextKey ? 1 : -1)];
-      if (!next) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      cancelDelayedFocus();
-      rovingTabId = next.id;
-      try {
-        props.tabs.selectRange(next.id);
-      } catch (error) {
-        props.onFatalError(error);
-        return;
-      }
-      reportAsyncError(focusTab(next.id));
-      return;
-    }
-    if (
-      hasAccelModifier(event) &&
-      !event.altKey &&
-      !event.shiftKey &&
-      event.key === " "
-    ) {
-      event.preventDefault();
-      event.stopPropagation();
-      cancelDelayedFocus();
-      try {
-        props.tabs.toggleMultiSelect(tabId);
-      } catch (error) {
-        props.onFatalError(error);
-        return;
-      }
-      reportAsyncError(focusTab(tabId));
-      return;
-    }
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-      return;
-    }
     const action = getTabStripKeyAction(
       currentTabs.tabs,
       tabId,
       event.key,
       "ltr",
       props.orientation === "row" ? "horizontal" : "vertical",
+      event,
     );
-    if (!action) {
-      return;
-    }
+    if (!action) return;
     event.preventDefault();
     event.stopPropagation();
     if (action.type === "close") {
       closeTab(action.tabId);
-    } else {
-      selectTab(action.tabId);
+      return;
     }
+    if (action.type === "select") {
+      selectTab(action.tabId);
+      return;
+    }
+
+    cancelDelayedFocus();
+    try {
+      if (action.type === "move") {
+        props.tabs.move(action.tabId, action.targetIndex);
+        announceTabMove(action.tabId, action.targetIndex);
+      } else if (action.type === "range") {
+        rovingTabId = action.tabId;
+        props.tabs.selectRange(action.tabId);
+      } else {
+        props.tabs.toggleMultiSelect(action.tabId);
+      }
+    } catch (error) {
+      props.onFatalError(error);
+      return;
+    }
+    // Move the group by its first tab, but keep focus on the initiating tab.
+    reportAsyncError(focusTab(action.type === "move" ? tabId : action.tabId));
   };
 
   const handleTabAuxClick = (event: MouseEvent, tabId: string) => {
@@ -738,25 +571,10 @@
     props.shell.setPointerHeld(props.edge, false);
   };
 
-  const clearDragGeometry = () => {
-    dragGeometry.dragId = null;
-    dragGeometry.itemHeights = [];
-    dragGeometry.itemMids = [];
-    dragGeometry.itemTops = [];
-    dragGeometry.listTop = 0;
-    dragGeometry.pinnedScrollTop = 0;
-    dragGeometry.pointerOffsetY = null;
-    dragGeometry.regularScrollTop = 0;
-    dragGeometry.tabIds = [];
-  };
-
   const clearDropTarget = () => {
     dragScroller?.stop();
     scrollPreview = null;
-    dragTargetIndex = null;
-    draggedTabTranslateY = null;
-    dropPreview = null;
-    dropMarkerTop = null;
+    updateDropPreview(null);
   };
 
   function clearTabDrag(retainPointer = false) {
@@ -766,7 +584,7 @@
     sourceDragOrigin = null;
     externalDrag = null;
     clearDropTarget();
-    clearDragGeometry();
+    dragGeometry.clear();
     if (retainPointer) {
       dragHoldActive = false;
       props.shell.setPointerHeld(props.edge, true);
@@ -775,211 +593,6 @@
     }
     blurOwnedSurfaceControl();
   }
-
-  const captureDragGeometry = (
-    list: HTMLElement,
-    dragId: string,
-    localDrag?: Readonly<{
-      pointerY: number;
-      preservePointerOffset?: boolean;
-      tabId: string;
-    }>,
-  ): boolean => {
-    const listBounds = list.getBoundingClientRect();
-    const items = Array.from(
-      list.querySelectorAll<HTMLElement>("[data-fennevia-tab-item]"),
-    );
-    if (items.length !== currentTabs.tabs.length) {
-      clearDragGeometry();
-      return false;
-    }
-    const itemBounds = items.map((item) => item.getBoundingClientRect());
-    const localDragIndex = localDrag
-      ? currentTabs.tabs.findIndex((tab) => tab.id === localDrag.tabId)
-      : -1;
-    if (
-      localDrag &&
-      (localDragIndex < 0 || !Number.isFinite(localDrag.pointerY))
-    ) {
-      clearDragGeometry();
-      return false;
-    }
-    dragGeometry.dragId = dragId;
-    dragGeometry.itemHeights = itemBounds.map(primaryBoundsSize);
-    dragGeometry.itemMids = itemBounds.map(
-      (bounds) => primaryBoundsStart(bounds) + primaryBoundsSize(bounds) / 2,
-    );
-    dragGeometry.itemTops = itemBounds.map(
-      (bounds) => primaryBoundsStart(bounds) - primaryBoundsStart(listBounds),
-    );
-    dragGeometry.listTop = primaryBoundsStart(listBounds);
-    dragGeometry.pinnedScrollTop = primaryScrollPosition(pinnedTabListElement);
-    dragGeometry.regularScrollTop = primaryScrollPosition(
-      regularTabListElement,
-    );
-    const localDragBounds = itemBounds[localDragIndex];
-    if (!localDrag?.preservePointerOffset) {
-      dragGeometry.pointerOffsetY =
-        localDrag && localDragBounds
-          ? Math.min(
-              primaryBoundsSize(localDragBounds),
-              Math.max(
-                0,
-                localDrag.pointerY - primaryBoundsStart(localDragBounds),
-              ),
-            )
-          : null;
-    }
-    dragGeometry.tabIds = currentTabs.tabs.map((tab) => tab.id);
-    return true;
-  };
-
-  const geometryMatches = (dragId: string): boolean =>
-    dragGeometry.dragId === dragId &&
-    dragGeometry.itemHeights.length === currentTabs.tabs.length &&
-    dragGeometry.itemMids.length === currentTabs.tabs.length &&
-    dragGeometry.itemTops.length === currentTabs.tabs.length &&
-    dragGeometry.tabIds.length === currentTabs.tabs.length &&
-    dragGeometry.tabIds.every(
-      (dragTabId, index) => dragTabId === currentTabs.tabs[index]?.id,
-    );
-
-  const partitionScrollDelta = (pinned: boolean): number =>
-    pinned
-      ? dragGeometry.pinnedScrollTop -
-        primaryScrollPosition(
-          pinnedTabListElement,
-          dragGeometry.pinnedScrollTop,
-        )
-      : dragGeometry.regularScrollTop -
-        primaryScrollPosition(
-          regularTabListElement,
-          dragGeometry.regularScrollTop,
-        );
-
-  const adjustedItemMids = (list: HTMLElement): readonly number[] => {
-    const listOffset =
-      primaryBoundsStart(list.getBoundingClientRect()) - dragGeometry.listTop;
-    return dragGeometry.itemMids.map(
-      (midpoint, index) =>
-        midpoint +
-        listOffset +
-        partitionScrollDelta(currentTabs.tabs[index]?.pinned === true),
-    );
-  };
-
-  const adjustedItemTops = (): readonly number[] => {
-    return dragGeometry.itemTops.map(
-      (top, index) =>
-        top + partitionScrollDelta(currentTabs.tabs[index]?.pinned === true),
-    );
-  };
-
-  const partitionBounds = (pinned: boolean) => {
-    const partition = pinned ? pinnedTabListElement : regularTabListElement;
-    const bounds = partition?.getBoundingClientRect();
-    return bounds && primaryBoundsEnd(bounds) > primaryBoundsStart(bounds)
-      ? bounds
-      : null;
-  };
-
-  const partitionAppendTop = (list: HTMLElement, pinned: boolean): number => {
-    const itemTops = adjustedItemTops();
-    const start = pinned ? 0 : pinnedTabEntries.length;
-    const end = pinned ? pinnedTabEntries.length : currentTabs.tabs.length;
-    for (let index = end - 1; index >= start; index -= 1) {
-      const tab = currentTabs.tabs[index];
-      const height = dragGeometry.itemHeights[index] ?? 0;
-      const top = itemTops[index];
-      if (
-        tab &&
-        top !== undefined &&
-        (height >= 1 ||
-          !isCollapsedDragMember(currentTabs.tabs, draggingTabId, tab.id))
-      ) {
-        return top + height;
-      }
-    }
-    const bounds = partitionBounds(pinned);
-    return bounds
-      ? Math.max(
-          0,
-          primaryBoundsStart(bounds) -
-            primaryBoundsStart(list.getBoundingClientRect()),
-        )
-      : 0;
-  };
-
-  const resolveLocalDraggedTranslateY = (
-    list: HTMLElement,
-    tabId: string,
-    dragId: string,
-    pointerY: number,
-  ): number | null => {
-    if (!geometryMatches(dragId) || dragGeometry.pointerOffsetY === null) {
-      return null;
-    }
-    const draggingIndex = currentTabs.tabs.findIndex((tab) => tab.id === tabId);
-    const dragging = currentTabs.tabs[draggingIndex];
-    const draggedHeight = dragGeometry.itemHeights[draggingIndex];
-    const itemTops = adjustedItemTops();
-    const originalTop = itemTops[draggingIndex];
-    if (!dragging || draggedHeight === undefined || originalTop === undefined) {
-      return null;
-    }
-    const pinnedCount = currentTabs.tabs.filter((tab) => tab.pinned).length;
-    const partitionStart = dragging.pinned ? 0 : pinnedCount;
-    const partitionEnd = dragging.pinned
-      ? pinnedCount - 1
-      : currentTabs.tabs.length - 1;
-    let visualStart = partitionStart;
-    while (visualStart < partitionEnd) {
-      const tab = currentTabs.tabs[visualStart];
-      const height = dragGeometry.itemHeights[visualStart] ?? 0;
-      if (
-        tab &&
-        (height >= 1 || !isCollapsedDragMember(currentTabs.tabs, tabId, tab.id))
-      ) {
-        break;
-      }
-      visualStart += 1;
-    }
-    let visualEnd = partitionEnd;
-    while (visualEnd > visualStart) {
-      const tab = currentTabs.tabs[visualEnd];
-      const height = dragGeometry.itemHeights[visualEnd] ?? 0;
-      if (
-        tab &&
-        (height >= 1 || !isCollapsedDragMember(currentTabs.tabs, tabId, tab.id))
-      ) {
-        break;
-      }
-      visualEnd -= 1;
-    }
-    const minimumTop = itemTops[visualStart];
-    const finalTop = itemTops[visualEnd];
-    const finalHeight = dragGeometry.itemHeights[visualEnd];
-    if (
-      minimumTop === undefined ||
-      finalTop === undefined ||
-      finalHeight === undefined
-    ) {
-      return null;
-    }
-    const maximumTop = Math.max(
-      minimumTop,
-      finalTop + finalHeight - draggedHeight,
-    );
-    const pointerContentY =
-      pointerY - primaryBoundsStart(list.getBoundingClientRect());
-    return resolveDraggedTabTranslateY(
-      originalTop,
-      pointerContentY,
-      dragGeometry.pointerOffsetY,
-      minimumTop,
-      maximumTop,
-    );
-  };
 
   const hasTabDragMarker = (transfer: DragEvent["dataTransfer"]): boolean =>
     Boolean(
@@ -1009,10 +622,11 @@
       : null;
 
   const finishOwnedTabDrag = () => {
-    clearTabDrag(true);
+    clearTabDrag(!destroyed);
+    if (destroyed) return;
     reportAsyncError(
       tick().then(() => {
-        props.shell.setPointerHeld(props.edge, true);
+        if (!destroyed) props.shell.setPointerHeld(props.edge, true);
       }),
     );
   };
@@ -1077,8 +691,8 @@
         );
         const list = dragImage.closest<HTMLElement>("[data-fennevia-tab-list]");
         if (list) {
-          captureDragGeometry(list, startedDragId, {
-            pointerY: primaryPointerCoordinate(event),
+          dragGeometry.capture(list, startedDragId, {
+            pointer: primaryPointerCoordinate(event),
             tabId,
           });
           reportAsyncError(
@@ -1090,8 +704,8 @@
               ) {
                 return;
               }
-              captureDragGeometry(list, startedDragId, {
-                pointerY: primaryPointerCoordinate(event),
+              dragGeometry.capture(list, startedDragId, {
+                pointer: primaryPointerCoordinate(event),
                 preservePointerOffset: true,
                 tabId,
               });
@@ -1119,105 +733,11 @@
     }
   };
 
-  const normalizePartitionPointer = (
-    list: HTMLElement,
-    pinned: boolean,
-    pointerY: number,
-  ): number | null => {
-    const bounds = partitionBounds(pinned) ?? list.getBoundingClientRect();
-    return normalizeTabDropPointerY(
-      pointerY,
-      primaryBoundsStart(bounds),
-      primaryBoundsEnd(bounds),
-    );
-  };
-
-  const resolveLocalDragTargetIndex = (
-    list: HTMLElement,
-    tabId: string,
-    dragId: string,
-    pointerY: number,
-  ): number | null => {
-    if (!geometryMatches(dragId)) {
-      return null;
-    }
-    const tab = currentTabs.tabs.find((candidate) => candidate.id === tabId);
-    const normalizedPointerY = normalizePartitionPointer(
-      list,
-      tab?.pinned === true,
-      pointerY,
-    );
-    if (normalizedPointerY === null) {
-      return null;
-    }
-    return resolveTabDropIndex(
-      currentTabs.tabs,
-      tabId,
-      adjustedItemMids(list),
-      normalizedPointerY,
-    );
-  };
-
-  const resolveExternalDragTargetIndex = (
-    list: HTMLElement,
-    drag: TabDragSnapshot,
-    pointerY: number,
-  ): number | null => {
-    if (!geometryMatches(drag.id) && !captureDragGeometry(list, drag.id)) {
-      return null;
-    }
-    const normalizedPointerY = normalizePartitionPointer(
-      list,
-      drag.pinned,
-      pointerY,
-    );
-    if (normalizedPointerY === null) {
-      return null;
-    }
-    return resolveExternalTabDropIndex(
-      currentTabs.tabs,
-      adjustedItemMids(list),
-      normalizedPointerY,
-      drag.pinned,
-    );
-  };
-
-  const updateDropPreview = (
-    list: HTMLElement,
-    drag: TabDragSnapshot,
-    targetIndex: number | null,
-  ) => {
-    const itemTops = adjustedItemTops();
-    dragTargetIndex = targetIndex;
-    if (drag.source === "same-window" && draggingTabId) {
-      dropPreview = resolveTabDropPreview(
-        currentTabs.tabs,
-        draggingTabId,
-        targetIndex,
-      );
-      dropMarkerTop =
-        dropPreview === null ? null : (itemTops[dropPreview.index] ?? null);
-      return;
-    }
-    if (targetIndex === null) {
-      dropPreview = null;
-      dropMarkerTop = null;
-      return;
-    }
-    const partitionEnd = drag.pinned
-      ? pinnedTabEntries.length
-      : currentTabs.tabs.length;
-    const append = targetIndex === partitionEnd;
-    dropPreview =
-      partitionEnd === 0
-        ? null
-        : Object.freeze({
-            index: append ? Math.max(partitionEnd - 1, 0) : targetIndex,
-            position: append ? "after" : "before",
-          });
-    dropMarkerTop = append
-      ? partitionAppendTop(list, drag.pinned)
-      : (itemTops[targetIndex] ?? null);
+  const updateDropPreview = (result: DropGeometry | null) => {
+    dragTargetIndex = result?.targetIndex ?? null;
+    draggedTabTranslateY = result?.translation ?? null;
+    dropPreview = result?.preview ?? null;
+    dropMarkerTop = result?.marker ?? null;
   };
 
   const deferEmptyPinnedPartitionPreview = (
@@ -1245,12 +765,10 @@
         if (externalDrag?.id !== drag.id || !list.isConnected) {
           return;
         }
-        clearDragGeometry();
-        if (!captureDragGeometry(list, drag.id)) {
-          clearDropTarget();
-          return;
-        }
-        updateDropPreview(list, drag, 0);
+        dragGeometry.clear();
+        const preview = dragGeometry.resolve(list, drag, null);
+        if (preview) updateDropPreview(preview);
+        else clearDropTarget();
       }),
     );
     return true;
@@ -1262,7 +780,7 @@
     }
     if (externalDrag?.id !== drag.id) {
       clearDropTarget();
-      clearDragGeometry();
+      dragGeometry.clear();
     }
     externalDrag = drag;
     setDragHold(true);
@@ -1280,18 +798,9 @@
     if (list && deferEmptyPinnedPartitionPreview(list, drag)) {
       return;
     }
-    if (
-      !list ||
-      (!geometryMatches(drag.id) && !captureDragGeometry(list, drag.id))
-    ) {
-      clearDropTarget();
-      return;
-    }
-    updateDropPreview(
-      list,
-      drag,
-      drag.pinned ? pinnedTabEntries.length : currentTabs.tabs.length,
-    );
+    const preview = list && dragGeometry.resolve(list, drag, null);
+    if (preview) updateDropPreview(preview);
+    else clearDropTarget();
   };
 
   const renderTabDropAtPointer = (
@@ -1308,21 +817,13 @@
       dragCount > 1 &&
       draggedTabTranslateY === null
     ) {
-      captureDragGeometry(list, drag.id, {
-        pointerY: pointer,
+      dragGeometry.capture(list, drag.id, {
+        pointer,
         preservePointerOffset: true,
         tabId: draggingTabId,
       });
     }
-    draggedTabTranslateY =
-      drag.source === "same-window" && draggingTabId
-        ? resolveLocalDraggedTranslateY(list, draggingTabId, drag.id, pointer)
-        : null;
-    const targetIndex =
-      drag.source === "same-window" && draggingTabId
-        ? resolveLocalDragTargetIndex(list, draggingTabId, drag.id, pointer)
-        : resolveExternalDragTargetIndex(list, drag, pointer);
-    updateDropPreview(list, drag, targetIndex);
+    updateDropPreview(dragGeometry.resolve(list, drag, draggingTabId, pointer));
   };
 
   const refreshScrolledDropPreview = () => {
@@ -1351,23 +852,11 @@
       ? pinnedTabListElement
       : regularTabListElement;
     if (partition) {
-      const index = currentTabs.tabs.findIndex(
-        (tab, index) =>
-          tab.pinned === drag.pinned &&
-          (dragGeometry.itemHeights[index] ?? 0) > 0,
-      );
-      const firstRow = partition.querySelector<HTMLElement>(
-        '[data-fennevia-tab-item]:not([data-fennevia-drag-collapsed="true"])',
-      );
       dragScroller?.update(
         {
           element: partition,
           horizontal: props.orientation === "row",
-          itemSize:
-            dragGeometry.itemHeights[index] ??
-            (firstRow
-              ? primaryBoundsSize(firstRow.getBoundingClientRect())
-              : 0),
+          itemSize: dragGeometry.itemSize(partition, drag.pinned),
           dragId: drag.id,
         },
         { clientX: event.clientX, clientY: event.clientY },
@@ -1423,18 +912,12 @@
     event.preventDefault();
     event.stopPropagation();
     const targetIndex =
-      drag.source === "same-window" && draggingTabId
-        ? resolveLocalDragTargetIndex(
-            list,
-            draggingTabId,
-            drag.id,
-            primaryPointerCoordinate(event),
-          )
-        : resolveExternalDragTargetIndex(
-            list,
-            drag,
-            primaryPointerCoordinate(event),
-          );
+      dragGeometry.resolve(
+        list,
+        drag,
+        draggingTabId,
+        primaryPointerCoordinate(event),
+      )?.targetIndex ?? null;
     if (targetIndex === null) {
       clearDropTarget();
       if (drag.source === "same-window") {
@@ -1653,9 +1136,7 @@
   };
 
   const handleFocusOut = (event: FocusEvent) => {
-    const surfaceRoot = tabStripElement?.closest<HTMLElement>(
-      "[data-fennevia-surface-root]",
-    );
+    const surfaceRoot = getSurfaceRoot();
     const nextTarget = event.relatedTarget;
     if (
       surfaceRoot &&
@@ -1666,15 +1147,16 @@
   };
 
   onDestroy(() => {
+    destroyed = true;
     cancelDelayedFocus();
     cancelHighlight();
     highlightedTabIds = [];
     reorderAnnouncement = "";
-    tabButtons.length = 0;
-    if (sourceDragId) {
-      endSourceDrag(undefined, true);
-    } else {
-      clearTabDrag();
+    try {
+      if (sourceDragId) endSourceDrag(undefined, true);
+      else clearTabDrag();
+    } finally {
+      disposeFocus();
     }
   });
 </script>

@@ -35,14 +35,6 @@ export function translate(
   return interpolate(template, vars);
 }
 
-export function listMessageKeys(): readonly MessageKey[] {
-  return Object.freeze(Object.keys(en) as MessageKey[]);
-}
-
-export function getCatalog(locale: FenneviaLocale): MessageCatalog {
-  return catalogs[locale] ?? catalogs[defaultFenneviaLocale];
-}
-
 export function countLabel(
   locale: FenneviaLocale,
   count: number,

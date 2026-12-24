@@ -1,6 +1,7 @@
 import {
   copyToolbarWidgetsEditOperation,
   findToolbarLayoutInstance,
+  isToolbarLayoutInstanceId,
   isToolbarPaletteToken,
   type ToolbarLayoutZonesSnapshot,
   type ToolbarWidgetsEditOperation,
@@ -10,7 +11,6 @@ import {
 export const toolbarWidgetDragMimeType =
   "application/x-fennevia-toolbar-widget";
 
-const LAYOUT_INSTANCE_PATTERN = /^layout-[1-9][0-9]{0,5}$/u;
 const DRAG_AUTOSCROLL_THRESHOLD = 48;
 const DRAG_AUTOSCROLL_MAX_DELTA = 18;
 
@@ -62,8 +62,7 @@ export function copyToolbarWidgetDragSource(
   }
   if (
     source.type === "layout-node" &&
-    typeof source.instanceId === "string" &&
-    LAYOUT_INSTANCE_PATTERN.test(source.instanceId)
+    isToolbarLayoutInstanceId(source.instanceId)
   ) {
     return Object.freeze({
       instanceId: source.instanceId,

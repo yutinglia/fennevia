@@ -389,14 +389,6 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
     () => copyToolbarWidgetSnapshot({ ...bookmarksLauncher, missing: true }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID/u,
   );
-  assert.throws(
-    () =>
-      copyToolbarWidgetSnapshot({
-        ...extensionWidget,
-        iconUrl: "https://example.test/icon.png",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
-  );
   assert.deepEqual(
     copyToolbarWidgetSnapshot({
       ...missingWidget,
@@ -428,10 +420,6 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
         iconUrl: 'chrome://browser/skin/save".svg',
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
-  );
-  assert.throws(
-    () => copyToolbarWidgetSnapshot({ ...extensionWidget, icon: "Bad Icon!" }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID/u,
   );
   assert.throws(
     () =>
@@ -505,14 +493,34 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_PALETTE_INVALID/u,
   );
-  assert.throws(
-    () =>
-      copyToolbarPaletteEntrySnapshot({
-        ...paletteEntry,
-        iconUrl: "https://example.test/icon.png",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
-  );
+});
+
+test("widgets, compound parts and palette entries enforce the same icon bounds", () => {
+  const icon = "a".repeat(32);
+  const iconUrl = "chrome://browser/skin/".padEnd(512, "x");
+  for (const [copy, item] of [
+    [copyToolbarWidgetSnapshot, extensionWidget],
+    [copyToolbarWidgetPartSnapshot, zoomOutPart],
+    [copyToolbarPaletteEntrySnapshot, paletteEntry],
+  ]) {
+    const valid = copy({ ...item, icon, iconUrl });
+    assert.equal(valid.icon, icon);
+    assert.equal(valid.iconUrl, iconUrl);
+    assert.throws(
+      () => copy({ ...item, icon: "Bad Icon!" }),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID/u,
+    );
+    assert.throws(
+      () => copy({ ...item, iconUrl: "https://example.test/icon.png" }),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
+    );
+    for (const overflow of [{ icon: icon + "x" }, { iconUrl: iconUrl + "x" }]) {
+      assert.throws(
+        () => copy({ ...item, ...overflow }),
+        /FENNEVIA_TOOLBAR_WIDGETS_STATE_TEXT_INVALID/u,
+      );
+    }
+  }
 });
 
 test("toolbar snapshot enforces per-container and total limits independently", () => {
@@ -543,6 +551,28 @@ test("toolbar snapshot enforces per-container and total limits independently", (
     () => rows(48, 48, 30),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
   );
+});
+
+test("layout instance IDs are bounded and unique across edges", () => {
+  const original = makeSnapshot([springWidget]);
+  const withRightItem = (instanceId) =>
+    copyToolbarWidgetsSnapshot({
+      ...original,
+      layout: {
+        ...original.layout,
+        right: [{ ...original.layout.top[0], instanceId }],
+      },
+    });
+  assert.equal(
+    withRightItem("layout-999999").layout.right[0].instanceId,
+    "layout-999999",
+  );
+  for (const id of ["layout-1", "layout-01", "layout-0", "layout-1000000", 2]) {
+    assert.throws(
+      () => withRightItem(id),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
+    );
+  }
 });
 
 test("copyToolbarWidgetsSnapshot validates the container shape", () => {

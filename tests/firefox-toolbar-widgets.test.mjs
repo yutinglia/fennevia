@@ -1455,6 +1455,75 @@ test("missing CustomizableUI degrades to an unavailable optional capability", ()
   }
 });
 
+test("an old unsubscribe cannot remove a new subscription for the same callback", () => {
+  const pair = createController(createNativeWindow());
+  const { subscribe, subscribePopup } = pair.controller.toolbarWidgets;
+  const listener = () => {};
+  try {
+    for (const listen of [subscribe, subscribePopup]) {
+      const off = listen(listener);
+      assert.equal(off(), true);
+      const again = listen(listener);
+      assert.equal(off(), false);
+      assert.equal(again(), true);
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a refresh reads a single window inventory for the layout and palette", () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  try {
+    const [listener] = native.customizableUiListeners;
+    const start = native.calls.length;
+    listener.onWidgetAdded();
+    listener.onWidgetMoved();
+    native.runTimers();
+    const calls = native.calls.slice(start);
+    assert.deepEqual(
+      calls.filter(([name]) => name === "cui-get-widget-ids"),
+      [
+        ["cui-get-widget-ids", "nav-bar"],
+        ["cui-get-widget-ids", "unified-extensions-area"],
+      ],
+    );
+    assert.deepEqual(
+      calls.filter(([name]) => name === "cui-get-unused"),
+      [["cui-get-unused", true]],
+    );
+    assert.equal(pair.controller.snapshot().revision, 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("losing CustomizableUI invalidates existing handles even after restoration", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  const api = pair.controller.toolbarWidgets;
+  const ui = native.window.CustomizableUI;
+  const sidebar = () =>
+    topWidgets(api.snapshot()).find((widget) => widget.label === "Sidebar");
+  try {
+    const { handle } = sidebar();
+    native.window.CustomizableUI = null;
+    pair.controller.refresh();
+    assert.equal(api.snapshot().available, false);
+    assert.equal(api.snapshot().palette.length, 0);
+    assert.equal(pair.controller.snapshot().widgetCount, 0);
+    native.window.CustomizableUI = ui;
+    pair.controller.refresh();
+    assert.notEqual(sidebar().handle, handle);
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("CustomizableUI events and node mutations publish revised snapshots", () => {
   const native = createNativeWindow();
   const pair = createLegacyNavbarController(native);
@@ -3247,6 +3316,178 @@ test("private windows exclude non-private extensions from the palette", () => {
       !snapshot.palette.some((entry) => entry.label === "Addons Extension"),
     );
     assert.ok(snapshot.palette.some((entry) => entry.label === "Print"));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("revoking private access hides saved extension data and invalidates its handle", async () => {
+  const native = createNativeWindow();
+  const wrapper = native.window.CustomizableUI.getWidget(
+    "extension-widget_example_com-browser-action",
+  );
+  const pair = createLegacyNavbarController(native, "private");
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  try {
+    const original = extension();
+    assert.ok(original.handle);
+    assert.equal(original.label, "Test Extension");
+    assert.equal(original.badgeText, "3");
+    assert.equal(original.iconUrl, EXTENSION_ICON_URL);
+
+    wrapper.showInPrivateBrowsing = false;
+    const [listener] = native.customizableUiListeners;
+    listener.onWidgetRemoved();
+    await assert.rejects(api.invoke(original.handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+    assert.deepEqual(extension(), {
+      badgeBackground: "",
+      badgeText: "",
+      badgeTextColor: "",
+      disabled: true,
+      handle: "",
+      icon: "extension",
+      iconUrl: "",
+      kind: "extension-action",
+      label: "Extension",
+      missing: true,
+      parts: [],
+      tooltip: "Extension",
+    });
+    wrapper.showInPrivateBrowsing = true;
+    pair.controller.refresh();
+    assert.equal(extension().label, original.label);
+    assert.ok(extension().handle);
+    assert.notEqual(extension().handle, original.handle);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("missing private extension wrappers hide saved placements and palette entries", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const ui = native.window.CustomizableUI;
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  try {
+    const { handle } = extension();
+    const getWidget = ui.getWidget;
+    ui.getWidget = (id) => {
+      if (id === "extension-widget_example_com-browser-action")
+        throw new Error("WRAPPER_UNAVAILABLE");
+      if (id === "extension-addons_example_com-browser-action") return null;
+      return getWidget(id);
+    };
+    pair.controller.refresh();
+    assert.equal(api.snapshot().available, true);
+    assert.equal(extension().missing, true);
+    assert.equal(extension().label, "Extension");
+    assert.equal(extension().badgeText, "");
+    assert.equal(extension().iconUrl, "");
+    assert.equal(extension().handle, "");
+    assert.ok(
+      !api
+        .snapshot()
+        .palette.some((entry) => entry.kind === "extension-action"),
+    );
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a failed palette refresh revokes handles before another action can run", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const ui = native.window.CustomizableUI;
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  const availability = [];
+  api.subscribe(({ snapshot }) => availability.push(snapshot.available));
+  try {
+    const { handle } = extension();
+    const wrapper = ui.getWidget("extension-widget_example_com-browser-action");
+    wrapper.showInPrivateBrowsing = false;
+    const cause = new Error("PALETTE_GETTER_FAILED");
+    const print = ui.getWidget("print-button");
+    Object.defineProperty(print, "webExtension", {
+      configurable: true,
+      get() {
+        throw cause;
+      },
+    });
+    const [listener] = native.customizableUiListeners;
+    listener.onWidgetRemoved();
+    await assert.rejects(
+      api.invoke(handle, native.addHost()),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode ===
+          "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_SNAPSHOT_FAILED" &&
+        error.cause === cause,
+    );
+    assert.equal(api.snapshot().available, false);
+    assert.equal(api.snapshot().palette.length, 0);
+    assert.equal(pair.controller.snapshot().widgetCount, 0);
+    assert.equal(native.pendingTimerCount(), 0);
+    assert.ok(native.observers.every((observer) => observer.disconnected));
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+    delete print.webExtension;
+    wrapper.showInPrivateBrowsing = true;
+    pair.controller.refresh();
+    assert.deepEqual(availability, [false, true]);
+    assert.ok(extension().handle);
+    assert.notEqual(extension().handle, handle);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a failed observer cleanup still removes private data and retains both causes", () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const failure = new Error("PRIVATE_ACCESS_UNAVAILABLE");
+  const cleanup = new Error("OBSERVER_UNAVAILABLE");
+  try {
+    const wrapper = native.window.CustomizableUI.getWidget(
+      "extension-widget_example_com-browser-action",
+    );
+    Object.defineProperty(wrapper, "showInPrivateBrowsing", {
+      get() {
+        throw failure;
+      },
+    });
+    native.observers[0].disconnect = () => {
+      throw cleanup;
+    };
+    assert.throws(
+      () => pair.controller.refresh(),
+      (error) => {
+        assert.ok(isFirefoxBridgeError(error));
+        assert.equal(error.cause.cause, failure);
+        assert.deepEqual(error.cause.errors, [failure, cleanup]);
+        return true;
+      },
+    );
+    const snapshot = pair.controller.toolbarWidgets.snapshot();
+    assert.equal(snapshot.available, false);
+    assert.deepEqual(snapshot.layout.top, []);
   } finally {
     disposePair(pair);
   }

@@ -181,11 +181,16 @@ lifecycle or recovery change. For installer source identity, use the
 
 ```powershell
 node --test tests/firefox-toolbar-widgets.test.mjs tests/toolbar-widgets-state.test.mjs tests/customize-layout-v2.test.mjs tests/frontend-smoke.test.mjs
+node --test tests/tab-strip.test.mjs tests/tab-strip-interactions.test.mjs tests/i18n.test.mjs
 node --test tests/panel-layout.test.mjs tests/panel-context-menu.test.mjs tests/edge-surfaces.test.mjs
 node --test tests/bookmark-state.test.mjs tests/local-extensions.test.mjs tests/shell-hosts.test.mjs
 ```
 
-The component smoke test compiles the active widget renderer locally.
+The component smoke test renders the active Svelte components locally and
+checks initial labels, controls, nested layouts and dialog markup. The tab
+interaction tests exercise focus, keyboard and drag geometry. The widget
+tests cover capability loss and private-window exclusion even when a saved
+placement still has a live native node.
 The popup tests cover each edge, replacement, early close, overlapping
 owners and disposal. The lifecycle tests inject a late bookmark response,
 a failed extension disable, shutdown during registry read and partial

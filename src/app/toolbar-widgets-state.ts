@@ -76,6 +76,7 @@ export {
   isToolbarWidgetKind,
   isToolbarZoneName,
   isToolbarLayoutDirection,
+  isToolbarLayoutInstanceId,
   isToolbarLayoutContainerPadding,
   isToolbarLayoutWrapperKind,
   isToolbarPaletteToken,
