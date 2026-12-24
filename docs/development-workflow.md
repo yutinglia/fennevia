@@ -53,8 +53,10 @@ a rename. Missing history, empty diffs and unknown inputs run the full job.
 
 The two PowerShell hosts run in separate processes in the same job. Only
 the saved-location fixture needs a shared test lock. Production writer
-locks are unchanged. Cargo tests start after both hosts finish. Publication
-still runs its independent preflights.
+locks are unchanged. Cargo tests start after both hosts finish. The disposable
+Windows job disables Cargo incremental compilation and debug symbols for
+the dev and test profiles. Assertions and overflow checks stay enabled.
+Local debugging and both publication preflights keep their existing settings.
 
 ## Firefox work
 

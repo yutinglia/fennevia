@@ -18,6 +18,11 @@ jobs:
     name: Frontend and package gates
     runs-on: windows-latest
     timeout-minutes: 35
+    env:
+      # Fresh runners discard build state and debug symbols after this job.
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
 
     steps:
       - name: Check out source
