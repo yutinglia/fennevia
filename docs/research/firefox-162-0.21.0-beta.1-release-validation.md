@@ -228,4 +228,74 @@ nsComponentManager.cpp, IOUtils.cpp, Bookmarks.sys.mjs and nsProfileLock.cpp
 was considered alongside actual bootstrap, Places, extension and installer
 tests. The vendor preference removal and the list-all-tabs Fluent rename
 do not touch a Fennevia lookup. IOUtils added support for encrypted file
-operations. The extension service uses the existing unencrypted operations. This is a focused review, not exhaustive upstream diff coverage.
+operations. The extension service uses the existing unencrypted operations.
+This review covered the dependencies listed here.
+
+## Final gate results
+
+Revisions 8939d0e (dependency fixes) and 59f6e63 (test hardening and
+record) supersede f8d6caa for packaging. Source for the final candidate:
+`59f6e639c949d648717c8709354580ac08c98713`. The installed Firefox code
+and package manifest are byte-identical to the ones exercised above.
+
+- Re-ran npm run verify after updating the test scripts. 511 tests,
+  PowerShell 7, inventory, rebuild and 14-file scan passed. The Windows
+  PowerShell 5.1 fixed list passed. No PowerShell changes followed it.
+  Both updated browser test modules passed lint, formatting and typecheck.
+- The revised firefox-local-extensions-ui.mjs passed on three fresh 162
+  fixtures, including exactly one boot and one install, focus, cancellation,
+  confirmation and clean exit. The updated --ui-controls-probe passed on
+  both 159 and 162 with zero decode failures and zero generic tiles.
+- RustSec re-audit reported zero vulnerabilities and no yanked versions.
+  After the crate changes, reran cargo fmt --all --check, locked Clippy
+  with warnings denied, cargo test --locked --workspace (42 passed),
+  cargo build --locked --workspace and node scripts/dependency-inventory.mjs.
+  An initial test build could not replace a running diagnostic example on
+  Windows. Waited for the example to restore its synthetic tree and exit,
+  then repeated the build and tests successfully. Inventory regeneration
+  left the worktree clean.
+
+### Candidate archive
+
+Command from the clean source above, with six Cargo build jobs:
+
+```powershell
+pwsh -NoProfile -File scripts/release-preflight.ps1 -OutputDirectory <EMPTY_OUTPUT> -ExpectedTag v0.21.0-beta.1 -SkipDependencyInstall -SkipProjectVerification
+```
+
+The flags reuse the verified dependencies and local checks. The script still
+builds in independent source and Cargo target trees, checks the WebView2
+pin, and verifies the generated archives and manifests. This is a local
+candidate, with no annotated tag or public asset.
+
+- Passed. Both ZIPs are 729,831,594 bytes, and both manifests are identical.
+  Verified both files against their checksum files. SHA-256:
+  `b19bb2dab639242defb42b9561ccb0108429c8a273dae4a243938ce2aa76c10b`.
+  Native WebView frontend IPC and authenticated worker smoke passed from
+  the Unicode path extraction on a standard token.
+- The extracted scripts/verify-release.ps1 passed under PowerShell 7 and
+  Windows PowerShell 5.1 (304 files each). INSTALLER-NOTICES names the eight
+  updated crates. The browser package manifest digest is unchanged.
+- Built the locked, optimized fennevia-platform-windows release-transaction
+  example with the new crates and ran it with the exact extracted package
+  and pristine en-US 162.0.2. Install 26, unchanged Update 0, Disable 3,
+  Enable 3, Update after missing file 1, Repair with absent program
+  ownership 4, Uninstall 26. The original file inventory was restored.
+- The extracted fennevia-package.ps1 Update recognized Firefox 162 as
+  tested. tests/firefox-release-recovery.ps1 passed missing-frontend
+  hard-disable, stock start, update, re-enable and full recovered lifecycle.
+  The extracted Uninstall removed 26 entries. The --expect-stock run
+  verified zero owned residue and no Fennevia records. All test profiles
+  and copied programs were removed through the development helper.
+
+### Local cleanup and decision
+
+Automatic approval review rejected deletion of the superseded build staging
+directory and the temporary Firefox installer/extraction directory with
+only “blocked by policy”. Both remain local. The earlier staging directory
+is marked SUPERSEDED. No temporary instrumentation or test profile entered
+the package.
+
+**Hold publication** pending the manual gates listed above and hosted
+verification. The ZIP digest covers the candidate source exactly. The
+subsequent evidence-only commit is outside that package.
