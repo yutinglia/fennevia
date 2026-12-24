@@ -279,10 +279,10 @@ const createElement = (document, localName, options = {}) => {
 };
 
 const EDGE_LABELS = Object.freeze({
-  top: "Fennevia top controls surface",
-  left: "Fennevia tabs and address surface",
-  right: "Fennevia bookmarks surface",
-  bottom: "Fennevia downloads surface",
+  top: "Fennevia top panel",
+  left: "Fennevia left panel",
+  right: "Fennevia right panel",
+  bottom: "Fennevia bottom panel",
 });
 
 const FRAME_ENVIRONMENT_ATTRIBUTE = "data-fennevia-environment";
@@ -1161,6 +1161,7 @@ const getProductionAppMounts = (mountPoints) => {
 };
 
 const mountProductionShell = ({
+  addCleanup,
   localExtensions,
   browserWindow,
   buildId,
@@ -1194,29 +1195,20 @@ const mountProductionShell = ({
     windowKind,
   });
 
-  let disposeApp;
-  let bookmarksBridge;
-  let browserToolsBridge;
-  let downloadsBridge;
-  let navigationBridge;
-  let nativeUi;
-  let style;
-  let tabsBridge;
-  let toolbarWidgetsBridge;
-  let unsubscribeChromeStyle;
-  let urlbarCoverageBridge;
-  let urlbarSuggestionsBridge;
-  let windowControlsBridge;
-  let localeBridge;
-  let unsubscribeLocaleLabels;
-  const stopChromeStyle = () => {
-    if (typeof unsubscribeChromeStyle !== "function") {
-      return;
+  // Register resources as they are acquired. The window lifecycle clears the
+  // active gate first and drains this stack on both failed mount and disposal.
+  addCleanup(() => {
+    if (bridge.dispose()) {
+      logger.info({
+        event: "bridge.boundary-disposed",
+        phase: "firefox-context-dispose",
+        code: "FENNEVIA_FIREFOX_BRIDGE_DISPOSED",
+        windowKind,
+        opaqueId: contextId,
+        projectUri: BRIDGE_PROJECT_URI,
+      });
     }
-    const stop = unsubscribeChromeStyle;
-    unsubscribeChromeStyle = undefined;
-    stop();
-  };
+  });
   try {
     logger.info({
       event: "bridge.boundary-created",
@@ -1226,7 +1218,7 @@ const mountProductionShell = ({
       opaqueId: contextId,
       projectUri: BRIDGE_PROJECT_URI,
     });
-    nativeUi = createNativeUiController({
+    const nativeUi = createNativeUiController({
       window: browserWindow,
       frame,
       onError(error) {
@@ -1238,7 +1230,8 @@ const mountProductionShell = ({
         );
       },
     });
-    browserToolsBridge = createFirefoxBrowserToolsBridge({
+    addCleanup(() => nativeUi.dispose());
+    const browserToolsBridge = createFirefoxBrowserToolsBridge({
       beginNativePopupHandoff(panelId) {
         return nativeUi.beginPopupHandoff(panelId);
       },
@@ -1252,7 +1245,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    bookmarksBridge = createFirefoxBookmarksBridge({
+    addCleanup(() => browserToolsBridge.dispose());
+    const bookmarksBridge = createFirefoxBookmarksBridge({
       boundary: bridge,
       moduleLoader(uri) {
         return ChromeUtils.importESModule(uri);
@@ -1269,7 +1263,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    downloadsBridge = createFirefoxDownloadsBridge({
+    addCleanup(() => bookmarksBridge.dispose());
+    const downloadsBridge = createFirefoxDownloadsBridge({
       boundary: bridge,
       moduleLoader(uri) {
         return ChromeUtils.importESModule(uri);
@@ -1286,7 +1281,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    tabsBridge = createFirefoxTabsBridge({
+    addCleanup(() => downloadsBridge.dispose());
+    const tabsBridge = createFirefoxTabsBridge({
       beginNativePopupHandoff(panelId) {
         return nativeUi.beginPopupHandoff(panelId);
       },
@@ -1304,7 +1300,8 @@ const mountProductionShell = ({
       onError: reportError,
       window: browserWindow,
     });
-    navigationBridge = createFirefoxNavigationBridge({
+    addCleanup(() => tabsBridge.dispose());
+    const navigationBridge = createFirefoxNavigationBridge({
       boundary: bridge,
       onError(error) {
         requestFallback(
@@ -1318,7 +1315,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    urlbarCoverageBridge = createFirefoxUrlbarCoverageBridge({
+    addCleanup(() => navigationBridge.dispose());
+    const urlbarCoverageBridge = createFirefoxUrlbarCoverageBridge({
       boundary: bridge,
       onError(error) {
         requestFallback(
@@ -1335,7 +1333,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    urlbarSuggestionsBridge = createFirefoxUrlbarSuggestionsBridge({
+    addCleanup(() => urlbarCoverageBridge.dispose());
+    const urlbarSuggestionsBridge = createFirefoxUrlbarSuggestionsBridge({
       boundary: bridge,
       onError(error) {
         reportError(
@@ -1349,7 +1348,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
-    windowControlsBridge = createFirefoxWindowControlsBridge({
+    addCleanup(() => urlbarSuggestionsBridge.dispose());
+    const windowControlsBridge = createFirefoxWindowControlsBridge({
       boundary: bridge,
       onError(error) {
         requestFallback(
@@ -1363,6 +1363,8 @@ const mountProductionShell = ({
       },
       window: browserWindow,
     });
+    addCleanup(() => windowControlsBridge.dispose());
+    let localeBridge;
     try {
       localeBridge = createFirefoxLocaleBridge({
         boundary: bridge,
@@ -1377,8 +1379,8 @@ const mountProductionShell = ({
         },
         window: browserWindow,
       });
+      addCleanup(() => localeBridge.dispose());
     } catch (error) {
-      localeBridge = undefined;
       reportError(
         annotateShellLifecycleError(error, {
           code: error?.fenneviaCode ?? "FENNEVIA_FIREFOX_LOCALE_UNAVAILABLE",
@@ -1410,17 +1412,19 @@ const mountProductionShell = ({
       );
     };
     applyChromeHostLabels(localeApi.snapshot());
-    unsubscribeLocaleLabels = localeApi.subscribe(applyChromeHostLabels);
+    addCleanup(localeApi.subscribe(applyChromeHostLabels));
+    let toolbarWidgetsBridge;
     try {
       // Toolbar widget mirroring is an optional capability (ADR-044): a
       // creation failure must not block shell activation or native fallback.
       toolbarWidgetsBridge = createFirefoxToolbarWidgetsBridge({
         boundary: bridge,
         frame,
+        onFatalError: requestFallback,
         window: browserWindow,
       });
+      addCleanup(() => toolbarWidgetsBridge.dispose());
     } catch (error) {
-      toolbarWidgetsBridge = undefined;
       reportError(
         annotateShellLifecycleError(error, {
           code:
@@ -1439,10 +1443,10 @@ const mountProductionShell = ({
           );
         };
         applyChromeBackground(toolbarWidgetsBridge.toolbarWidgets.snapshot());
-        unsubscribeChromeStyle = toolbarWidgetsBridge.toolbarWidgets.subscribe(
-          (event) => {
+        addCleanup(
+          toolbarWidgetsBridge.toolbarWidgets.subscribe((event) => {
             applyChromeBackground(event.snapshot);
-          },
+          }),
         );
       } catch (error) {
         reportError(
@@ -1455,10 +1459,11 @@ const mountProductionShell = ({
         );
       }
     }
-    style = createElement(frame.ownerDocument, "style", {
+    const style = createElement(frame.ownerDocument, "style", {
       id: SHELL_APP_STYLE_ID,
       textContent: shellAppCss,
     });
+    addCleanup(() => style.remove());
     frame.insertBefore(style, mountPoints.surfaces.top.host);
 
     const frontend = loadProductionFrontend(targets.top);
@@ -1509,7 +1514,6 @@ const mountProductionShell = ({
         "shell-frontend-mount",
       );
     }
-    disposeApp = candidateDisposeApp;
     productionShellByFrame.set(frame, {
       bookmarksBridge,
       bridge,
@@ -1527,197 +1531,23 @@ const mountProductionShell = ({
       windowControlsBridge,
       localeBridge,
     });
-  } catch (error) {
-    productionShellByFrame.delete(frame);
-    style?.remove();
-    try {
-      bookmarksBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      browserToolsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      downloadsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      urlbarSuggestionsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      urlbarCoverageBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      if (typeof unsubscribeLocaleLabels === "function") {
-        unsubscribeLocaleLabels();
-      }
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      localeBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      windowControlsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      nativeUi?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      navigationBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      tabsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      stopChromeStyle();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      toolbarWidgetsBridge?.dispose();
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
-    try {
-      if (bridge.dispose()) {
-        logger.info({
-          event: "bridge.boundary-disposed",
-          phase: "firefox-context-dispose",
-          code: "FENNEVIA_FIREFOX_BRIDGE_DISPOSED",
-          windowKind,
-          opaqueId: contextId,
-          projectUri: BRIDGE_PROJECT_URI,
+    addCleanup(() => productionShellByFrame.delete(frame));
+    addCleanup(() => {
+      try {
+        candidateDisposeApp();
+      } catch (error) {
+        throw annotateShellLifecycleError(error, {
+          code: error?.fenneviaCode ?? "FENNEVIA_FRONTEND_UNMOUNT_FAILED",
+          phase: error?.fenneviaPhase ?? "shell-frontend-unmount",
         });
       }
-    } catch (cleanupError) {
-      reportError(cleanupError);
-    }
+    });
+  } catch (error) {
     throw annotateShellLifecycleError(error, {
       code: error?.fenneviaCode ?? "FENNEVIA_FRONTEND_MOUNT_FAILED",
       phase: error?.fenneviaPhase ?? "shell-frontend-mount",
     });
   }
-
-  return () => {
-    let firstError;
-    try {
-      disposeApp();
-    } catch (error) {
-      firstError ??= error;
-    }
-    productionShellByFrame.delete(frame);
-    try {
-      style?.remove();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      bookmarksBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      browserToolsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      downloadsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      urlbarSuggestionsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      urlbarCoverageBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      if (typeof unsubscribeLocaleLabels === "function") {
-        unsubscribeLocaleLabels();
-      }
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      localeBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      windowControlsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      nativeUi?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      navigationBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      tabsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      stopChromeStyle();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      toolbarWidgetsBridge?.dispose();
-    } catch (error) {
-      firstError ??= error;
-    }
-    try {
-      if (bridge.dispose()) {
-        logger.info({
-          event: "bridge.boundary-disposed",
-          phase: "firefox-context-dispose",
-          code: "FENNEVIA_FIREFOX_BRIDGE_DISPOSED",
-          windowKind,
-          opaqueId: contextId,
-          projectUri: BRIDGE_PROJECT_URI,
-        });
-      }
-    } catch (error) {
-      firstError ??= error;
-    }
-    if (firstError) {
-      throw annotateShellLifecycleError(firstError, {
-        code: firstError?.fenneviaCode ?? "FENNEVIA_FRONTEND_UNMOUNT_FAILED",
-        phase: firstError?.fenneviaPhase ?? "shell-frontend-unmount",
-      });
-    }
-  };
 };
 
 const checkProductionShell = async ({ mountPoints, windowKind }) => {

@@ -4,8 +4,6 @@ import {
   resolveEdgeAtPoint,
   type EdgeName,
 } from "../../app/edge-surfaces";
-import type { MessageKey } from "../../app/i18n";
-import type { SidePanelRole } from "../../app/toolbar-widgets-state";
 import {
   isIgnoredOwnedSurfacePointerOut,
   isPointInsideElement,
@@ -98,17 +96,4 @@ export const resolveWindowDragEdge = (
     .closest<HTMLElement>("[data-fennevia-edge-panel]")
     ?.getAttribute("data-fennevia-edge-panel");
   return isEdgeName(edge) ? edge : null;
-};
-
-export const labelKey = (
-  edge: EdgeName,
-  sidePanelRole: SidePanelRole | null,
-): MessageKey => {
-  if (edge === "top") {
-    return "surface.top";
-  }
-  if (edge === "bottom") {
-    return "surface.bottom";
-  }
-  return sidePanelRole === "tabs" ? "surface.tabs" : "surface.bookmarks";
 };

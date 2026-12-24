@@ -256,7 +256,7 @@
           </li>{/each}
       </ol>{/if}
     {#if preview.approval || applied?.elevationApproval}
-      <p class="notice">{text.writeWarning}</p>
+      <p class="notice">{text.writeWarning(preview.testedMajors)}</p>
       <label class="checkbox"
         ><input
           type="checkbox"

@@ -34,12 +34,12 @@
     toolbarLayoutParent,
     type BrowserToolbarWidgetsState,
     type BrowserToolbarWidgetsStateAdapter,
-    type ProjectWidgetId,
     type ToolbarLayoutDirection,
     type ToolbarLayoutNodeSnapshot,
     type ToolbarWidgetsEditOperation,
   } from "../../../app/toolbar-widgets-state";
   import type { BrowserWindowControlsStateAdapter } from "../../../app/window-controls-state";
+  import { findEnabledWidgetEdge } from "../../runtime/panel-layout";
   import FirefoxToolbarWidget from "./FirefoxToolbarWidget.svelte";
   import LayoutDragPreview from "./LayoutDragPreview.svelte";
   import ProjectWidget from "./ProjectWidget.svelte";
@@ -64,7 +64,6 @@
     onDismiss: (edge: EdgeName) => void;
     onFatalError: (error: unknown) => void;
     onOpenAddress: () => boolean;
-    onRevealProject: (id: ProjectWidgetId) => boolean;
     onSetCustomizeOpen: (open: boolean) => void;
     selectedInstanceId: string | null;
     shell: EdgeShellController;
@@ -99,6 +98,9 @@
   let autoScrollBlock = 0;
   let autoScrollTarget: HTMLElement | null = null;
   let rootDirection = $derived(defaultToolbarLayoutDirection(props.edge));
+  let bookmarksEdge = $derived(
+    findEnabledWidgetEdge(props.state?.snapshot, "bookmarks"),
+  );
   let nodes = $derived(props.state?.snapshot.layout[props.edge] ?? []);
   let revision = $derived(props.state?.revision ?? 0);
   let dragDescriptor = $derived(
@@ -850,7 +852,7 @@
                 onDismiss={props.onDismiss}
                 onFatalError={props.onFatalError}
                 onOpenAddress={props.onOpenAddress}
-                onRevealProject={props.onRevealProject}
+                {bookmarksEdge}
                 onSetCustomizeOpen={props.onSetCustomizeOpen}
                 shell={props.shell}
                 tabs={props.tabs}
@@ -860,6 +862,7 @@
               />
             {:else}
               <FirefoxToolbarWidget
+                onFatalError={props.onFatalError}
                 customizeOpen={props.customizeOpen}
                 edge={props.edge}
                 localeId={props.localeId}
@@ -891,6 +894,8 @@
     class:fennevia-composable-layout--column={rootDirection === "column"}
     class:fennevia-composable-layout--row={rootDirection === "row"}
     data-fennevia-composable-layout={props.edge}
+    inert={props.customizeOpen &&
+      props.state?.snapshot.layoutState === "reset-required"}
     data-fennevia-layout-drag-active={activeDrag ? true : undefined}
     data-fennevia-focus-fallback=""
     data-fennevia-layout-drop={dropPreview?.parentKey === "root"

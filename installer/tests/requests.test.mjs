@@ -2,6 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Requests } from "../ui/requests.ts";
+import { en, zh } from "../ui/i18n.ts";
+
+test("warnings describe only the selected release and omit support claims for recovery", () => {
+  for (const text of [en, zh]) {
+    assert.match(text.writeWarning([157]), /157/);
+    assert.doesNotMatch(text.writeWarning([157]), /162/);
+    assert.match(text.writeWarning([162]), /162/);
+    assert.doesNotMatch(text.writeWarning([162]), /157/);
+    assert.doesNotMatch(text.writeWarning([]), /\d/);
+  }
+});
 
 test("late completion cannot replace the new target or clear its busy state", async () => {
   const gate = new Requests();

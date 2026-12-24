@@ -30,7 +30,7 @@ enum Candidate {
     Firefox(PathBuf),
     Profile(PathBuf),
 }
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Choice {
     token: Uuid,
@@ -93,7 +93,6 @@ impl Session {
     fn scan(&mut self) -> Result<Scan> {
         self.execution.invalidate();
         let inventory = registry::scan()?;
-        self.candidates.clear();
         let mut saved_error = None;
         match Store::current_user()?.load() {
             Ok(snapshot) => {
@@ -106,6 +105,10 @@ impl Session {
                 saved_error = Some(e);
             }
         }
+        Ok(self.choices(inventory, saved_error))
+    }
+    fn choices(&mut self, inventory: registry::Inventory, saved_error: Option<Error>) -> Scan {
+        self.candidates.clear();
         let mut program_paths: BTreeMap<_, _> = inventory
             .programs
             .into_iter()
@@ -130,32 +133,31 @@ impl Session {
         {
             profile_paths.insert(paths::key(path), path.clone());
         }
-        let programs = program_paths
-            .into_values()
-            .map(|p| self.program(p))
+        let programs: BTreeMap<_, _> = program_paths
+            .into_iter()
+            .map(|(key, p)| (key, self.program(p)))
             .collect();
-        let profiles = profile_paths
-            .into_values()
-            .map(|p| self.profile(p, &inventory.profiles))
+        let profiles: BTreeMap<_, _> = profile_paths
+            .into_iter()
+            .map(|(key, p)| (key, self.profile(p, &inventory.profiles)))
             .collect();
         let saved = self
             .saved
             .targets
-            .clone()
-            .into_iter()
+            .iter()
             .map(|item| SavedChoice {
                 id: item.id,
-                firefox: self.program(item.firefox_path),
-                profile: self.profile(item.profile_path, &inventory.profiles),
+                firefox: programs[&paths::key(&item.firefox_path)].clone(),
+                profile: profiles[&paths::key(&item.profile_path)].clone(),
             })
             .collect();
-        Ok(Scan {
-            programs,
-            profiles,
+        Scan {
+            programs: programs.into_values().collect(),
+            profiles: profiles.into_values().collect(),
             saved,
             warnings: inventory.warnings,
             saved_error,
-        })
+        }
     }
 }
 pub fn lock(state: &Mutex<Session>) -> Result<std::sync::MutexGuard<'_, Session>> {
@@ -187,15 +189,7 @@ fn selected(session: &Session, firefox: Uuid, profile: Uuid) -> Result<Roots> {
         program: root.to_owned(),
         profile: profile.clone(),
     };
-    let pair = roots.read_ownership()?;
-    if !discovery::profiles(&registry::data_root()?)?
-        .iter()
-        .any(|p| paths::same(&p.path, profile))
-        && pair.present != [true, true]
-        && !worker::development(&roots)
-    {
-        return Err(Error::UnregisteredProfile);
-    }
+    worker::validate_profile(&roots)?;
     Ok(roots)
 }
 
@@ -448,4 +442,33 @@ pub async fn clear_targets(
     }
     Store::current_user()?.clear()?;
     lock(&state)?.scan()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_targets_share_choice_tokens_until_the_next_scan() {
+        let mut session = Session::default();
+        let root = std::env::temp_dir().join(Uuid::new_v4().to_string());
+        let browser = root.join("firefox.exe");
+        let profile = root.join("Profile");
+        session.manual_programs.push(browser.clone());
+        session.manual_profiles.push(profile.clone());
+        session.saved.add(browser, profile).unwrap();
+        let mut previous = None;
+        for _ in 0..2 {
+            let scan = session.choices(registry::Inventory::default(), None);
+            assert_eq!(scan.programs.len(), 1);
+            assert_eq!(scan.profiles.len(), 1);
+            assert_eq!(session.candidates.len(), 2);
+            assert_eq!(scan.saved[0].firefox.token, scan.programs[0].token);
+            assert_eq!(scan.saved[0].profile.token, scan.profiles[0].token);
+            if let Some(old) = previous {
+                assert!(!session.candidates.contains_key(&old));
+            }
+            previous = Some(scan.programs[0].token);
+        }
+    }
 }

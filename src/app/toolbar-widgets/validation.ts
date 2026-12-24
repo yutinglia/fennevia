@@ -20,45 +20,28 @@ import {
   ICON_TOKEN_PATTERN,
   PALETTE_TOKEN_PATTERN,
   isAllowedToolbarWidgetIconUrl,
-  toolbarWidgetKindSet,
-  toolbarZoneNameSet,
-  fenneviaToolbarActionSet,
-  toolbarPaletteKindSet,
-  toolbarPaletteFeatureGroupSet,
-  toolbarStyleThemeSet,
-  toolbarStyleDensitySet,
-  sidePanelLayoutSet,
+  toolbarWidgetKinds,
+  toolbarPaletteKinds,
+  toolbarPaletteFeatureGroups,
+  toolbarStyleThemes,
+  toolbarStyleDensities,
+  sidePanelLayouts,
   defaultEdgePanelDodgeMode,
   isEdgePanelDodgeMode,
-  progressLightSourceSet,
-  nonInteractiveKindSet,
+  progressLightSources,
+  nonInteractiveToolbarWidgetKinds,
   projectWidgetIdSet,
   projectWidgetStyleIds,
 } from "./contracts.ts";
 import type {
-  ToolbarWidgetKind,
-  ToolbarZoneName,
-  FenneviaToolbarAction,
   ProjectWidgetId,
   ProjectWidgetStyleId,
-  ToolbarPaletteKind,
-  ToolbarPaletteFeatureGroup,
-  ToolbarStyleTheme,
-  ToolbarStyleDensity,
-  ToolbarStyleColorKey,
-  SidePanelLayout,
-  ProgressLightSource,
   ShellPanelConfigSnapshot,
-  SidePanelEdge,
-  SidePanelRole,
   ToolbarWidgetSnapshot,
   ToolbarWidgetPartSnapshot,
   ToolbarPaletteEntrySnapshot,
   ToolbarStyleSnapshot,
-  ToolbarWidgetZones,
-  ToolbarLayoutDirection,
   ToolbarLayoutContainerPadding,
-  ToolbarLayoutWrapperKind,
   ToolbarLayoutNodeSnapshot,
   ToolbarLayoutZonesSnapshot,
   ToolbarLayoutLocation,
@@ -71,143 +54,40 @@ import {
   isProjectWidgetStyle,
 } from "./widget-styles.ts";
 
-export function isToolbarWidgetKind(
-  candidate: unknown,
-): candidate is ToolbarWidgetKind {
-  return (
-    typeof candidate === "string" &&
-    toolbarWidgetKindSet.has(candidate as ToolbarWidgetKind)
-  );
+// Infer each guard's type from the same closed list it checks at runtime.
+function stringChoiceGuard<T extends string>(choices: readonly T[]) {
+  const values = new Set<string>(choices);
+  return (value: unknown): value is T =>
+    typeof value === "string" && values.has(value);
 }
 
-export function isToolbarZoneName(
-  candidate: unknown,
-): candidate is ToolbarZoneName {
-  return (
-    typeof candidate === "string" &&
-    toolbarZoneNameSet.has(candidate as ToolbarZoneName)
-  );
-}
-
-const toolbarLayoutDirectionSet = new Set<ToolbarLayoutDirection>(
+export const isToolbarWidgetKind = stringChoiceGuard(toolbarWidgetKinds);
+export const isToolbarZoneName = stringChoiceGuard(toolbarZoneNames);
+export const isProjectWidgetStyleId = stringChoiceGuard(projectWidgetStyleIds);
+export const isToolbarLayoutDirection = stringChoiceGuard(
   toolbarLayoutDirections,
 );
-
-const toolbarLayoutContainerPaddingSet = new Set<ToolbarLayoutContainerPadding>(
+export const isToolbarLayoutContainerPadding = stringChoiceGuard(
   toolbarLayoutContainerPaddings,
 );
-
-const toolbarLayoutWrapperKindSet = new Set<ToolbarLayoutWrapperKind>(
+export const isToolbarLayoutWrapperKind = stringChoiceGuard(
   toolbarLayoutWrapperKinds,
 );
-
-const projectWidgetStyleIdSet = new Set<ProjectWidgetStyleId>(
-  projectWidgetStyleIds,
+export const isToolbarPaletteKind = stringChoiceGuard(toolbarPaletteKinds);
+export const isToolbarPaletteFeatureGroup = stringChoiceGuard(
+  toolbarPaletteFeatureGroups,
 );
-
-export function isProjectWidgetStyleId(
-  candidate: unknown,
-): candidate is ProjectWidgetStyleId {
-  return (
-    typeof candidate === "string" &&
-    projectWidgetStyleIdSet.has(candidate as ProjectWidgetStyleId)
-  );
-}
-
-export function isToolbarLayoutDirection(
-  candidate: unknown,
-): candidate is ToolbarLayoutDirection {
-  return (
-    typeof candidate === "string" &&
-    toolbarLayoutDirectionSet.has(candidate as ToolbarLayoutDirection)
-  );
-}
-
-export function isToolbarLayoutContainerPadding(
-  candidate: unknown,
-): candidate is ToolbarLayoutContainerPadding {
-  return (
-    typeof candidate === "string" &&
-    toolbarLayoutContainerPaddingSet.has(
-      candidate as ToolbarLayoutContainerPadding,
-    )
-  );
-}
-
-export function isToolbarLayoutWrapperKind(
-  candidate: unknown,
-): candidate is ToolbarLayoutWrapperKind {
-  return (
-    typeof candidate === "string" &&
-    toolbarLayoutWrapperKindSet.has(candidate as ToolbarLayoutWrapperKind)
-  );
-}
+export const isToolbarStyleTheme = stringChoiceGuard(toolbarStyleThemes);
+export const isToolbarStyleDensity = stringChoiceGuard(toolbarStyleDensities);
+export const isToolbarStyleColorKey = stringChoiceGuard(toolbarStyleColorKeys);
+export const isSidePanelLayout = stringChoiceGuard(sidePanelLayouts);
+export const isProgressLightSource = stringChoiceGuard(progressLightSources);
+const isNonInteractiveKind = stringChoiceGuard(
+  nonInteractiveToolbarWidgetKinds,
+);
 
 export function isToolbarPaletteToken(candidate: unknown): candidate is string {
   return typeof candidate === "string" && PALETTE_TOKEN_PATTERN.test(candidate);
-}
-
-export function isFenneviaToolbarAction(
-  candidate: unknown,
-): candidate is FenneviaToolbarAction {
-  return (
-    typeof candidate === "string" &&
-    fenneviaToolbarActionSet.has(candidate as FenneviaToolbarAction)
-  );
-}
-
-export function isToolbarPaletteKind(
-  candidate: unknown,
-): candidate is ToolbarPaletteKind {
-  return (
-    typeof candidate === "string" &&
-    toolbarPaletteKindSet.has(candidate as ToolbarPaletteKind)
-  );
-}
-
-export function isToolbarPaletteFeatureGroup(
-  candidate: unknown,
-): candidate is ToolbarPaletteFeatureGroup {
-  return (
-    typeof candidate === "string" &&
-    toolbarPaletteFeatureGroupSet.has(candidate as ToolbarPaletteFeatureGroup)
-  );
-}
-
-export function isToolbarStyleTheme(
-  candidate: unknown,
-): candidate is ToolbarStyleTheme {
-  return (
-    typeof candidate === "string" &&
-    toolbarStyleThemeSet.has(candidate as ToolbarStyleTheme)
-  );
-}
-
-export function isToolbarStyleDensity(
-  candidate: unknown,
-): candidate is ToolbarStyleDensity {
-  return (
-    typeof candidate === "string" &&
-    toolbarStyleDensitySet.has(candidate as ToolbarStyleDensity)
-  );
-}
-
-export function isSidePanelLayout(
-  candidate: unknown,
-): candidate is SidePanelLayout {
-  return (
-    typeof candidate === "string" &&
-    sidePanelLayoutSet.has(candidate as SidePanelLayout)
-  );
-}
-
-export function isProgressLightSource(
-  candidate: unknown,
-): candidate is ProgressLightSource {
-  return (
-    typeof candidate === "string" &&
-    progressLightSourceSet.has(candidate as ProgressLightSource)
-  );
 }
 
 export function createDefaultShellPanelConfig(): ShellPanelConfigSnapshot {
@@ -286,29 +166,13 @@ export function copyShellPanelConfigPartial(
   return Object.freeze(partial);
 }
 
-export function getSidePanelRole(
-  panels: ShellPanelConfigSnapshot,
-  edge: SidePanelEdge,
-): SidePanelRole {
-  const tabsEdge = panels.sidePanelLayout === "tabs-left" ? "left" : "right";
-  return edge === tabsEdge ? "tabs" : "bookmarks";
-}
-
-export function getSidePanelEdge(
-  panels: ShellPanelConfigSnapshot,
-  role: SidePanelRole,
-): SidePanelEdge {
-  const tabsEdge = panels.sidePanelLayout === "tabs-left" ? "left" : "right";
-  return role === "tabs" ? tabsEdge : tabsEdge === "left" ? "right" : "left";
-}
-
 export function isInteractiveToolbarWidget(
   widget: ToolbarWidgetSnapshot,
 ): boolean {
   return (
-    !nonInteractiveKindSet.has(widget.kind) &&
+    !isNonInteractiveKind(widget.kind) &&
     !widget.missing &&
-    (widget.handle !== "" || widget.fenneviaAction !== "")
+    widget.handle !== ""
   );
 }
 
@@ -344,16 +208,6 @@ const isBoundedStyleNumber = (
   Number.isSafeInteger(value) &&
   value >= bounds.min &&
   value <= bounds.max;
-
-const toolbarStyleColorKeySet = new Set<string>(toolbarStyleColorKeys);
-
-export function isToolbarStyleColorKey(
-  candidate: unknown,
-): candidate is ToolbarStyleColorKey {
-  return (
-    typeof candidate === "string" && toolbarStyleColorKeySet.has(candidate)
-  );
-}
 
 export function normalizeToolbarStyleColor(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -513,6 +367,26 @@ const requireBoundedString = (value: unknown, maxLength: number): string => {
   return value;
 };
 
+function readWidgetIcon(value: unknown): string {
+  const icon = requireBoundedString(value, 32);
+  if (icon !== "" && !ICON_TOKEN_PATTERN.test(icon)) {
+    throw createToolbarWidgetsStateError(
+      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID",
+    );
+  }
+  return icon;
+}
+
+function readWidgetIconUrl(value: unknown): string {
+  const iconUrl = requireBoundedString(value, ICON_URL_MAX_LENGTH);
+  if (!isAllowedToolbarWidgetIconUrl(iconUrl)) {
+    throw createToolbarWidgetsStateError(
+      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID",
+    );
+  }
+  return iconUrl;
+}
+
 export function copyToolbarWidgetPartSnapshot(
   candidate: ToolbarWidgetPartSnapshot,
 ): ToolbarWidgetPartSnapshot {
@@ -528,18 +402,8 @@ export function copyToolbarWidgetPartSnapshot(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID",
     );
   }
-  const icon = requireBoundedString(candidate.icon, 32);
-  if (icon !== "" && !ICON_TOKEN_PATTERN.test(icon)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID",
-    );
-  }
-  const iconUrl = requireBoundedString(candidate.iconUrl, ICON_URL_MAX_LENGTH);
-  if (!isAllowedToolbarWidgetIconUrl(iconUrl)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID",
-    );
-  }
+  const icon = readWidgetIcon(candidate.icon);
+  const iconUrl = readWidgetIconUrl(candidate.iconUrl);
   const label = requireBoundedString(candidate.label, LABEL_MAX_LENGTH);
   const valueText = requireBoundedString(candidate.valueText, LABEL_MAX_LENGTH);
   if (valueText !== "" && valueText !== label) {
@@ -569,7 +433,6 @@ export function copyToolbarWidgetSnapshot(
     typeof candidate.disabled !== "boolean" ||
     typeof candidate.missing !== "boolean" ||
     typeof candidate.handle !== "string" ||
-    typeof candidate.fenneviaAction !== "string" ||
     !Array.isArray(candidate.parts) ||
     candidate.parts.length > WIDGET_PART_MAX_ENTRIES
   ) {
@@ -577,38 +440,15 @@ export function copyToolbarWidgetSnapshot(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID",
     );
   }
-  const nonInteractive = nonInteractiveKindSet.has(candidate.kind);
-  const isFennevia = candidate.kind === "fennevia";
-  const isProject = candidate.kind === "project";
-  if (
-    (nonInteractive || isFennevia || isProject || candidate.missing) &&
-    candidate.handle !== ""
-  ) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
-    );
-  }
-  if (
-    !nonInteractive &&
-    !isFennevia &&
-    !isProject &&
+  const needsHandle =
     !candidate.missing &&
-    candidate.handle === ""
-  ) {
+    (candidate.kind === "built-in" || candidate.kind === "extension-action");
+  if (needsHandle !== (candidate.handle !== "")) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
     );
   }
-  if (
-    isFennevia
-      ? !isFenneviaToolbarAction(candidate.fenneviaAction)
-      : candidate.fenneviaAction !== ""
-  ) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ACTION_INVALID",
-    );
-  }
-  if ((isFennevia || isProject) && candidate.missing) {
+  if (candidate.kind === "project" && candidate.missing) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID",
     );
@@ -632,18 +472,8 @@ export function copyToolbarWidgetSnapshot(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID",
     );
   }
-  const icon = requireBoundedString(candidate.icon, 32);
-  if (icon !== "" && !ICON_TOKEN_PATTERN.test(icon)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID",
-    );
-  }
-  const iconUrl = requireBoundedString(candidate.iconUrl, ICON_URL_MAX_LENGTH);
-  if (!isAllowedToolbarWidgetIconUrl(iconUrl)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID",
-    );
-  }
+  const icon = readWidgetIcon(candidate.icon);
+  const iconUrl = readWidgetIconUrl(candidate.iconUrl);
   return Object.freeze({
     badgeBackground: requireBoundedString(
       candidate.badgeBackground,
@@ -655,7 +485,6 @@ export function copyToolbarWidgetSnapshot(
       COLOR_MAX_LENGTH,
     ),
     disabled: candidate.disabled,
-    fenneviaAction: candidate.fenneviaAction,
     handle: candidate.handle,
     icon,
     iconUrl,
@@ -679,25 +508,14 @@ export function copyToolbarPaletteEntrySnapshot(
     !isToolbarPaletteFeatureGroup(candidate.featureGroup) ||
     (isFeatureEntry && candidate.featureGroup === "") ||
     (!isFeatureEntry && candidate.featureGroup !== "") ||
-    typeof candidate.token !== "string" ||
-    !PALETTE_TOKEN_PATTERN.test(candidate.token)
+    !isToolbarPaletteToken(candidate.token)
   ) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_PALETTE_INVALID",
     );
   }
-  const icon = requireBoundedString(candidate.icon, 32);
-  if (icon !== "" && !ICON_TOKEN_PATTERN.test(icon)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID",
-    );
-  }
-  const iconUrl = requireBoundedString(candidate.iconUrl, ICON_URL_MAX_LENGTH);
-  if (!isAllowedToolbarWidgetIconUrl(iconUrl)) {
-    throw createToolbarWidgetsStateError(
-      "FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID",
-    );
-  }
+  const icon = readWidgetIcon(candidate.icon);
+  const iconUrl = readWidgetIconUrl(candidate.iconUrl);
   return Object.freeze({
     featureGroup: candidate.featureGroup,
     icon,
@@ -708,27 +526,24 @@ export function copyToolbarPaletteEntrySnapshot(
   });
 }
 
-export function createEmptyToolbarWidgetZones(): ToolbarWidgetZones {
-  return Object.freeze({
-    bottom: Object.freeze([]),
-    left: Object.freeze([]),
-    right: Object.freeze([]),
-    top: Object.freeze([]),
-  });
+export function isToolbarLayoutInstanceId(value: unknown): value is string {
+  return typeof value === "string" && /^layout-[1-9][0-9]{0,5}$/u.test(value);
 }
 
-const TOOLBAR_LAYOUT_INSTANCE_PATTERN = /^layout-[1-9][0-9]{0,5}$/u;
 const TOOLBAR_LAYOUT_MAX_DEPTH = 3;
 const TOOLBAR_LAYOUT_MAX_NODES = 128;
+
+const isBoundedIndex = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isSafeInteger(value) &&
+  value >= 0 &&
+  value <= ZONE_MAX_ENTRIES;
 
 export function copyToolbarLayoutPath(candidate: unknown): readonly number[] {
   if (
     !Array.isArray(candidate) ||
     candidate.length > TOOLBAR_LAYOUT_MAX_DEPTH + 1 ||
-    candidate.some(
-      (index) =>
-        !Number.isSafeInteger(index) || index < 0 || index > ZONE_MAX_ENTRIES,
-    )
+    candidate.some((index) => !isBoundedIndex(index))
   ) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID",
@@ -758,10 +573,7 @@ export function copyToolbarLayoutLocation(
 function copyToolbarLayoutNodes(
   candidate: unknown,
   depth: number,
-  state: Readonly<{
-    instanceIds: Set<string>;
-    total: { value: number };
-  }>,
+  instanceIds: Set<string>,
 ): readonly ToolbarLayoutNodeSnapshot[] {
   if (!Array.isArray(candidate) || candidate.length > ZONE_MAX_ENTRIES) {
     throw createToolbarWidgetsStateError(
@@ -776,18 +588,17 @@ function copyToolbarLayoutNodes(
       );
     }
     const node = rawNode as Record<string, unknown>;
-    state.total.value += 1;
+    const { instanceId } = node;
     if (
-      state.total.value > TOOLBAR_LAYOUT_MAX_NODES ||
-      typeof node.instanceId !== "string" ||
-      !TOOLBAR_LAYOUT_INSTANCE_PATTERN.test(node.instanceId) ||
-      state.instanceIds.has(node.instanceId)
+      instanceIds.size >= TOOLBAR_LAYOUT_MAX_NODES ||
+      !isToolbarLayoutInstanceId(instanceId) ||
+      instanceIds.has(instanceId)
     ) {
       throw createToolbarWidgetsStateError(
         "FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID",
       );
     }
-    state.instanceIds.add(node.instanceId);
+    instanceIds.add(instanceId);
     if (node.type === "item") {
       const projectId = node.projectId;
       if (
@@ -802,24 +613,17 @@ function copyToolbarLayoutNodes(
       const widget = copyToolbarWidgetSnapshot(
         node.widget as ToolbarWidgetSnapshot,
       );
-      const style =
-        node.style === undefined
-          ? projectId === ""
-            ? ""
-            : defaultProjectWidgetStyle(projectId as ProjectWidgetId)
-          : node.style;
       const defaultStyle =
         projectId === ""
           ? ""
           : defaultProjectWidgetStyle(projectId as ProjectWidgetId);
+      const style = node.style === undefined ? defaultStyle : node.style;
       if (
         (projectId === "") === (widget.kind === "project") ||
         typeof style !== "string" ||
-        (projectId === ""
+        (defaultStyle === ""
           ? style !== ""
-          : defaultStyle === ""
-            ? style !== ""
-            : !isProjectWidgetStyle(projectId as ProjectWidgetId, style)) ||
+          : !isProjectWidgetStyle(projectId as ProjectWidgetId, style)) ||
         Object.keys(node).some(
           (key) =>
             !["instanceId", "projectId", "style", "type", "widget"].includes(
@@ -833,7 +637,7 @@ function copyToolbarLayoutNodes(
       }
       nodes.push(
         Object.freeze({
-          instanceId: node.instanceId,
+          instanceId,
           projectId: projectId as ProjectWidgetId | "",
           style: style as ProjectWidgetStyleId | "",
           type: "item" as const,
@@ -854,8 +658,12 @@ function copyToolbarLayoutNodes(
     ) {
       nodes.push(
         Object.freeze({
-          children: copyToolbarLayoutNodes(node.children, depth + 1, state),
-          instanceId: node.instanceId,
+          children: copyToolbarLayoutNodes(
+            node.children,
+            depth + 1,
+            instanceIds,
+          ),
+          instanceId,
           kind: node.kind,
           type: "wrapper" as const,
         }),
@@ -881,9 +689,9 @@ function copyToolbarLayoutNodes(
     }
     nodes.push(
       Object.freeze({
-        children: copyToolbarLayoutNodes(node.children, depth + 1, state),
+        children: copyToolbarLayoutNodes(node.children, depth + 1, instanceIds),
         direction: node.direction,
-        instanceId: node.instanceId,
+        instanceId,
         padding: (node.padding ?? "none") as ToolbarLayoutContainerPadding,
         type: "container" as const,
       }),
@@ -909,15 +717,12 @@ export function copyToolbarLayoutZonesSnapshot(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID",
     );
   }
-  const state = {
-    instanceIds: new Set<string>(),
-    total: { value: 0 },
-  };
+  const instanceIds = new Set<string>();
   return Object.freeze(
     Object.fromEntries(
       toolbarZoneNames.map((zone) => [
         zone,
-        copyToolbarLayoutNodes(candidate[zone], 0, state),
+        copyToolbarLayoutNodes(candidate[zone], 0, instanceIds),
       ]),
     ),
   ) as ToolbarLayoutZonesSnapshot;
@@ -929,12 +734,11 @@ export function createUnavailableToolbarWidgetsSnapshot(): ToolbarWidgetsSnapsho
     available: false,
     canEdit: false,
     layout: createEmptyToolbarLayoutZones(),
-    layoutCustomized: false,
+    layoutState: "default",
     palette: Object.freeze([]),
     panels: createDefaultShellPanelConfig(),
     panelsCustomized: false,
     style: createDefaultToolbarStyle(),
-    zones: createEmptyToolbarWidgetZones(),
   });
 }
 
@@ -947,55 +751,33 @@ export function copyToolbarWidgetsSnapshot(
     typeof candidate.available !== "boolean" ||
     typeof candidate.allowMultiplePlacements !== "boolean" ||
     typeof candidate.canEdit !== "boolean" ||
-    typeof candidate.layoutCustomized !== "boolean" ||
+    (candidate.layoutState !== "default" &&
+      candidate.layoutState !== "customized" &&
+      candidate.layoutState !== "reset-required") ||
     typeof candidate.panelsCustomized !== "boolean" ||
     !Array.isArray(candidate.palette) ||
     candidate.palette.length > PALETTE_MAX_ENTRIES ||
     !candidate.layout ||
-    typeof candidate.layout !== "object" ||
-    !candidate.zones ||
-    typeof candidate.zones !== "object"
+    typeof candidate.layout !== "object"
   ) {
     throw createToolbarWidgetsStateError(
       "FENNEVIA_TOOLBAR_WIDGETS_STATE_SNAPSHOT_INVALID",
     );
-  }
-  const zoneEntries: Array<
-    readonly [ToolbarZoneName, readonly ToolbarWidgetSnapshot[]]
-  > = [];
-  for (const zone of toolbarZoneNames) {
-    const widgets = candidate.zones[zone];
-    if (!Array.isArray(widgets) || widgets.length > ZONE_MAX_ENTRIES) {
-      throw createToolbarWidgetsStateError(
-        "FENNEVIA_TOOLBAR_WIDGETS_STATE_ZONE_INVALID",
-      );
-    }
-    zoneEntries.push([
-      zone,
-      Object.freeze(widgets.map(copyToolbarWidgetSnapshot)),
-    ]);
   }
   return Object.freeze({
     allowMultiplePlacements: candidate.allowMultiplePlacements,
     available: candidate.available,
     canEdit: candidate.canEdit,
     layout: copyToolbarLayoutZonesSnapshot(candidate.layout),
-    layoutCustomized: candidate.layoutCustomized,
+    layoutState: candidate.layoutState,
     palette: Object.freeze(
       candidate.palette.map(copyToolbarPaletteEntrySnapshot),
     ),
     panels: copyShellPanelConfigSnapshot(candidate.panels),
     panelsCustomized: candidate.panelsCustomized,
     style: copyToolbarStyleSnapshot(candidate.style),
-    zones: Object.freeze(Object.fromEntries(zoneEntries)) as ToolbarWidgetZones,
   });
 }
-
-const isBoundedIndex = (value: unknown): value is number =>
-  typeof value === "number" &&
-  Number.isSafeInteger(value) &&
-  value >= 0 &&
-  value <= ZONE_MAX_ENTRIES;
 
 const isEditRevision = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -1009,30 +791,9 @@ export function copyToolbarWidgetsEditOperation(
     );
   }
   switch (candidate.type) {
-    case "add": {
-      if (
-        typeof candidate.token !== "string" ||
-        !PALETTE_TOKEN_PATTERN.test(candidate.token) ||
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        index: candidate.index,
-        revision: candidate.revision,
-        token: candidate.token,
-        type: "add" as const,
-        zone: candidate.zone,
-      });
-    }
     case "add-node": {
       if (
-        typeof candidate.token !== "string" ||
-        !PALETTE_TOKEN_PATTERN.test(candidate.token) ||
+        !isToolbarPaletteToken(candidate.token) ||
         !isToolbarZoneName(candidate.zone) ||
         !isBoundedIndex(candidate.index) ||
         !isEditRevision(candidate.revision)
@@ -1047,64 +808,6 @@ export function copyToolbarWidgetsEditOperation(
         revision: candidate.revision,
         token: candidate.token,
         type: "add-node" as const,
-        zone: candidate.zone,
-      });
-    }
-    case "add-container": {
-      if (
-        !isToolbarLayoutDirection(candidate.direction) ||
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        direction: candidate.direction,
-        index: candidate.index,
-        parentPath: copyToolbarLayoutPath(candidate.parentPath),
-        revision: candidate.revision,
-        type: "add-container" as const,
-        zone: candidate.zone,
-      });
-    }
-    case "move": {
-      if (
-        !isToolbarZoneName(candidate.fromZone) ||
-        !isToolbarZoneName(candidate.toZone) ||
-        !isBoundedIndex(candidate.fromIndex) ||
-        !isBoundedIndex(candidate.toIndex) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        fromIndex: candidate.fromIndex,
-        fromZone: candidate.fromZone,
-        revision: candidate.revision,
-        toIndex: candidate.toIndex,
-        toZone: candidate.toZone,
-        type: "move" as const,
-      });
-    }
-    case "remove": {
-      if (
-        !isToolbarZoneName(candidate.zone) ||
-        !isBoundedIndex(candidate.index) ||
-        !isEditRevision(candidate.revision)
-      ) {
-        throw createToolbarWidgetsStateError(
-          "FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID",
-        );
-      }
-      return Object.freeze({
-        index: candidate.index,
-        revision: candidate.revision,
-        type: "remove" as const,
         zone: candidate.zone,
       });
     }

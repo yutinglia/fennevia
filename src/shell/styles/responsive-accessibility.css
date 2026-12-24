@@ -6,16 +6,6 @@
     --fennevia-edge-bottom-height: 78px;
   }
 
-  #fennevia-shell-frame-host .fennevia-address-launcher {
-    padding: var(--fennevia-space-2);
-  }
-
-  #fennevia-shell-frame-host
-    .fennevia-address-launcher
-    .fennevia-address-launcher__button {
-    min-block-size: 36px;
-  }
-
   #fennevia-shell-frame-host .fennevia-address-popup-root:not([hidden]) {
     padding-block-start: 18px;
   }
@@ -27,16 +17,6 @@
 
   #fennevia-shell-frame-host .fennevia-address-popup__suggestions {
     max-block-size: min(38vh, 248px);
-  }
-
-  #fennevia-shell-frame-host .fennevia-navigation {
-    gap: 4px;
-    padding-inline: 6px;
-  }
-
-  #fennevia-shell-frame-host .fennevia-navigation__leading,
-  #fennevia-shell-frame-host .fennevia-navigation__trailing {
-    gap: 4px;
   }
 
   #fennevia-shell-frame-host .fennevia-downloads {
@@ -60,24 +40,6 @@
   }
 }
 
-@media (max-width: 1180px) {
-  #fennevia-shell-frame-host .fennevia-browser-tools__secondary {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  #fennevia-shell-frame-host .fennevia-navigation .fennevia-navigation__private,
-  #fennevia-shell-frame-host [data-fennevia-toolbar-widgets="top"] {
-    display: none;
-  }
-
-  #fennevia-shell-frame-host[data-fennevia-customize-active]
-    [data-fennevia-toolbar-widgets="top"] {
-    display: flex;
-  }
-}
-
 @media (max-width: 700px) {
   #fennevia-shell-frame-host .fennevia-address-popup__utilities {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -85,16 +47,6 @@
 
   #fennevia-shell-frame-host .fennevia-address-popup__native-access {
     grid-column: 1 / -1;
-  }
-
-  #fennevia-shell-frame-host
-    .fennevia-navigation
-    .fennevia-browser-tools__button:not(
-      [data-fennevia-browser-tool="extensions"],
-      [data-fennevia-browser-tool="application-menu"],
-      [data-fennevia-action="customize-shell"]
-    ) {
-    display: none;
   }
 }
 
@@ -160,23 +112,6 @@
 
   #fennevia-shell-frame-host .fennevia-address-popup__utility-copy {
     flex-wrap: wrap;
-  }
-
-  #fennevia-shell-frame-host
-    .fennevia-navigation
-    .fennevia-navigation__button[data-fennevia-action="forward"],
-  #fennevia-shell-frame-host
-    .fennevia-navigation
-    .fennevia-navigation__button[data-fennevia-action="home"],
-  #fennevia-shell-frame-host
-    .fennevia-navigation
-    .fennevia-browser-tools__button[data-fennevia-browser-tool="extensions"] {
-    display: none;
-  }
-
-  #fennevia-shell-frame-host .fennevia-navigation {
-    gap: 3px;
-    padding-inline: 4px;
   }
 }
 
@@ -526,7 +461,6 @@
     forced-color-adjust: none;
   }
 
-  #fennevia-shell-frame-host .fennevia-address-launcher__cluster,
   #fennevia-shell-frame-host .fennevia-address-popup__utility,
   #fennevia-shell-frame-host .fennevia-address-popup__field-shell,
   #fennevia-shell-frame-host .fennevia-address-popup__field-shell:focus-within,
@@ -685,19 +619,6 @@
 
   #fennevia-shell-frame-host .fennevia-progress-light__beam {
     background: Highlight;
-    box-shadow: none;
-  }
-
-  #fennevia-shell-frame-host .fennevia-window-controls,
-  #fennevia-shell-frame-host
-    :is(
-      .fennevia-navigation__controls,
-      .fennevia-browser-tools,
-      .fennevia-toolbar-widgets
-    ) {
-    color: CanvasText;
-    background: Canvas;
-    border-color: CanvasText;
     box-shadow: none;
   }
 

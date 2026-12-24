@@ -72,10 +72,6 @@
   }
   function useSaved(item: SavedChoice) {
     if (busy || !item.firefox.available || !item.profile.available) return;
-    if (!data.programs.some((p) => p.token === item.firefox.token))
-      data.programs = [...data.programs, item.firefox];
-    if (!data.profiles.some((p) => p.token === item.profile.token))
-      data.profiles = [...data.profiles, item.profile];
     firefox = item.firefox.token;
     profile = item.profile.token;
     result = "";

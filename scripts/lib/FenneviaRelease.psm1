@@ -249,7 +249,8 @@ function Read-FenneviaReleaseJson {
         [string] $Path,
 
         [Parameter(Mandatory)]
-        [string] $Description
+        [string] $Description,
+        [ref] $Sha256
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
@@ -257,7 +258,16 @@ function Read-FenneviaReleaseJson {
     }
     Assert-FenneviaReleaseNoReparseAncestor -Path $Path
     try {
-        $value = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json
+        $bytes = [IO.File]::ReadAllBytes($Path)
+        $utf8 = New-Object Text.UTF8Encoding($false, $true)
+        $value = $utf8.GetString($bytes).TrimStart([char] 0xFEFF) | ConvertFrom-Json
+        if ($null -ne $Sha256) {
+            $algorithm = [Security.Cryptography.SHA256]::Create()
+            try {
+                $Sha256.Value = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+            }
+            finally { $algorithm.Dispose() }
+        }
     }
     catch {
         throw "$Description is not valid JSON."
@@ -650,7 +660,8 @@ function Test-FenneviaReleaseTree {
     Assert-FenneviaReleaseNoReparseAncestor -Path $canonicalRoot
 
     $releaseManifestPath = Join-FenneviaReleaseRootPath -Root $canonicalRoot -RelativePath "RELEASE-MANIFEST.json"
-    $releaseManifest = Read-FenneviaReleaseJson -Path $releaseManifestPath -Description "The release manifest"
+    $releaseHash = ""
+    $releaseManifest = Read-FenneviaReleaseJson -Path $releaseManifestPath -Description "The release manifest" -Sha256 ([ref] $releaseHash)
     Assert-FenneviaReleaseExactProperties -InputObject $releaseManifest -Properties @(
         "schemaVersion",
         "packageId",
@@ -769,8 +780,9 @@ function Test-FenneviaReleaseTree {
     foreach ($path in $expectedStaticPaths) {
         [void] $expectedPaths.Add($path)
     }
+    $native = New-Object 'Collections.Generic.Dictionary[string,object]' ([StringComparer]::Ordinal)
     if (Test-Path -LiteralPath (Join-Path $canonicalRoot 'INSTALLER-MANIFEST.json')) {
-        foreach ($path in @(Get-FenneviaNativeDistributionPaths -Root $canonicalRoot)) { [void] $expectedPaths.Add($path) }
+        foreach ($path in @(Get-FenneviaNativeDistributionPaths -Root $canonicalRoot -VerifiedFiles $native)) { [void] $expectedPaths.Add($path) }
     }
     foreach ($file in @($packageManifest.files)) {
         $scope = [string] $file.scope
@@ -807,7 +819,15 @@ function Test-FenneviaReleaseTree {
             throw "A release manifest file is missing."
         }
         $item = Get-Item -Force -LiteralPath $filePath
-        if ($item.Length -ne $size -or (Get-FenneviaReleaseSha256 -Path $filePath) -cne $hash) {
+        # Reuse native file checks only within this validation pass. The outer
+        # manifest must independently agree on both the exact size and digest.
+        if ($native.ContainsKey($path)) {
+            $verified = $native[$path]
+            if ($item.Length -ne $size -or [long] $verified.size -ne $size -or $verified.sha256 -cne $hash) {
+                throw "The release and native installer inventories disagree."
+            }
+        }
+        elseif ($item.Length -ne $size -or (Get-FenneviaReleaseSha256 -Path $filePath) -cne $hash) {
             throw "A release file does not match its recorded size and SHA-256."
         }
     }
@@ -834,6 +854,7 @@ function Test-FenneviaReleaseTree {
         Tag = "v$version"
         ArchiveName = $archiveName
         PackageManifestSha256 = $packageManifestHash
+        ReleaseManifestSha256 = $releaseHash
         FileCount = $treeFiles.Count
         Manifest = $releaseManifest
     }

@@ -132,10 +132,7 @@ test("missing Services.locale falls back to English without failing health", () 
     true,
   );
   assert.equal(controller.locale.snapshot().id, "en");
-  assert.equal(
-    getShellChromeHostLabel("en", "top"),
-    "Fennevia top controls surface",
-  );
+  assert.equal(getShellChromeHostLabel("en", "top"), "Fennevia top panel");
   assert.equal(controller.dispose(), true);
   assert.deepEqual(errors, []);
 });

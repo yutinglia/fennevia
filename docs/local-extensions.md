@@ -52,6 +52,9 @@ Fennevia 使用自己的副本。原下載檔移動或刪除不影響之後載�
 - registry 無法安全讀取時，會保留資料並停止服務。先關閉 Firefox，備份
   profile 的 `fennevia/local-extensions`。必要時手動移走這個專用資料目錄，
   再啟動重新加入；不要修改 Firefox 的 `extensions.json` 或第三方 storage。
+- 若「全部停用」只完成一部分，程式會繼續處理其他可確認由本工具管理的套件。
+  仍在執行的項目可以逐一重試，也可以重新按「全部停用」。若有來源衝突，請先到
+  Firefox 原生附加元件管理員確認。下次啟動的恢復設定與當前執行狀態分開處理。
 - 可在 `about:config` 將 `fennevia.localExtensions.enabled` 設為 false，
   阻止下次自動恢復。這個 preference 不會即時停用已載入的項目；即時停用
   請使用本管理器「全部停用」或 Firefox 原生管理員。

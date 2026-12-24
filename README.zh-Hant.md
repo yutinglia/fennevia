@@ -4,7 +4,7 @@
 
 ![Fennevia「Browse Your Way」品牌字樣，搭配模組化四邊瀏覽器介面藍圖](docs/media/fennevia-customize-hero.png)
 
-_這是呈現 Fennevia 模組化瀏覽器介面的原創品牌主視覺；下方另有目前版本的實機擷取畫面。_
+_這是呈現 Fennevia 模組化瀏覽器介面的原創品牌主視覺；下方的實機擷取畫面來自 0.18 版。_
 
 Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為中心的瀏覽器介面。它讓網頁保持在畫面主體，並把瀏覽器控制項放到四個平時隱藏、需要時才浮現的邊緣面板。
 
@@ -58,7 +58,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 
 ### 新版四邊預設布局
 
-![網址列與分頁內容對齊，並包含書籤及下載狀態的目前 Fennevia 布局](docs/media/fennevia-layout-showcase.png)
+![網址列與分頁內容對齊，並包含書籤及下載狀態的 Fennevia 0.18 布局](docs/media/fennevia-layout-showcase.png)
 
 ### 自訂整個瀏覽器介面
 
@@ -109,27 +109,7 @@ Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目�
 
 ## 目前進度
 
-Fennevia 已經超越首個四邊介面 MVP。目前預發行版亦包括 Fennevia 自有的 widget 編輯器，可把 widget 即時拖放到四個邊緣；分頁式自訂抽屜、遮暗並阻擋網站點擊的自訂模式背景層，以及可選精簡視窗；Firefox 原生多選分頁、固定的釘選分頁區，以及中鍵／快速鍵開新分頁插在目前分頁之後；書籤快取圖示與中鍵開新分頁；具可見跨視窗落點預覽、跨視窗轉移及 Firefox 原生分離視窗路徑的空間式分頁拖曳；有限度的外觀、面板角色、燈條來源與邊緣互動設定；預設跟隨 Firefox 設計 token；英文與繁體中文介面；啟動首幀隱藏原生工具列；以及 Windows 的 `FenneviaSetup.exe` 安裝精靈。
-
-目前預發行版亦會把 Firefox 自己每個視窗的 Urlbar provider manager 所產生、經限制的結果投影到中央 combobox。搜尋引擎、供應器選擇、排序、搜尋建議／私密視窗政策及結果執行仍由 Firefox 負責。一般結果會交回 Firefox 的 `pickResult`；豐富或未知結果則開啟完整原生網址列。這項工作已有針對性測試，以及 Firefox 154 的供應器合約、正式面板、故障注入與發行探針；具代表性的供應器矩陣仍未完成。
-
-此版本新增以主要功能為先的元件庫與可選版面指南、較精簡的搜尋優先網址彈出面板、首次空白零前綴 Urlbar 查詢的一次性有界重試、窄視窗四面板重排，以及更安全的分頁分離意圖判斷。巢狀版面處理器不再取消子分頁的拖曳生命週期；已知 Firefox 內建 widget 亦會先使用同步 Fluent 名稱，再退回舊式查詢。
-
-此版本會讓啟動器維持精簡，但在新開啟的編輯器取得焦點時使用 Firefox 保留的完整網址；亦保留使用 token 的垂直留白，改由有標準內距的父 Row 統一負責網址列與分頁列的水平對齊、維持固定高度 Top 的安全內距，並提供上述可選的 Row／Column 標準內容內距。新版預設已採用這個四面配置，自訂模式也會遮暗並阻擋網站指標操作。窄視窗 Top 的捲軸可以拖曳，其餘空白標題列區域仍可拖曳視窗。中央網址面板保留原有間距。這些變更已包含在 `v0.18.0-beta.1` 壓縮檔。
-
-此版本已修正 Firefox 155.0.1 的建議結果執行與非同步搜尋模式接手問題。修正後的網址列探針在 155.0.1 與 154.0.1 通過，155 的核心功能、生命週期及回復檢查亦通過。搜尋模式項目會保留輸入並交由 Firefox 完整原生網址列處理。這些修正已包含在公開的 `v0.19.0-beta.1` 壓縮檔中；已測範圍與剩餘發行檢查請見 [Firefox 155 調查紀錄（英文）](docs/research/firefox-155-compatibility.md)。
-
-此版本亦已修正 Firefox 157 Nova 造成浮動面板背景幾乎透明的問題。157.0 的背景不透明度與原生網址列實機探針已通過；套件已將 157 列入有驗證紀錄的主版本。其餘主題、原生介面、安全警告與發行檢查請見 [Firefox 157 調查紀錄（英文）](docs/research/firefox-157-compatibility.md)。
-
-原生確認框也可在工具列維持隱藏時正常顯示，並避免對話框關閉後殘留顯示狀態；八個 Firefox 157 實機案例已通過，包含未儲存分頁的取消與確認。必要的原生介面與錯誤回復仍保留，詳見 [原生對話框調查（英文）](docs/research/firefox-157-native-dialogs.md)。
-
-上述修正已隨 `0.19.0-beta.1` 發布，套件相容性資料新增 Firefox 157.0。確切套件證據見 [發行驗證紀錄（英文）](docs/research/firefox-157-0.19.0-beta.1-release-validation.md)。擁有者已明確核准本次預覽版的人工／硬體驗證例外；未執行的項目仍如實標為 `not run`。
-
-此版本另加入下載按鈕與狀態小工具的進度圈，讓窄面板捲動時仍可使用視窗控制按鈕，開放側面板水平捲動，並修正書籤中鍵開啟時所有新增分頁圖示同時出現的問題（ADR-091）。
-
-同次修正也處理背景 Firefox 把面板範圍內的滑鼠離開事件誤判為雜訊、導致面板不隱藏的路徑。前景／背景視窗的事件探針已通過；實際滑鼠跨到其他程式的情境仍待使用者確認。
-
-`0.19.0-beta.1` 發行版已在 Firefox 157.0 重跑完整的自動化生命週期、回復、效能對照、可重現封裝、解壓包安裝生命週期、獨立下載公開套件驗證與公開套件復原矩陣。完整的 Firefox 實機視覺、輔助科技、帳號／裝置、原生彈出面板定位、完整自訂模式、啟動首幀、GUI 安裝流程、全新設定檔第一次零前綴查詢，以及具代表性的 Urlbar 供應器測試矩陣仍未完成。因此目前主要欠缺的是相容性與發行驗證，而不是核心瀏覽器介面功能。詳情請參閱[目前專案狀態（英文）](docs/current-status.md)，當中整理了已完成能力、證據邊界、已知風險及建議優先次序。
+[目前專案狀態（英文）](docs/current-status.md)整理了最近的驗證結果、已知限制和優先事項。[發行驗證紀錄（英文）](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)分別列出本機測試套件和公開 ZIP 的驗證範圍。
 
 ## 安裝
 
@@ -139,9 +119,9 @@ Fennevia 已經超越首個四邊介面 MVP。目前預發行版亦包括 Fennev
 2. 為 Fennevia 建立或選擇一個**專用設定檔**。
 3. 記下該設定檔的 **Root Directory（根目錄）**。設定檔必須已向 Firefox 註冊；透過 `about:profiles` 建立的設定檔符合此要求。
 4. 找出準備使用的 `firefox.exe`。常見位置是 `C:\Program Files\Mozilla Firefox\firefox.exe`。
-5. 關閉所有正在使用該程式或設定檔的 Firefox 視窗、Browser Console 及 Browser Toolbox。
+5. 關閉所有 Firefox 視窗、Browser Console 及 Browser Toolbox。原生安裝程式也會檢查其他安裝位置是否仍有 `firefox.exe` 正在執行。
 
-若 Firefox 安裝在受系統保護的位置，寫入 AutoConfig 可能需要系統管理員權限。Fennevia Setup 只有在你選擇「以系統管理員繼續」後才會顯示 Windows 權限提示，不會在開啟精靈時自動提權。
+請以一般使用者身分開啟 Fennevia Setup。若以系統管理員身分開啟，安裝介面會拒絕啟動。
 
 ### 2. 下載並驗證發行檔
 
@@ -162,7 +142,7 @@ if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 
 ### 3. 預覽安裝變更
 
-解壓縮 ZIP，在解壓後的 Fennevia 目錄雙擊 `FenneviaSetup.exe`。請自行選擇 `firefox.exe` 與一個已註冊的設定檔**名稱**。Fennevia 不會預先選取 Firefox 預設設定檔。請先閱讀 153／154／157／159／162 的測試範圍警告，再檢查相對路徑的變更計畫並確認套用。在較新 Firefox 上確認安裝，並不保證介面能繼續正常運作。若所選 Firefox 程式資料夾無法寫入，請使用畫面上的系統管理員接續操作並同意 Windows 提示。
+解壓縮 ZIP，在解壓後的 Fennevia 目錄雙擊 `FenneviaSetup.exe`。請自行選擇 `firefox.exe` 與一個已註冊的設定檔**名稱**。Fennevia 不會預先選取 Firefox 預設設定檔。請先閱讀相容性警告，再檢查預覽中各個相對路徑的變更。若選用預設設定檔，還需要另外確認一次。
 
 請保留此解壓資料夾。進階使用者仍可使用 PowerShell 主控台：
 
@@ -185,7 +165,9 @@ README 的指令使用 PowerShell 7（`pwsh`）。套件亦已使用 Windows Pow
 
 ### 4. 正式安裝
 
-在 Fennevia Setup 檢查預覽後，確認畫面上的變更計劃。對應的指令列寫法是再執行一次不含 `-WhatIf` 的命令：
+確認預覽的變更計畫。若安裝程式提示因無法寫入 Firefox 程式資料夾而已還原變更，請選擇「繼續並請求 Windows 管理員核准」，並以同一帳戶核准 Windows 提示。只有執行變更的背景程式會取得管理員權限。
+
+若使用指令列安裝，請移除 `-WhatIf` 後再次執行。
 
 ```powershell
 pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
@@ -193,7 +175,7 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
   -ProfileMode Registered
 ```
 
-使用所選設定檔啟動 Firefox。請保留完整的解壓目錄或原始 ZIP；更新、修復、重新啟用及部分復原操作會驗證原始套件內容。
+使用所選設定檔啟動 Firefox。**請保留原始 ZIP，並記下安裝或最後一次更新時使用的是 Setup 還是 PowerShell。** 重新啟用或修復遺失的安裝紀錄時，請使用相同工具和套件。兩種工具對套件來源的[紀錄方式不同（英文）](docs/installation.md#4-ownership-and-conflicts)，交替使用可能遭拒。
 
 更新、停用、修復、重新啟用及移除指令請參閱：
 

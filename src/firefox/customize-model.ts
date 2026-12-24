@@ -3,10 +3,7 @@ import {
   copyShellPanelConfigSnapshot,
   createDefaultShellPanelConfig,
   createDefaultToolbarStyle,
-  isFenneviaToolbarAction,
-  isToolbarZoneName,
   toolbarZoneNames,
-  type FenneviaToolbarAction,
   type ToolbarStyleSnapshot,
   type ShellPanelConfigSnapshot,
   type ToolbarZoneName,
@@ -24,10 +21,13 @@ const customizeSpecialKindSet = new Set<CustomizeSpecialKind>(
   customizeSpecialKinds,
 );
 
+// Only the version-1 reader understands the former flat action kind.
+type LegacyAction = "show-bookmarks" | "show-downloads" | "show-translate";
+
 export type CustomizeLayoutEntry =
   | Readonly<{ id: string; type: "widget" }>
   | Readonly<{ kind: CustomizeSpecialKind; type: "special" }>
-  | Readonly<{ id: FenneviaToolbarAction; type: "fennevia" }>;
+  | Readonly<{ id: LegacyAction; type: "fennevia" }>;
 
 export type CustomizeLayoutZones = Readonly<
   Record<ToolbarZoneName, readonly CustomizeLayoutEntry[]>
@@ -87,7 +87,12 @@ export function copyCustomizeLayoutEntry(
   if (entry.type === "special" && isCustomizeSpecialKind(entry.kind)) {
     return Object.freeze({ kind: entry.kind, type: "special" as const });
   }
-  if (entry.type === "fennevia" && isFenneviaToolbarAction(entry.id)) {
+  if (
+    entry.type === "fennevia" &&
+    (entry.id === "show-bookmarks" ||
+      entry.id === "show-downloads" ||
+      entry.id === "show-translate")
+  ) {
     return Object.freeze({ id: entry.id, type: "fennevia" as const });
   }
   throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
@@ -137,33 +142,6 @@ export function copyCustomizeLayout(candidate: unknown): CustomizeLayout {
   });
 }
 
-export function createEmptyCustomizeLayout(): CustomizeLayout {
-  return Object.freeze({
-    adopted: Object.freeze([]),
-    version: 1 as const,
-    zones: Object.freeze({
-      bottom: Object.freeze([]),
-      left: Object.freeze([]),
-      right: Object.freeze([]),
-      top: Object.freeze([]),
-    }),
-  });
-}
-
-export function createCustomizeLayout(
-  zones: Readonly<
-    Partial<Record<ToolbarZoneName, readonly CustomizeLayoutEntry[]>>
-  >,
-  adopted: readonly string[] = [],
-): CustomizeLayout {
-  const empty = createEmptyCustomizeLayout();
-  return copyCustomizeLayout({
-    adopted,
-    version: 1,
-    zones: { ...empty.zones, ...zones },
-  });
-}
-
 export function parseCustomizeLayout(text: string): CustomizeLayout | null {
   if (
     typeof text !== "string" ||
@@ -177,14 +155,6 @@ export function parseCustomizeLayout(text: string): CustomizeLayout | null {
   } catch {
     return null;
   }
-}
-
-export function serializeCustomizeLayout(layout: CustomizeLayout): string {
-  const serialized = JSON.stringify(copyCustomizeLayout(layout));
-  if (serialized.length > customizeLayoutBounds.serializedMaxLength) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_TOO_LARGE");
-  }
-  return serialized;
 }
 
 export function parseCustomizeStyle(text: string): CustomizeStyle | null {
@@ -307,161 +277,4 @@ export function serializeCustomizePanels(panels: CustomizePanels): string {
     ...copyShellPanelConfigSnapshot(panels),
     version: 3,
   });
-}
-
-export function findCustomizeLayoutEntry(
-  layout: CustomizeLayout,
-  entry: CustomizeLayoutEntry,
-): Readonly<{ index: number; zone: ToolbarZoneName }> | null {
-  if (entry.type === "special") {
-    return null;
-  }
-  for (const zone of toolbarZoneNames) {
-    const zoneEntries = layout.zones[zone];
-    for (const [index, candidate] of zoneEntries.entries()) {
-      if (candidate.type === entry.type && candidate.id === entry.id) {
-        return Object.freeze({ index, zone });
-      }
-    }
-  }
-  return null;
-}
-
-const requireZone = (zone: unknown): ToolbarZoneName => {
-  if (!isToolbarZoneName(zone)) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_ZONE_INVALID");
-  }
-  return zone;
-};
-
-const clampIndex = (index: number, length: number): number => {
-  if (!Number.isSafeInteger(index) || index < 0) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-  }
-  return Math.min(index, length);
-};
-
-const withZoneEntries = (
-  layout: CustomizeLayout,
-  zone: ToolbarZoneName,
-  entries: readonly CustomizeLayoutEntry[],
-): CustomizeLayout =>
-  Object.freeze({
-    adopted: layout.adopted,
-    version: 1 as const,
-    zones: Object.freeze({
-      ...layout.zones,
-      [zone]: Object.freeze([...entries]),
-    }) as CustomizeLayoutZones,
-  });
-
-export function addCustomizeLayoutEntry(
-  layout: CustomizeLayout,
-  entry: CustomizeLayoutEntry,
-  zone: ToolbarZoneName,
-  index: number,
-): CustomizeLayout {
-  const validatedEntry = copyCustomizeLayoutEntry(entry);
-  const targetZone = requireZone(zone);
-  const existing = findCustomizeLayoutEntry(layout, validatedEntry);
-  let base = layout;
-  if (existing) {
-    base = removeCustomizeLayoutEntry(layout, existing.zone, existing.index);
-  }
-  const entries = [...base.zones[targetZone]];
-  if (entries.length >= customizeLayoutBounds.zoneMaxEntries) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_ZONE_FULL");
-  }
-  entries.splice(clampIndex(index, entries.length), 0, validatedEntry);
-  return withZoneEntries(base, targetZone, entries);
-}
-
-export function removeCustomizeLayoutEntry(
-  layout: CustomizeLayout,
-  zone: ToolbarZoneName,
-  index: number,
-): CustomizeLayout {
-  const targetZone = requireZone(zone);
-  const entries = [...layout.zones[targetZone]];
-  if (!Number.isSafeInteger(index) || index < 0 || index >= entries.length) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-  }
-  entries.splice(index, 1);
-  return withZoneEntries(layout, targetZone, entries);
-}
-
-export function getCustomizeLayoutEntry(
-  layout: CustomizeLayout,
-  zone: ToolbarZoneName,
-  index: number,
-): CustomizeLayoutEntry {
-  const targetZone = requireZone(zone);
-  const entries = layout.zones[targetZone];
-  if (!Number.isSafeInteger(index) || index < 0 || index >= entries.length) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-  }
-  return entries[index];
-}
-
-export function moveCustomizeLayoutEntry(
-  layout: CustomizeLayout,
-  fromZone: ToolbarZoneName,
-  fromIndex: number,
-  toZone: ToolbarZoneName,
-  toIndex: number,
-): CustomizeLayout {
-  const entry = getCustomizeLayoutEntry(layout, fromZone, fromIndex);
-  const removed = removeCustomizeLayoutEntry(layout, fromZone, fromIndex);
-  const entries = [...removed.zones[requireZone(toZone)]];
-  if (entries.length >= customizeLayoutBounds.zoneMaxEntries) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_ZONE_FULL");
-  }
-  entries.splice(clampIndex(toIndex, entries.length), 0, entry);
-  return withZoneEntries(removed, toZone, entries);
-}
-
-export function withCustomizeAdopted(
-  layout: CustomizeLayout,
-  id: string,
-): CustomizeLayout {
-  if (!isCustomizeWidgetId(id)) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
-  }
-  if (layout.adopted.includes(id)) {
-    return layout;
-  }
-  if (layout.adopted.length >= customizeLayoutBounds.adoptedMaxEntries) {
-    throw createModelError("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_TOO_LARGE");
-  }
-  return Object.freeze({
-    adopted: Object.freeze([...layout.adopted, id]),
-    version: 1 as const,
-    zones: layout.zones,
-  });
-}
-
-export function withoutCustomizeAdopted(
-  layout: CustomizeLayout,
-  id: string,
-): CustomizeLayout {
-  if (!layout.adopted.includes(id)) {
-    return layout;
-  }
-  return Object.freeze({
-    adopted: Object.freeze(layout.adopted.filter((entry) => entry !== id)),
-    version: 1 as const,
-    zones: layout.zones,
-  });
-}
-
-export function customizeLayoutContainsWidget(
-  layout: CustomizeLayout,
-  id: string,
-): boolean {
-  return (
-    findCustomizeLayoutEntry(layout, {
-      id,
-      type: "widget",
-    } as CustomizeLayoutEntry) !== null
-  );
 }

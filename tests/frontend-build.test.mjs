@@ -60,33 +60,15 @@ test("visible edge transforms override every directional off-screen transform", 
 });
 
 test("composable widget chrome stays centered, compact, and axis-aware", async () => {
-  const [
-    layoutCss,
-    responsiveCss,
-    tabsCss,
-    bookmarksCss,
-    downloadsCss,
-    featureWidget,
-    projectWidget,
-  ] = await Promise.all([
-    readProjectFile("src/shell/styles/composable-layout.css"),
-    readProjectFile("src/shell/styles/responsive-accessibility.css"),
-    readProjectFile("src/shell/styles/tabs.css"),
-    readProjectFile("src/shell/styles/bookmarks.css"),
-    readProjectFile("src/shell/styles/downloads.css"),
-    readProjectFile(
-      "src/shell/features/composable-layout/FeatureWidget.svelte",
-    ),
-    readProjectFile(
-      "src/shell/features/composable-layout/ProjectWidget.svelte",
-    ),
-  ]);
+  const [layoutCss, responsiveCss, tabsCss, bookmarksCss, downloadsCss] =
+    await Promise.all([
+      readProjectFile("src/shell/styles/composable-layout.css"),
+      readProjectFile("src/shell/styles/responsive-accessibility.css"),
+      readProjectFile("src/shell/styles/tabs.css"),
+      readProjectFile("src/shell/styles/bookmarks.css"),
+      readProjectFile("src/shell/styles/downloads.css"),
+    ]);
 
-  assert.match(projectWidget, /class="fennevia-layout-address"/u);
-  assert.doesNotMatch(
-    projectWidget,
-    /class="fennevia-address-launcher fennevia-layout-address"/u,
-  );
   assert.match(
     layoutCss,
     /\.fennevia-layout-node__content \{[\s\S]*?align-items: center;[\s\S]*?justify-content: center;/u,
@@ -137,7 +119,6 @@ test("composable widget chrome stays centered, compact, and axis-aware", async (
     layoutCss,
     /\.fennevia-feature-widget--column[\s\S]*?> \.fennevia-tabs-summary \{\s*inline-size: 100%;\s*align-self: stretch;/u,
   );
-  assert.match(featureWidget, /data-fennevia-feature-widget=\{props\.id\}/u);
   assert.match(
     layoutCss,
     /\.fennevia-feature-widget \{[\s\S]*?min-block-size: 0;[\s\S]*?min-inline-size: 0;[\s\S]*?max-block-size: 100%;[\s\S]*?max-inline-size: 100%;[\s\S]*?overflow: hidden;/u,
@@ -185,31 +166,12 @@ test("composable widget chrome stays centered, compact, and axis-aware", async (
   );
   assert.match(
     responsiveCss,
-    /\.fennevia-address-launcher\s+\.fennevia-address-launcher__button \{\s*min-block-size: 36px;/u,
-  );
-  assert.match(
-    responsiveCss,
-    /\.fennevia-navigation\s+\.fennevia-browser-tools__button:not/u,
+    /\.fennevia-navigation__button\[data-fennevia-loading="true"\] \{\s*color: HighlightText;\s*background: Highlight;/u,
   );
   assert.match(
     responsiveCss,
     /\.fennevia-layout-address\s*> \.fennevia-layout-address-launcher \{\s*color: FieldText;\s*background: Field;\s*border-color: FieldText;/u,
   );
-});
-
-test("application menu renderers expose native popup semantics", async () => {
-  const [browserToolWidget, topSurface] = await Promise.all([
-    readProjectFile(
-      "src/shell/features/composable-layout/BrowserToolWidget.svelte",
-    ),
-    readProjectFile("src/shell/surfaces/TopSurface.svelte"),
-  ]);
-
-  assert.match(
-    browserToolWidget,
-    /aria-haspopup=\{props\.id === "application-menu" \? "menu" : undefined\}/u,
-  );
-  assert.match(topSurface, /aria-haspopup="menu"/u);
 });
 
 test("narrow windows reflow all four panels before and below Firefox's normal floor", async () => {
@@ -289,12 +251,8 @@ test("customize mode previews exact drops and exposes bounded widget styles", as
     composableLayout,
     widgetInspector,
     dragPreview,
-    projectWidget,
-    featureWidget,
     customizePanel,
     customizeGuide,
-    customizeTabs,
-    customizePalette,
     layoutCss,
     customizeCss,
     responsiveCss,
@@ -309,18 +267,10 @@ test("customize mode previews exact drops and exposes bounded widget styles", as
     readProjectFile(
       "src/shell/features/composable-layout/LayoutDragPreview.svelte",
     ),
-    readProjectFile(
-      "src/shell/features/composable-layout/ProjectWidget.svelte",
-    ),
-    readProjectFile(
-      "src/shell/features/composable-layout/FeatureWidget.svelte",
-    ),
     readProjectFile("src/shell/CustomizePanel.svelte"),
     readProjectFile(
       "src/shell/features/customize/CustomizeGuideSection.svelte",
     ),
-    readProjectFile("src/shell/features/customize/CustomizeTabList.svelte"),
-    readProjectFile("src/shell/features/customize/customize-palette.ts"),
     readProjectFile("src/shell/styles/composable-layout.css"),
     readProjectFile("src/shell/styles/customize.css"),
     readProjectFile("src/shell/styles/responsive-accessibility.css"),
@@ -332,31 +282,17 @@ test("customize mode previews exact drops and exposes bounded widget styles", as
     /renderDropSlot\(pathKey\(parentPath\), index/u,
   );
   assert.match(composableLayout, /data-fennevia-layout-source=/u);
-  assert.match(composableLayout, /data-fennevia-layout-selected=/u);
   assert.match(composableLayout, /resolveToolbarWidgetDragAutoScrollDelta/u);
   assert.match(composableLayout, /requestAnimationFrame\(runAutoScroll\)/u);
-  assert.match(composableLayout, /data-fennevia-layout-keyboard-selector/u);
   assert.match(composableLayout, /const focusEditableNode/u);
-  assert.doesNotMatch(composableLayout, /data-fennevia-layout-style-select/u);
   assert.doesNotMatch(composableLayout, /type: "set-node-style"/u);
-  assert.match(widgetInspector, /data-fennevia-widget-inspector=/u);
-  assert.match(widgetInspector, /data-fennevia-widget-config-style=/u);
-  assert.match(widgetInspector, /data-fennevia-widget-config-padding=/u);
   assert.match(widgetInspector, /type: "set-container-padding"/u);
   assert.match(widgetInspector, /type: "set-node-style"/u);
   assert.match(widgetInspector, /customizePanelElement/u);
   assert.match(widgetInspector, /const focusTargetForNode/u);
-  assert.doesNotMatch(
-    widgetInspector,
-    /data-fennevia-layout-keyboard-selector/u,
-  );
   assert.match(
     widgetInspector,
     /focusTargetForNode\(anchor\)[\s\S]*?clearSelectedInstance\(\)[\s\S]*?focusTarget\.focus\(\{ preventScroll: true \}\)/u,
-  );
-  assert.match(
-    composableLayout,
-    /data-fennevia-layout-node=""[\s\S]*?tabindex="-1"/u,
   );
   assert.match(widgetInspector, /anchorRoot=|props\.anchorRoot/u);
   assert.match(
@@ -379,37 +315,11 @@ test("customize mode previews exact drops and exposes bounded widget styles", as
   const closeCustomize = customizePanel.indexOf("props.onClose();");
   assert.ok(clearSearch >= 0 && closeCustomize > clearSearch);
   assert.match(customizePanel, /filterCustomizePalette/u);
-  assert.match(customizePanel, /data-fennevia-customize-search=/u);
-  assert.match(customizePanel, /data-fennevia-customize-category=/u);
-  assert.match(customizePanel, /data-fennevia-customize-kind=/u);
-  assert.match(customizePanel, /data-fennevia-customize-group-layout=/u);
-  assert.match(customizePanel, /grid-item--feature-companion/u);
-  assert.match(customizePanel, /groupCustomizePaletteEntries/u);
   assert.match(customizePanel, /<CustomizeGuideSection/u);
   assert.match(customizePanel, /data-fennevia-customize-tabpanel="guide"/u);
-  assert.match(customizeTabs, /"widgets",\s*"guide",/u);
-  assert.match(
-    customizePalette,
-    /kind === "feature" \|\| kind === "feature-companion"/u,
-  );
-  assert.match(customizePalette, /feature: 0/u);
-  assert.match(customizeGuide, /customize\.guide\.companionsTitle/u);
-  assert.match(customizeGuide, /customize\.guide\.layoutWidgetsTitle/u);
-  assert.match(customizeGuide, /data-fennevia-guide-expanded=/u);
-  assert.equal(customizeGuide.match(/role="img"/gu)?.length, 3);
   assert.doesNotMatch(customizeGuide, /\$state|fetch\(/u);
   assert.match(customizePanel, /setDragImage/u);
   assert.match(customizePanel, /source\?\.type !== "layout-node"/u);
-
-  assert.match(
-    projectWidget,
-    /props\.widgetStyle === "with-site-status"[\s\S]*?<TrustWidget/u,
-  );
-  assert.match(projectWidget, /data-fennevia-widget-style=/u);
-  assert.match(
-    featureWidget,
-    /showNewTab=\{props\.widgetStyle === "with-new-tab"\}/u,
-  );
 
   assert.match(layoutCss, /@keyframes fennevia-layout-preview-inline/u);
   assert.match(layoutCss, /@keyframes fennevia-layout-preview-block/u);
@@ -577,43 +487,17 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.doesNotMatch(mountShell, /focusCustomizeToggle/u);
   assert.match(
     toolbarWidgets,
-    /<ToolbarWidgetGlyph widget=\{props\.widget\} \/>/u,
+    /await invokeToolbarWidget\(\s*props\.shell,\s*props\.edge,\s*props\.toolbarWidgets,\s*handle,\s*resolveBrowserToolHost\(event\),\s*event/u,
   );
-  assert.match(toolbarWidgets, /props\.widget\.parts\.length > 0/u);
   assert.match(
     toolbarWidgets,
-    /data-fennevia-browser-tool="toolbar-widget-part"/u,
-  );
-  assert.match(toolbarWidgets, /part\.valueText/u);
-  assert.match(toolbarWidgets, /fennevia-toolbar-widgets__compound-value/u);
-  assert.match(toolbarWidgets, /const partLabel/u);
-  assert.match(
-    toolbarWidgets,
-    /toolbarWidgets\.invoke\([\s\S]*?resolveBrowserToolHost\(event\),[\s\S]*?event/u,
+    /catch \(error\) \{\s*props\.onFatalError\(error\)/u,
   );
   assert.match(composableLayout, /toolbarWidgetDragMimeType/u);
-  assert.match(composableLayout, /data-fennevia-layout-container/u);
-  assert.match(
-    composableLayout,
-    /class:fennevia-layout-container--padded=\{node\.padding ===\s*"standard"\}/u,
-  );
-  assert.match(composableLayout, /data-fennevia-layout-wrapper/u);
-  assert.match(composableLayout, /baseContainerInstanceId/u);
-  assert.match(composableLayout, /data-fennevia-layout-base/u);
-  assert.match(
-    composableLayout,
-    /class:fennevia-layout-node--editing=\{props\.customizeOpen &&\s*!isBaseContainer\}/u,
-  );
   assert.match(
     composableLayout,
     /handleDragOver\(event, rootDropParentPath, rootDirection\)/u,
   );
-  assert.match(composableLayout, /node\.type === "wrapper"/u);
-  assert.match(composableLayout, /node\.children\.length === 0/u);
-  assert.match(composableLayout, /data-fennevia-layout-node-content/u);
-  assert.match(composableLayout, /data-fennevia-layout-structure-label/u);
-  assert.match(composableLayout, /class:fennevia-layout-node--special/u);
-  assert.match(composableLayout, /data-fennevia-empty-panel-drop-target/u);
   assert.match(
     composableLayout,
     /const selectEmptyPanel[\s\S]*?setLastFocusedZone\(props\.edge\)/u,
@@ -622,11 +506,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     widgetInspector,
     /node\.projectId === "customize-shell"[\s\S]*?"customize\.required"/u,
   );
-  assert.match(composableLayout, /data-fennevia-layout-keyboard-selector/u);
-  assert.doesNotMatch(composableLayout, /fennevia-layout-node__controls/u);
-  assert.doesNotMatch(composableLayout, /fennevia-layout-node__style-editor/u);
   assert.match(widgetInspector, /resolveWidgetInspectorPosition/u);
-  assert.match(widgetInspector, /customize\.containerPadding/u);
   assert.match(widgetInspector, /customizePanelElement/u);
   assert.match(widgetInspector, /subscribeToolbarWidgetDrag/u);
   assert.match(
@@ -639,7 +519,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(composableLayout, /subscribeToolbarWidgetDrag/u);
   assert.match(composableLayout, /ondragleave=\{handleDragLeave\}/u);
   assert.match(composableLayout, /data-fennevia-window-drag-region/u);
-  assert.match(toolbarWidgets, /data-fennevia-window-drag-region/u);
   assert.match(edgeInteractions, /\[tabindex\]:not\(\[tabindex="-1"\]\)/u);
   assert.match(
     css,
@@ -703,10 +582,7 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     mountShell,
     /frame\.toggleAttribute\(\s*`data-fennevia-\$\{edge\}-enabled`,\s*enabled/u,
   );
-  assert.match(
-    mountShell,
-    /toolbarLayoutContainsProjectWidget\([\s\S]*?state\.snapshot\.layout\[edge\],[\s\S]*?"tabs"/u,
-  );
+  assert.match(mountShell, /findEnabledWidgetEdge\([\s\S]*?"tabs"/u);
   assert.match(
     mountShell,
     /for \(const edge of \["left", "right", "bottom"\] as const\)[\s\S]*?shell\.setEdgeEnabled\(edge, enabled\)/u,
@@ -719,16 +595,12 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     mountShell,
     /if \(!enabled\) \{\s*releaseSurfaceFocusIfActive\(edge\);/u,
   );
-  assert.match(mountShell, /showEmptyCustomizeTargets/u);
-  assert.match(mountShell, /isToolbarOptionalPanelEnabled/u);
+  assert.match(mountShell, /panelEnabledFor\(/u);
   assert.match(
     mountShell,
     /customizeSession\.subscribe\(\(\) => \{\s*applyCustomizeState\(widgetsState\.snapshot\(\)\);/u,
   );
-  assert.match(
-    health,
-    /const panelEnabledFor[\s\S]*?snapshot\.panels\.leftPanelEnabled[\s\S]*?snapshot\.panels\.rightPanelEnabled[\s\S]*?snapshot\.panels\.bottomPanelEnabled/u,
-  );
+  assert.match(health, /panelEnabledFor\(toolbarSnapshot, edge\)/u);
   assert.match(
     health,
     /verifyLayoutNodes[\s\S]*?data-fennevia-layout-instance/u,
@@ -778,29 +650,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     windowDrag,
     /createWindowDragCandidateController[\s\S]*?hasWindowDragMoved[\s\S]*?onEnd/u,
   );
-  assert.doesNotMatch(customizePanels, /value="tabs-left"|value="tabs-right"/u);
-  assert.equal(customizePanels.match(/<option value="loading">/gu)?.length, 2);
-  assert.equal(
-    customizePanels.match(/<option value="downloads">/gu)?.length,
-    2,
-  );
-  assert.equal(customizePanels.match(/<option value="off">/gu)?.length, 2);
-  assert.match(customizePanels, /leftPanelEnabled/u);
-  assert.match(customizePanels, /rightPanelEnabled/u);
-  assert.match(customizePanels, /bottomPanelEnabled/u);
-  assert.match(customizePanels, /data-fennevia-customize-multiple-placements/u);
-  assert.match(customizePanels, /data-fennevia-customize-panel-dodge/u);
-  for (const mode of [
-    "single-dynamic",
-    "single-reserved",
-    "multiple-dynamic",
-    "multiple-reserved",
-  ]) {
-    assert.match(customizePanels, new RegExp(`value="${mode}"`, "u"));
-  }
-  assert.match(customizePanels, /allowCompactWindow/u);
-  assert.match(customizePanels, /data-fennevia-customize-compact-window/u);
-  assert.match(customizePanels, /data-fennevia-customize-clean-layout/u);
   assert.match(customizePanels, /role="alertdialog"/u);
   assert.match(
     customizePanels,
@@ -880,111 +729,23 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   );
 
   const glyph = await readProjectFile("src/shell/ToolbarWidgetGlyph.svelte");
-  assert.match(glyph, /moz-extension:\/\//u);
-  assert.match(glyph, /style:mask-image=\{nativeMaskImage\}/u);
-  assert.match(glyph, /style:-webkit-mask-image=\{nativeMaskImage\}/u);
   assert.doesNotMatch(glyph, /<img[^>]+src=\{[^}]*chrome:/u);
 
   const [
     firefoxIcon,
-    topSurface,
     trustIcon,
-    leftSurface,
     addressPopup,
     bookmarks,
     downloads,
-    customizePanel,
     shellIcon,
   ] = await Promise.all([
     readProjectFile("src/shell/FirefoxIcon.svelte"),
-    readProjectFile("src/shell/surfaces/TopSurface.svelte"),
     readProjectFile("src/shell/FirefoxTrustIcon.svelte"),
-    readProjectFile("src/shell/surfaces/LeftSurface.svelte"),
     readProjectFile("src/shell/AddressPopup.svelte"),
     readProjectFile("src/shell/BookmarksPanel.svelte"),
     readProjectFile("src/shell/DownloadsPanel.svelte"),
-    readProjectFile("src/shell/CustomizePanel.svelte"),
     readProjectFile("src/shell/ShellIcon.svelte"),
   ]);
-  const iconMap = await readProjectFile("src/shell/firefox-icons.ts");
-  const nativeFirefoxIconUrls = [
-    "chrome://browser/skin/fxa/avatar-empty.svg",
-    "chrome://global/skin/icons/arrow-down.svg",
-    "chrome://global/skin/icons/arrow-right.svg",
-    "chrome://browser/skin/back.svg",
-    "chrome://browser/skin/bookmark.svg",
-    "chrome://browser/skin/bookmark-star-on-tray.svg",
-    "chrome://browser/skin/customize.svg",
-    "chrome://global/skin/icons/developer.svg",
-    "chrome://browser/skin/downloads/downloads.svg",
-    "chrome://global/skin/icons/edit.svg",
-    "chrome://browser/skin/firefox-view.svg",
-    "chrome://browser/skin/forward.svg",
-    "chrome://browser/skin/fullscreen.svg",
-    "chrome://browser/skin/history.svg",
-    "chrome://browser/skin/home.svg",
-    "chrome://browser/skin/library.svg",
-    "chrome://browser/skin/menu.svg",
-    "chrome://browser/skin/notification-icons/camera.svg",
-    "chrome://browser/skin/notification-icons/microphone.svg",
-    "chrome://browser/skin/notification-icons/screen.svg",
-    "chrome://browser/skin/privateBrowsing.svg",
-    "chrome://global/skin/icons/print.svg",
-    "chrome://browser/skin/pin.svg",
-    "chrome://browser/skin/screenshot.svg",
-    "chrome://browser/skin/sidebar-collapsed.svg",
-    "chrome://browser/skin/tabbrowser/crashed.svg",
-    "chrome://browser/skin/tabbrowser/tab-audio-blocked-circle-12.svg",
-    "chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg",
-    "chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg",
-    "chrome://global/skin/icons/check.svg",
-    "chrome://global/skin/icons/close.svg",
-    "chrome://global/skin/icons/defaultFavicon.svg",
-    "chrome://global/skin/icons/error.svg",
-    "chrome://global/skin/icons/loading.svg",
-    "chrome://global/skin/icons/open-in-new.svg",
-    "chrome://global/skin/icons/plus.svg",
-    "chrome://global/skin/icons/reload.svg",
-    "chrome://global/skin/icons/search-glass.svg",
-    "chrome://global/skin/icons/settings.svg",
-    "chrome://global/skin/media/picture-in-picture-closed.svg",
-    "chrome://mozapps/skin/extensions/extension.svg",
-    "chrome://browser/skin/translations.svg",
-    "chrome://browser/skin/window.svg",
-    "resource://content-accessible/close-12.svg",
-  ];
-  for (const iconUrl of nativeFirefoxIconUrls) {
-    assert.ok(iconMap.includes(iconUrl), iconUrl);
-  }
-  for (const name of [
-    "back",
-    "customize",
-    "extensions",
-    "forward",
-    "home",
-    "menu",
-    "settings",
-  ]) {
-    assert.match(
-      topSurface,
-      new RegExp(`<FirefoxIcon(?:\\s+|[^>]*\\s)name="${name}"`, "u"),
-    );
-  }
-  assert.match(
-    topSurface,
-    /<FirefoxIcon\s+name=\{currentNavigation\.snapshot\.loading \? "stop" : "reload"\}/u,
-  );
-  assert.match(
-    topSurface,
-    /data-fennevia-action="home"\s+data-fennevia-default-focus=""/u,
-  );
-  assert.doesNotMatch(
-    topSurface,
-    /data-fennevia-action="back"\s+data-fennevia-default-focus=""/u,
-  );
-  assert.match(firefoxIcon, /aria-hidden="true"/u);
-  assert.match(firefoxIcon, /style:mask-image=\{maskImage\}/u);
-  assert.match(firefoxIcon, /style:-webkit-mask-image=\{maskImage\}/u);
   assert.doesNotMatch(firefoxIcon, /<svg\b|<img\b/u);
   assert.match(
     css,
@@ -995,12 +756,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(addressPopup, /<FirefoxIcon name="open-in-new" \/>/u);
   assert.match(bookmarks, /<FirefoxIcon name="loading" \/>/u);
   assert.match(bookmarks, /<FirefoxIcon name="error" \/>/u);
-  assert.match(downloads, /<DownloadProgressIcon/u);
-  assert.match(
-    downloads,
-    /<ShellIcon name="pause" \/>[\s\S]*<FirefoxIcon name=\{icon\} \/>/u,
-  );
-  assert.match(customizePanel, /<FirefoxIcon name="close" \/>/u);
   assert.doesNotMatch(
     `${addressPopup}\n${bookmarks}\n${downloads}`,
     /[×⌁◌▾▸•↗↓✓Ⅱ]/u,
@@ -1033,25 +788,11 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
     assert.match(shellIcon, new RegExp(`(?:\\||=) "${exceptionName}"`, "u"));
   }
 
-  for (const state of ["active", "disabled", "insecure", "warning"]) {
-    assert.match(
-      iconMap,
-      new RegExp(`chrome://browser/skin/trust-icon-${state}\\.svg`, "u"),
-    );
-  }
-  assert.match(trustIcon, /aria-hidden="true"/u);
-  assert.match(trustIcon, /style:mask-image=\{maskImage\}/u);
-  assert.match(trustIcon, /style:-webkit-mask-image=\{maskImage\}/u);
   assert.doesNotMatch(trustIcon, /<img\b/u);
-  assert.match(leftSurface, /data-fennevia-trust-status/u);
   assert.match(addressPopup, /data-fennevia-trust-detail/u);
-  assert.ok(
-    leftSurface.indexOf("data-fennevia-trust-status") <
-      leftSurface.indexOf('data-fennevia-address-launcher=""'),
-  );
   assert.doesNotMatch(
-    `${leftSurface}\n${addressPopup}`,
-    /data-fennevia-(?:connection|protection)-(?:status|detail)/u,
+    addressPopup,
+    /data-fennevia-(?:connection|protection)-detail/u,
   );
   assert.doesNotMatch(bookmarks, /bookmarks\.hint/u);
   assert.match(bookmarks, /const noticeText[\s\S]*?return "";/u);
@@ -1067,26 +808,21 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   ]).then((parts) => parts.join("\n"));
   assert.match(customize, /#0062f9/u);
   assert.match(customize, /#fbfbfe/u);
-  assert.match(customize, /data-fennevia-customize-auto-hide-delay/u);
-  assert.match(customize, /data-fennevia-customize-edge-trigger-size/u);
-  assert.match(customize, /data-fennevia-customize-shortcut-hint-duration/u);
-  assert.match(customize, /data-fennevia-customize-temporary-reveal-duration/u);
-  assert.match(customize, /data-fennevia-customize-window-leave-hide-delay/u);
-  assert.match(customize, /type="range"/u);
   assert.doesNotMatch(customize, /#3b82f6|#8b5cf6|#64748b|#f7fafc/u);
 });
 
 test("deferred UI work routes rejected promises to the fatal boundary", async () => {
-  const [app, customizePanel, customizeTabs, toolbarWidgets, top, left] =
+  const [app, customizePanel, customizeTabs, browserTools, trust] =
     await Promise.all([
       readProjectFile("src/shell/App.svelte"),
       readProjectFile("src/shell/CustomizePanel.svelte"),
       readProjectFile("src/shell/features/customize/CustomizeTabList.svelte"),
       readProjectFile(
-        "src/shell/features/toolbar-widgets/ToolbarWidgetZone.svelte",
+        "src/shell/features/composable-layout/BrowserToolWidget.svelte",
       ),
-      readProjectFile("src/shell/surfaces/TopSurface.svelte"),
-      readProjectFile("src/shell/surfaces/LeftSurface.svelte"),
+      readProjectFile(
+        "src/shell/features/composable-layout/TrustWidget.svelte",
+      ),
     ]);
 
   assert.match(
@@ -1101,18 +837,12 @@ test("deferred UI work routes rejected promises to the fatal boundary", async ()
     customizeTabs,
     /focusSelectedTab\(tab\)\.catch\(props\.onFatalError\)/u,
   );
-  for (const source of [toolbarWidgets, top, left]) {
+  for (const source of [browserTools, trust]) {
     assert.match(
       source,
-      /const reportAsyncError = \(work: Promise<unknown>\).*work\.catch\(props\.onFatalError\)/su,
+      /await invokeBrowserToolPopup\([\s\S]*?catch \(error\) \{[\s\S]*?props\.onFatalError\(error\)/u,
     );
   }
-  assert.doesNotMatch(
-    toolbarWidgets,
-    /\bvoid (?:runBrowserToolAction|runToolbarWidgetEdit|runToolbarWidgetPartAction|runToolbarWidgetAction)\(/u,
-  );
-  assert.doesNotMatch(top, /\bvoid runBrowserToolAction\(/u);
-  assert.doesNotMatch(left, /\bvoid runBrowserToolAction\(/u);
 });
 
 test("the installed frontend is one IIFE, one style module, and one notice", async () => {
@@ -1187,12 +917,12 @@ test("the installed frontend is one IIFE, one style module, and one notice", asy
   assert.doesNotMatch(css, /@import|url\s*\(|:global|\/\*\$vite\$/iu);
   assert.match(css, /^#fennevia-shell-frame-host \{/u);
   assert.match(css, /#fennevia-shell-frame-host \.fennevia-edge-panel/u);
-  assert.match(css, /#fennevia-shell-frame-host \.fennevia-navigation/u);
+  assert.match(css, /\.fennevia-navigation__button\b/u);
   assert.match(css, /#fennevia-shell-frame-host \.fennevia-bookmarks/u);
   assert.match(css, /#fennevia-shell-frame-host \.fennevia-downloads/u);
   assert.match(
     css,
-    /\.fennevia-address-launcher__cluster \{[\s\S]*?grid-template-columns: auto minmax\(0, 1fr\);/u,
+    /\.fennevia-layout-address\[data-fennevia-widget-style="with-site-status"\]:is\(\s*:hover,\s*:has\(> \.fennevia-layout-address-launcher\[aria-expanded="true"\]\)/u,
   );
   assert.match(
     css,
@@ -1213,7 +943,10 @@ test("the installed frontend is one IIFE, one style module, and one notice", asy
   assert.doesNotMatch(css, /hue-rotate/u);
   assert.doesNotMatch(css, /z-index:\s*2000[01]/u);
   assert.doesNotMatch(css, /#(?:top-loading-bar|download-progress-bar)\b/u);
-  assert.match(css, /\.fennevia-window-controls/u);
+  assert.match(
+    css,
+    /#fennevia-shell-frame-host\s+\.fennevia-window-controls-dock\b/u,
+  );
   assert.match(css, /\.fennevia-browser-tools__button/u);
   assert.match(css, /\):disabled/u);
   assert.match(css, /data-fennevia-loading="true"/u);

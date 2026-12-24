@@ -1095,45 +1095,6 @@ export function findComposableLayoutTarget(
   return null;
 }
 
-export function withComposableAdopted(
-  layout: ComposableCustomizeLayout,
-  id: string,
-): ComposableCustomizeLayout {
-  if (!isComposableFirefoxWidgetId(id)) {
-    throw createModelError("FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID");
-  }
-  if (layout.adopted.includes(id)) {
-    return layout;
-  }
-  if (layout.adopted.length >= composableLayoutBounds.adoptedMaxEntries) {
-    throw createModelError("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
-  }
-  return copyComposableCustomizeLayout({
-    ...layout,
-    adopted: [...layout.adopted, id],
-  });
-}
-
-export function withoutComposableAdopted(
-  layout: ComposableCustomizeLayout,
-  id: string,
-): ComposableCustomizeLayout {
-  if (!layout.adopted.includes(id)) {
-    return layout;
-  }
-  return copyComposableCustomizeLayout({
-    ...layout,
-    adopted: layout.adopted.filter((candidate) => candidate !== id),
-  });
-}
-
-export function composableLayoutContainsFirefoxWidget(
-  layout: ComposableCustomizeLayout,
-  id: string,
-): boolean {
-  return countComposableLayoutTarget(layout, { id, source: "firefox" }) > 0;
-}
-
 export function isComposableSingletonTarget(
   target: ComposableLayoutTarget,
 ): boolean {

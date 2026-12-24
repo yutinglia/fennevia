@@ -63,8 +63,10 @@ export const en = {
   applying:
     "Applying changes… Keep this window open. If a step fails, the installer will restore the previous files.",
   confirmChanges: "I confirm the selected locations and reviewed changes.",
-  writeWarning:
-    "Close all Firefox windows first. Windows x64 Firefox stable 153+ is accepted; tested majors are 153, 154, 157, 159 and 162. Other versions may break.",
+  writeWarning: (majors: number[]) =>
+    majors.length
+      ? `Close all Firefox windows first. Use Windows x64 Firefox stable 153 or later. This release lists test evidence for Firefox ${majors.join(", ")}. Other versions may break.`
+      : "Close all Firefox windows first.",
   elevationHint:
     "The previous attempt was rolled back. The Firefox program folder requires administrator access. Confirm again to open Windows UAC.",
   outcomes: {
@@ -114,6 +116,8 @@ export const en = {
       "Source-tree installation requires marked development targets. Use a verified release package for registered profiles.",
     UNREGISTERED_PROFILE:
       "Choose a registered Firefox profile or a pair with matching Fennevia installation records.",
+    UNREGISTERED_SURVIVOR:
+      "This profile is unregistered and only one installation record remains. Keep the record and review the PowerShell recovery steps in INSTALL.md.",
     CONFLICT:
       "The files or installation records conflict. Nothing was changed. Check the selected pair and package.",
     STALE: "The selection or saved list changed. Scan again and retry.",
@@ -189,8 +193,10 @@ export const zh: typeof en = {
   applying:
     "正在執行變更，請保持視窗開啟。如果步驟失敗，安裝器會還原原有檔案。",
   confirmChanges: "我已確認所選位置，並檢閱上述變更。",
-  writeWarning:
-    "請先關閉所有 Firefox 視窗。接受 Windows x64 Firefox 正式版 153 以上；目前只有 153、154、157、159 與 162 的驗證證據，其他版本可能無法運作。",
+  writeWarning: (majors) =>
+    majors.length
+      ? `請先關閉所有 Firefox 視窗。請使用 Windows x64 Firefox 正式版 153 以上。此發行套件列出 Firefox ${majors.join("、")} 的測試紀錄。其他版本可能無法運作。`
+      : "請先關閉所有 Firefox 視窗。",
   elevationHint:
     "前一次操作已還原。Firefox 程式資料夾需要管理員權限；再次確認後才會開啟 Windows UAC。",
   outcomes: {
@@ -233,6 +239,8 @@ export const zh: typeof en = {
       "原始碼安裝需要有開發標記的目標；一般 Profile 請使用通過驗證的發行包。",
     UNREGISTERED_PROFILE:
       "請選擇 Firefox 已登錄的個人設定檔，或具有相符 Fennevia 安裝紀錄的組合。",
+    UNREGISTERED_SURVIVOR:
+      "此設定檔未登錄且只剩單側安裝紀錄。請保留紀錄，並參考 INSTALL.md 的 PowerShell 復原步驟。",
     CONFLICT: "檔案或安裝紀錄有衝突，未進行任何變更。請核對選擇的組合與套件。",
     STALE: "選擇或保存清單已改變，請重新掃描後再試。",
     REPARSE_POINT: "此位置含有連結或接合點，請選擇直接的本機位置。",

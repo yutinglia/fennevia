@@ -16,6 +16,7 @@ import type {
   Scheduler,
   ControllerOptions,
   HoldName,
+  PopupOwner,
 } from "./contracts.ts";
 
 const defaultScheduler: Scheduler = Object.freeze({
@@ -139,6 +140,7 @@ export function createEdgeSurfaceController(
   }
 
   const holds = createHolds();
+  const popupOwners = new Set<PopupOwner>();
   const listeners = new Set<(snapshot: EdgeSurfaceSnapshot) => void>();
   let disposed = false;
   let enabled = true;
@@ -303,6 +305,7 @@ export function createEdgeSurfaceController(
       }
       clearHideTimer();
       clearProgrammaticTimer();
+      popupOwners.clear();
       for (const name of holdNames) {
         holds[name] = false;
       }
@@ -355,6 +358,7 @@ export function createEdgeSurfaceController(
       enabled = nextEnabled;
       clearHideTimer();
       clearProgrammaticTimer();
+      popupOwners.clear();
       for (const name of holdNames) {
         holds[name] = false;
       }
@@ -403,8 +407,15 @@ export function createEdgeSurfaceController(
       return setHold("pointer", held, releaseLocation);
     },
 
-    setPopupHeld(held) {
-      return setHold("popup", held);
+    setPopupHeld(held, owner = "panel") {
+      requireUsable();
+      if (held) {
+        if (!enabled) return false;
+        popupOwners.add(owner);
+      } else {
+        popupOwners.delete(owner);
+      }
+      return setHold("popup", popupOwners.size > 0);
     },
 
     setWindowLeaveHideDelayMs(delayMs) {

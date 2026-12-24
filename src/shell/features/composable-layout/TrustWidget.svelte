@@ -12,7 +12,10 @@
     type BrowserNavigationState,
     type BrowserNavigationStateAdapter,
   } from "../../../app/navigation-state";
-  import { resolveBrowserToolHost } from "../../browser-tool-host";
+  import {
+    invokeBrowserToolPopup,
+    resolveBrowserToolHost,
+  } from "../../browser-tool-host";
   import FirefoxTrustIcon from "../../FirefoxTrustIcon.svelte";
   import { getFirefoxTrustPresentation } from "../../navigation-labels";
 
@@ -66,14 +69,15 @@
     if (props.customizeOpen || !props.browserTools) {
       return;
     }
-    props.shell.setPopupHeld(props.edge, true);
     try {
-      await props.browserTools.invoke(
+      await invokeBrowserToolPopup(
+        props.shell,
+        props.edge,
+        props.browserTools,
         "site-information",
         resolveBrowserToolHost(event),
       );
     } catch (error) {
-      props.shell.setPopupHeld(props.edge, false);
       props.onFatalError(error);
     }
   };

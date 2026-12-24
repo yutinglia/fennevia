@@ -11,6 +11,7 @@
     type ToolbarWidgetPartSnapshot,
     type ToolbarWidgetSnapshot,
   } from "../../../app/toolbar-widgets-state";
+  import { invokeToolbarWidget } from "../../runtime/widget-popup";
   import { resolveBrowserToolHost } from "../../browser-tool-host";
   import { localizeWidgetLabel, localizeWidgetTooltip } from "../../locale-ui";
   import ToolbarWidgetGlyph from "../../ToolbarWidgetGlyph.svelte";
@@ -19,6 +20,7 @@
     customizeOpen: boolean;
     edge: EdgeName;
     localeId: FenneviaLocale;
+    onFatalError: (error: unknown) => void;
     shell: EdgeShellController;
     toolbarWidgets?: BrowserToolbarWidgetsStateAdapter;
     widget: ToolbarWidgetSnapshot;
@@ -31,18 +33,17 @@
     if (props.customizeOpen || !props.toolbarWidgets || handle === "") {
       return;
     }
-    props.shell.setPopupHeld(props.edge, true);
     try {
-      const opened = await props.toolbarWidgets.invoke(
+      await invokeToolbarWidget(
+        props.shell,
+        props.edge,
+        props.toolbarWidgets,
         handle,
         resolveBrowserToolHost(event),
         event,
       );
-      if (!opened) {
-        props.shell.setPopupHeld(props.edge, false);
-      }
-    } catch {
-      props.shell.setPopupHeld(props.edge, false);
+    } catch (error) {
+      props.onFatalError(error);
     }
   };
 

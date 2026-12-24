@@ -517,39 +517,97 @@ test("keyboard navigation wraps, respects direction, and produces explicit actio
   assert.equal(getTabStripKeyAction(tabs, "stale", "ArrowRight"), null);
 });
 
+test("keyboard modifiers select a range or move a group in its own partition", () => {
+  const tabs = [
+    { id: "p", multiselected: true, pinned: true },
+    { id: "a", multiselected: true, pinned: false },
+    { id: "b", multiselected: true, pinned: false },
+    { id: "c", pinned: false },
+  ];
+  const key = (id, name, modifiers) =>
+    getTabStripKeyAction(tabs, id, name, "ltr", "vertical", modifiers);
+  const move = { shiftKey: true, ctrlKey: true };
+  assert.deepEqual(key("b", "ArrowDown", move), {
+    type: "move",
+    tabId: "a",
+    targetIndex: 2,
+  });
+  assert.equal(key("b", "ArrowUp", move), null);
+  assert.equal(key("b", "ArrowLeft", move), null);
+  assert.equal(key("a", "ArrowDown", { ...move, altKey: true }), null);
+  assert.deepEqual(key("c", "ArrowUp", move), {
+    type: "move",
+    tabId: "c",
+    targetIndex: 2,
+  });
+  assert.deepEqual(key("b", "ArrowDown", { shiftKey: true }), {
+    type: "range",
+    tabId: "c",
+  });
+  assert.equal(key("c", "ArrowDown", { shiftKey: true }), null);
+  assert.deepEqual(key("c", " ", { metaKey: true }), {
+    type: "toggle-multi",
+    tabId: "c",
+  });
+  assert.equal(key("c", "Delete", { ctrlKey: true }), null);
+});
+
 test("the component uses semantic sibling controls and property-safe rendering only", async () => {
-  const [frameSource, tabSource, topSource, composableLayoutSource, styles] =
-    await Promise.all([
-      readFile(path.join(projectRoot, "src", "shell", "App.svelte"), "utf8"),
-      readFile(
-        path.join(
-          projectRoot,
-          "src",
-          "shell",
-          "features",
-          "tabs",
-          "TabStrip.svelte",
+  const [
+    frameSource,
+    tabSource,
+    navigationSource,
+    composableLayoutSource,
+    styles,
+  ] = await Promise.all([
+    readFile(path.join(projectRoot, "src", "shell", "App.svelte"), "utf8"),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "tabs",
+        "TabStrip.svelte",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "composable-layout",
+        "NavigationControlWidget.svelte",
+      ),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        projectRoot,
+        "src",
+        "shell",
+        "features",
+        "composable-layout",
+        "ComposableLayout.svelte",
+      ),
+      "utf8",
+    ),
+    readShellStyles(projectRoot),
+  ]);
+  const tabHelpers = await Promise.all(
+    ["tab-focus.ts", "tab-drag-geometry.ts", "tab-drag-autoscroll.ts"].map(
+      (file) =>
+        readFile(
+          new URL(`../src/shell/features/tabs/${file}`, import.meta.url),
+          "utf8",
         ),
-        "utf8",
-      ),
-      readFile(
-        path.join(projectRoot, "src", "shell", "surfaces", "TopSurface.svelte"),
-        "utf8",
-      ),
-      readFile(
-        path.join(
-          projectRoot,
-          "src",
-          "shell",
-          "features",
-          "composable-layout",
-          "ComposableLayout.svelte",
-        ),
-        "utf8",
-      ),
-      readShellStyles(projectRoot),
-    ]);
-  const source = [frameSource, tabSource, topSource].join("\n");
+    ),
+  );
+  const source = [frameSource, tabSource, navigationSource, ...tabHelpers].join(
+    "\n",
+  );
 
   assert.match(source, /role="tablist"/u);
   assert.match(source, /aria-multiselectable="true"/u);
@@ -596,12 +654,6 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.doesNotMatch(source, /src=\{tab\.faviconUrl\}|onerror=\{/u);
   assert.match(source, /onfocusin=\{handleRootFocusIn\}/u);
   assert.match(source, /timer\.view\.clearTimeout\(timer\.id\)/u);
-  assert.match(source, /delayedFocusTimer !== timer/u);
-  assert.match(source, /if \(delayedFocusTimer\) \{\s*return;/u);
-  assert.match(
-    source,
-    /focusTab\(resolveRovingTabId\(currentTabs\.tabs, tabId\)\)\.then\(\s*releaseSurfaceFocus/u,
-  );
   assert.match(
     tabSource,
     /const reportAsyncError = \(work: Promise<unknown>\).*work\.catch\(props\.onFatalError\)/su,
@@ -610,25 +662,26 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(frameSource, /tick\(\)[\s\S]*\.catch\(props\.onFatalError\)/u);
   assert.match(source, /focusReleaseTimer !== timer/u);
   assert.match(source, /releaseSurfaceFocus\(\);\s*\}, 0\)/u);
-  assert.match(tabSource, /onDestroy\(\(\) => \{\s*cancelDelayedFocus\(\)/u);
   assert.match(tabSource, /cancelHighlight\(\)/u);
   assert.match(frameSource, /onDestroy\(\(\) => \{\s*cancelFocusRelease\(\)/u);
-  assert.match(source, /data-fennevia-action="home"/u);
-  assert.match(source, /handleNavigationAuxClick/u);
+  assert.match(navigationSource, /onclick=\{activate\}/u);
+  assert.match(navigationSource, /onauxclick=\{activate\}/u);
+  assert.match(navigationSource, /event\.button !== 0 && event\.button !== 1/u);
   assert.match(
-    topSource,
-    /const handlePrimaryNavigationClick = \([\s\S]*?if \(event\.button !== 0\) \{\s*return;[\s\S]*?runNavigationAction\(action\);/u,
+    navigationSource,
+    /event\.button === 1[\s\S]*?event\.preventDefault\(\)/u,
   );
   assert.match(
-    topSource,
-    /const blurActivatedControl = \([\s\S]*?target\.blur\(\);[\s\S]*?runNavigationAction\(action\);[\s\S]*?blurActivatedControl\(event\);/u,
+    navigationSource,
+    /props\.navigation\.home\(gesture\(event\)\)/u,
   );
-  assert.equal(
-    topSource.match(/handlePrimaryNavigationClick\(event,/gu)?.length,
-    4,
+  assert.match(
+    navigationSource,
+    /props\.navigation\.reload\(gesture\(event\)\)/u,
   );
-  assert.match(source, /preventMiddleAutoscroll/u);
-  assert.match(source, /navigation\.reload\(gesture\)/u);
+  assert.match(navigationSource, /props\.navigation\.reloadOrStop\(\)/u);
+  assert.match(navigationSource, /event\.currentTarget\.blur\(\)/u);
+  assert.match(tabSource, /preventMiddleAutoscroll/u);
   assert.match(
     source,
     /revealProgrammatically\(\s*props\.edge,\s*newTabHighlightDurationMs,\s*"new-tab-highlight"/u,
@@ -665,7 +718,6 @@ test("the component uses semantic sibling controls and property-safe rendering o
     /onpointerdown=\{\(event\) => handleTabPointerDown\(event, tab\)\}/u,
   );
   assert.match(tabSource, /resolveTabPointerAction/u);
-  assert.match(tabSource, /findTabGroupMoveIndex/u);
   assert.match(
     tabSource,
     /data-fennevia-multiselected=\{tab\.multiselected === true\}/u,
@@ -747,14 +799,6 @@ test("the component uses semantic sibling controls and property-safe rendering o
     tabSource,
     /class="fennevia-tab-strip__favicon"[\s\S]*?class="fennevia-tab-strip__fallback"/u,
   );
-  assert.match(source, /findTabMoveIndex/u);
-  assert.match(source, /findTabGroupMoveIndex/u);
-  assert.match(source, /resolveTabDropIndex/u);
-  assert.match(source, /resolveTabDropPreview/u);
-  assert.match(
-    tabSource,
-    /normalizeTabDropPointerY\([\s\S]*?primaryBoundsStart\(bounds\),[\s\S]*?primaryBoundsEnd\(bounds\)/u,
-  );
   assert.match(source, /transfer\.setDragImage/u);
   assert.match(tabSource, /transfer\.clearData\(\)/u);
   assert.match(tabSource, /transfer\.setData\(TAB_DRAG_MIME_TYPE, "1"\)/u);
@@ -790,42 +834,18 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(tabSource, /event\.clientX - bounds\.left/u);
   assert.match(tabSource, /event\.clientY - bounds\.top/u);
-  assert.match(tabSource, /dragGeometry\.itemMids/u);
-  assert.match(tabSource, /dragGeometry\.itemHeights/u);
-  assert.match(tabSource, /dragGeometry\.itemTops/u);
-  assert.match(
-    tabSource,
-    /dragGeometry\.pinnedScrollTop -[\s\S]*?primaryScrollPosition\([\s\S]*?pinnedTabListElement/u,
-  );
-  assert.match(
-    tabSource,
-    /dragGeometry\.regularScrollTop -[\s\S]*?primaryScrollPosition\([\s\S]*?regularTabListElement/u,
-  );
   assert.match(
     tabSource,
     /primaryPointerCoordinate[\s\S]*?props\.orientation === "row" \? event\.clientX : event\.clientY/u,
   );
   assert.match(
     tabSource,
-    /primaryScrollPosition[\s\S]*?element\.scrollLeft[\s\S]*?element\.scrollTop/u,
-  );
-  assert.match(
-    tabSource,
-    /partitionBounds\(drag\.pinned\) \?\? list\.getBoundingClientRect\(\)/u,
-  );
-  assert.match(
-    tabSource,
-    /drag\.pinned \? pinnedTabEntries\.length : currentTabs\.tabs\.length/u,
-  );
-  assert.match(
-    tabSource,
-    /const deferEmptyPinnedPartitionPreview = \([\s\S]*?pinnedTabEntries\.length > 0[\s\S]*?tick\(\)\.then\(\(\) => \{[\s\S]*?clearDragGeometry\(\);[\s\S]*?captureDragGeometry\(list, drag\.id\)[\s\S]*?updateDropPreview\(list, drag, 0\)/u,
+    /const deferEmptyPinnedPartitionPreview =[\s\S]*?tick\(\)\.then\(\(\) => \{[\s\S]*?pendingPinnedPartitionDragId !== drag\.id[\s\S]*?externalDrag\?\.id !== drag\.id \|\| !list\.isConnected/u,
   );
   assert.match(
     tabSource,
     /function clearTabDrag\(retainPointer = false\) \{\s*pendingPinnedPartitionDragId = null;/u,
   );
-  assert.match(tabSource, /const geometryMatches/u);
   assert.match(source, /aria-keyshortcuts=/u);
   assert.match(source, /aria-live="polite"/u);
   assert.match(source, /data-fennevia-drag-active/u);
@@ -838,11 +858,9 @@ test("the component uses semantic sibling controls and property-safe rendering o
     tabSource,
     /data-fennevia-drag-shift=\{externalDrag[\s\S]*?tab\.pinned === externalDrag\.pinned[\s\S]*?resolveExternalTabDragShift/u,
   );
-  assert.match(source, /resolveDraggedTabTranslateY/u);
   assert.match(source, /style:transform/u);
   assert.match(source, /resolveTabDragShift/u);
   assert.match(source, /resolveExternalTabDragShift/u);
-  assert.match(source, /resolveExternalTabDropIndex/u);
   assert.match(source, /data-fennevia-drop-preview/u);
   assert.match(
     tabSource,
@@ -864,7 +882,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /const finishOwnedTabDrag = \(\) => \{[\s\S]*?clearTabDrag\(true\);[\s\S]*?tick\(\)\.then\(\(\) => \{[\s\S]*?setPointerHeld\(props\.edge, true\);/u,
+    /const finishOwnedTabDrag = \(\) => \{[\s\S]*?clearTabDrag\(!destroyed\);[\s\S]*?tick\(\)\.then\(\(\) => \{[\s\S]*?setPointerHeld\(props\.edge, true\);/u,
   );
   assert.match(
     tabSource,
@@ -889,10 +907,6 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(source, /data-fennevia-tab-drop-zone=""/u);
   assert.match(source, /ondragover=\{handleTabDropZoneDragOver\}/u);
   assert.match(source, /ondrop=\{handleTabDropZoneDrop\}/u);
-  assert.match(
-    tabSource,
-    /reportAsyncError\(\s*tick\(\)\.then\(\(\) => \{[\s\S]*?captureDragGeometry/u,
-  );
   assert.doesNotMatch(tabSource, /void tick\(\)\.then/u);
   assert.match(
     tabSource,

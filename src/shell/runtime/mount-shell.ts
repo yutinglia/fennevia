@@ -45,8 +45,6 @@ import {
 } from "../../app/tab-state";
 import {
   createBrowserToolbarWidgetsStateAdapter,
-  isToolbarOptionalPanelEnabled,
-  toolbarLayoutContainsProjectWidget,
   type BrowserToolbarWidgetsState,
   type BrowserToolbarWidgetsStateAdapter,
 } from "../../app/toolbar-widgets-state";
@@ -82,6 +80,7 @@ import {
   createAddressPopupCoordinator,
   type AddressPopupCoordinator,
 } from "./address-popup-coordinator";
+import { findEnabledWidgetEdge, panelEnabledFor } from "./panel-layout";
 import { createSurfaceFocusCoordinator } from "./surface-focus";
 import {
   captureWindowDragPosition,
@@ -581,17 +580,15 @@ export function mountShellApp({
               : null;
           tabContextMenuEdge = edgeNames.includes(edgeValue as EdgeName)
             ? (edgeValue as EdgeName)
-            : (edgeNames.find((edge) =>
-                toolbarLayoutContainsProjectWidget(
-                  toolbarWidgetsState?.snapshot().snapshot.layout[edge] ?? [],
-                  "tabs",
-                ),
+            : (findEnabledWidgetEdge(
+                toolbarWidgetsState?.snapshot().snapshot,
+                "tabs",
               ) ?? "top");
-          shell.setPopupHeld(tabContextMenuEdge, true);
+          shell.setPopupHeld(tabContextMenuEdge, true, "tab-menu");
           return;
         }
         if (tabContextMenuEdge) {
-          shell.setPopupHeld(tabContextMenuEdge, false);
+          shell.setPopupHeld(tabContextMenuEdge, false, "tab-menu");
           tabContextMenuEdge = null;
         }
       }),
@@ -599,12 +596,8 @@ export function mountShellApp({
         if (open) {
           return;
         }
-        if (customizeSession?.isOpen()) {
-          customizeSession.restoreHolds();
-          return;
-        }
         for (const edge of edgeNames) {
-          shell.setPopupHeld(edge, false);
+          shell.setPopupHeld(edge, false, "browser-tool");
         }
       }),
     );
@@ -620,43 +613,25 @@ export function mountShellApp({
           : null;
       const applyCustomizeState = (state: BrowserToolbarWidgetsState): void => {
         if (tabContextMenuEdge) {
-          const nextTabsEdge = edgeNames.find((edge) =>
-            toolbarLayoutContainsProjectWidget(
-              state.snapshot.layout[edge],
-              "tabs",
-            ),
-          );
+          const nextTabsEdge = findEnabledWidgetEdge(state.snapshot, "tabs");
           if (nextTabsEdge && nextTabsEdge !== tabContextMenuEdge) {
-            shell.setPopupHeld(tabContextMenuEdge, false);
+            shell.setPopupHeld(tabContextMenuEdge, false, "tab-menu");
             tabContextMenuEdge = nextTabsEdge;
-            shell.setPopupHeld(tabContextMenuEdge, true);
+            shell.setPopupHeld(tabContextMenuEdge, true, "tab-menu");
           }
         }
         const showEmptyCustomizeTargets = customizeSession?.isOpen() === true;
-        const nextPanelEnabled = {
-          bottom: isToolbarOptionalPanelEnabled(
-            state.snapshot.panels.bottomPanelEnabled,
-            state.snapshot.layout.bottom.length,
-            showEmptyCustomizeTargets,
-          ),
-          left: isToolbarOptionalPanelEnabled(
-            state.snapshot.panels.leftPanelEnabled,
-            state.snapshot.layout.left.length,
-            showEmptyCustomizeTargets,
-          ),
-          right: isToolbarOptionalPanelEnabled(
-            state.snapshot.panels.rightPanelEnabled,
-            state.snapshot.layout.right.length,
-            showEmptyCustomizeTargets,
-          ),
-        } as const;
         shell.setPanelDodgeMode(state.snapshot.panels.panelDodgeMode);
         frame.setAttribute(
           PANEL_DODGE_MODE_ATTRIBUTE,
           state.snapshot.panels.panelDodgeMode,
         );
         for (const edge of ["left", "right", "bottom"] as const) {
-          const enabled = nextPanelEnabled[edge];
+          const enabled = panelEnabledFor(
+            state.snapshot,
+            edge,
+            showEmptyCustomizeTargets,
+          );
           frame.toggleAttribute(`data-fennevia-${edge}-enabled`, enabled);
           if (optionalPanelEnabled[edge] === enabled) {
             continue;
@@ -683,16 +658,6 @@ export function mountShellApp({
       };
       applyCustomizeState(widgetsState.snapshot());
       controllerSubscriptions.push(
-        widgetsState.subscribePopup((open) => {
-          if (open) {
-            return;
-          }
-          if (customizeSession?.isOpen()) {
-            customizeSession.restoreHolds();
-            return;
-          }
-          shell.setPopupHeld("top", false);
-        }),
         widgetsState.subscribe(applyCustomizeState),
         customizeSession.subscribe(() => {
           applyCustomizeState(widgetsState.snapshot());

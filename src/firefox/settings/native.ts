@@ -98,7 +98,7 @@ export function createNativeSettingsStore(window: NativeRecord): SettingsStore {
         callSettingsNative(ui, "addWidgetToArea", [
           id,
           placement.area,
-          placement.position,
+          ...(placement.position === undefined ? [] : [placement.position]),
         ]);
     },
     isExtension(id) {

@@ -35,9 +35,28 @@ node --test tests/firefox-toolbar-widgets.test.mjs
 
 Run `npm run build` after changing installed shell or bridge source and
 include the generated artifacts and manifest. Never edit installed output
-by hand. Use `npm run verify` for broad root checks. Windows CI also covers
-PowerShell 5.1 and the [installer](../installer/README.md). Reuse a passing
-result when the relevant inputs are unchanged. Keep coverage meaningful.
+by hand. Use `npm run verify` for broad root checks. Reuse passing results
+when the relevant inputs are unchanged. Keep coverage meaningful.
+
+### Windows CI
+
+[CI](../.github/workflows/ci.yml) always reports the same Windows check.
+[Change selection](../scripts/ci-scope.mjs) compares the checked-out commit
+with the pull request base or previous push tip. It includes both paths of
+a rename. Missing history, empty diffs and unknown inputs run the full job.
+
+| Changed inputs | Checks |
+| --- | --- |
+| Only unshipped Markdown in the documentation allowlist | Whitespace, project identity, licensing, compatibility record presence and scope tests |
+| Browser source, installed files, package manifest or root JavaScript tests, optionally with those docs | Full root checks, both PowerShell hosts, committed rebuild and artifact validation, plus `cargo test --locked` in `installer/` for the core, Windows and worker crates |
+| All other changes, including installer, CI, scripts, dependencies and shipped documents | Full root and installer checks, including frontend verification, workspace Rust format, Clippy, tests, native build and dependency inventory |
+
+The two PowerShell hosts run in separate processes in the same job. Only
+the saved-location fixture needs a shared test lock. Production writer
+locks are unchanged. Cargo tests start after both hosts finish. The disposable
+Windows job disables Cargo incremental compilation and debug symbols for
+the dev and test profiles. Assertions and overflow checks stay enabled.
+Local debugging and both publication preflights keep their existing settings.
 
 ## Firefox work
 

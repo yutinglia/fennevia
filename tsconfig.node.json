@@ -16,6 +16,7 @@
   "include": [
     "eslint.config.js",
     "scripts/audit-frontend-dependencies.mjs",
+    "scripts/ci-scope.mjs",
     "scripts/build-firefox-bridge.mjs",
     "scripts/build-frontend.mjs",
     "scripts/sync-package-manifest.mjs",

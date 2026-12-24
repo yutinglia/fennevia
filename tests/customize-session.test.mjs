@@ -96,8 +96,8 @@ test("restoreHolds re-applies popup holds while the session stays open", () => {
   assert.equal(session.restoreHolds(), false);
   session.setOpen(true);
   session.setSelectedInstance("layout-1");
-  shell.setPopupHeld("top", false);
-  shell.setPopupHeld("bottom", false);
+  shell.setPopupHeld("top", false, "customize");
+  shell.setPopupHeld("bottom", false, "customize");
   assert.equal(shell.snapshot().surfaces.top.holds.popup, false);
   assert.equal(session.restoreHolds(), true);
   assert.ok(

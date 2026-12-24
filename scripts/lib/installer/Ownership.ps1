@@ -165,6 +165,8 @@ function Read-FenneviaInstallerPackageManifest {
     }
 
     $releaseManifest = $null
+    $releaseHash = ""
+    $packageHash = Get-FenneviaInstallerSha256 -Path $manifestPath
     $releaseManifestPath = Join-Path $canonicalPackageRoot $script:ReleaseManifestName
     if (Test-Path -LiteralPath $releaseManifestPath -PathType Leaf) {
         Assert-FenneviaInstallerNoReparseAncestor -Path $releaseManifestPath -Code "FENNEVIA_INSTALL_RELEASE_INVALID"
@@ -182,6 +184,10 @@ function Read-FenneviaInstallerPackageManifest {
                 Throw-FenneviaInstallerError -Code "FENNEVIA_INSTALL_RELEASE_INVALID" -Message "The release tree failed its strict inventory, digest, or sensitive-data policy."
             }
             $releaseManifest = $releaseValidation.Manifest
+            if ($packageHash -cne $releaseValidation.PackageManifestSha256) {
+                Throw-FenneviaInstallerError -Code "FENNEVIA_INSTALL_RELEASE_INVALID" -Message "The package manifest changed during validation."
+            }
+            $releaseHash = $releaseValidation.ReleaseManifestSha256
         }
         finally {
             Remove-Module $releaseModuleInfo -ErrorAction SilentlyContinue
@@ -191,12 +197,27 @@ function Read-FenneviaInstallerPackageManifest {
     return [pscustomobject]@{
         Root = $canonicalPackageRoot
         ManifestPath = $manifestPath
-        ManifestSha256 = Get-FenneviaInstallerSha256 -Path $manifestPath
+        ManifestSha256 = $packageHash
+        ReleaseManifestSha256 = $releaseHash
         PackageVersion = $packageVersion
         ExpectedFiles = $sortedExpected
         Files = @($files | Sort-Object Scope, Path)
         ReleaseManifest = $releaseManifest
     }
+}
+
+# Original native releases recorded a combined identity. Reconstruct it
+# only from the verified package and release. Update writes the shared v1
+# package digest to both roots through the normal transaction.
+function Test-FenneviaInstallerSourceIdentity {
+    param(
+        [Parameter(Mandatory)] [object] $Package,
+        [Parameter(Mandatory)] [string] $Recorded
+    )
+    if ($Recorded -ceq $Package.ManifestSha256) { return $true }
+    if ($null -eq $Package.ReleaseManifest -or [string]::IsNullOrEmpty($Package.ReleaseManifestSha256)) { return $false }
+    $legacy = Get-FenneviaInstallerStringSha256 -Content "$($Package.ManifestSha256):$($Package.ReleaseManifestSha256)"
+    return $Recorded -ceq $legacy
 }
 
 function Assert-FenneviaInstallerPackageCompatibility {

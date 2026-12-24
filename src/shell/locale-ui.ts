@@ -1,10 +1,12 @@
-import { translate, type MessageKey } from "../app/i18n.ts";
+import { translate } from "../app/i18n.ts";
 import { en } from "../app/messages/en.ts";
 import type { FenneviaLocale } from "../app/locale-state.ts";
 import type { TabStripLabels } from "../app/tab-strip.ts";
 import type {
   ProjectWidgetStyleId,
   ToolbarLayoutNodeSnapshot,
+  ToolbarPaletteKind,
+  ToolbarWidgetKind,
   ToolbarZoneName,
 } from "../app/toolbar-widgets-state.ts";
 
@@ -32,17 +34,12 @@ const ownedEnglishLabels = Object.freeze({
   Settings: "nav.settings",
   "Site trust": "widget.trust",
   Tabs: "widget.tabs",
-  [en["widget.fenneviaControl"]]: "widget.fenneviaControl",
   [en["widget.flexibleSpace"]]: "widget.flexibleSpace",
   [en["widget.separator"]]: "widget.separator",
   [en["widget.showBookmarks"]]: "widget.showBookmarks",
-  [en["widget.showBookmarksTooltip"]]: "widget.showBookmarksTooltip",
   [en["widget.showDownloads"]]: "widget.showDownloads",
-  [en["widget.showDownloadsTooltip"]]: "widget.showDownloadsTooltip",
   [en["widget.showTranslate"]]: "widget.showTranslate",
-  [en["widget.showTranslateTooltip"]]: "widget.showTranslateTooltip",
   [en["widget.space"]]: "widget.space",
-  [en["widget.toolbarItem"]]: "widget.toolbarItem",
 } as const);
 
 export function createTabStripLabels(locale: FenneviaLocale): TabStripLabels {
@@ -70,40 +67,36 @@ export function createTabStripLabels(locale: FenneviaLocale): TabStripLabels {
   });
 }
 
-export function localizeOwnedText(
-  locale: FenneviaLocale,
-  value: string,
-): string {
-  const key = ownedEnglishLabels[value as keyof typeof ownedEnglishLabels];
-  return key ? translate(locale, key) : value;
-}
-
 export function localizeWidgetLabel(
   locale: FenneviaLocale,
   widget: Readonly<{
-    fenneviaAction?: string;
-    kind: string;
+    kind: ToolbarWidgetKind | ToolbarPaletteKind;
     label: string;
     missing?: boolean;
   }>,
 ): string {
   let label = widget.label;
-  if (widget.fenneviaAction === "show-bookmarks") {
-    label = translate(locale, "widget.showBookmarks");
-  } else if (widget.fenneviaAction === "show-downloads") {
-    label = translate(locale, "widget.showDownloads");
-  } else if (widget.fenneviaAction === "show-translate") {
-    label = translate(locale, "widget.showTranslate");
-  } else if (widget.kind === "separator") {
+  if (widget.kind === "separator") {
     label = translate(locale, "widget.separator");
   } else if (widget.kind === "spacer") {
     label = translate(locale, "widget.space");
   } else if (widget.kind === "spring") {
     label = translate(locale, "widget.flexibleSpace");
-  } else if (!label) {
+  } else if (
+    !label ||
+    (widget.kind === "built-in" && label === en["widget.toolbarItem"])
+  ) {
     label = translate(locale, "widget.toolbarItem");
-  } else {
-    label = localizeOwnedText(locale, label);
+  } else if (
+    widget.kind !== "built-in" &&
+    widget.kind !== "extension-action" &&
+    Object.hasOwn(ownedEnglishLabels, label)
+  ) {
+    // Native labels can have the same spelling as a project control.
+    label = translate(
+      locale,
+      ownedEnglishLabels[label as keyof typeof ownedEnglishLabels],
+    );
   }
   if (widget.missing) {
     return translate(locale, "widget.unavailableSuffix", { label });
@@ -148,12 +141,15 @@ export function localizeWidgetTooltip(
   tooltip: string,
   fallback: string,
 ): string {
-  return localizeOwnedText(locale, tooltip) || fallback;
+  if (tooltip === en["widget.toolbarItem"] && tooltip !== fallback) {
+    return translate(locale, "widget.toolbarItem");
+  }
+  return tooltip || fallback;
 }
 
 export function zoneDisplayName(
   locale: FenneviaLocale,
   zone: ToolbarZoneName,
 ): string {
-  return translate(locale, `customize.zone.${zone}` as MessageKey);
+  return translate(locale, `customize.zone.${zone}`);
 }

@@ -52,8 +52,8 @@ remove retained Firefox infrastructure to make a feature appear finished.
 
 ## Validation and pull requests
 
-Run a check that exercises the change. Windows CI handles the full automated
-merge checks. For a pull request, say what changed, how it was checked and
+Run a check that exercises the change. [Windows CI](docs/development-workflow.md#windows-ci)
+selects automated merge checks from the affected files. For a pull request, say what changed, how it was checked and
 any material limitation. Link existing evidence once.
 Use the [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases)
 for owner-use prereleases. Do not claim an unrun test passed.

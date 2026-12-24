@@ -29,6 +29,7 @@ function Get-FenneviaInstallerPlanSha256 {
         packageVersion = $Plan.PackageVersion
         state = $Plan.State
         packageManifestSha256 = $packageManifestSha256
+        releaseManifestSha256 = if ($null -eq $Plan.Package) { "" } else { $Plan.Package.ReleaseManifestSha256 }
         ownershipSha256 = $ownershipSha256
         operations = $operations
     }

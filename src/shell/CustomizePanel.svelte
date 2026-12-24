@@ -223,7 +223,7 @@
 
   const handlePaletteDragOver = (event: DragEvent) => {
     const source = getActiveToolbarWidgetDrag();
-    if (source?.type !== "zone" && source?.type !== "layout-node") {
+    if (source?.type !== "layout-node") {
       return;
     }
     event.preventDefault();
@@ -249,7 +249,7 @@
   const handlePaletteDrop = (event: DragEvent) => {
     const source = getActiveToolbarWidgetDrag();
     paletteDropActive = false;
-    if (source?.type !== "zone" && source?.type !== "layout-node") {
+    if (source?.type !== "layout-node") {
       return;
     }
     event.preventDefault();
@@ -316,7 +316,19 @@
       selected={selectedTab}
     />
 
-    {#if selectedTab === "widgets"}
+    {#if selectedTab === "widgets" && snapshot.layoutState === "reset-required"}
+      <div
+        aria-labelledby="fennevia-customize-tab-widgets"
+        class="fennevia-customize__tabpanel"
+        data-fennevia-customize-tabpanel="widgets"
+        id="fennevia-customize-tabpanel-widgets"
+        role="tabpanel"
+      >
+        <p class="fennevia-customize__note" role="status">
+          {t("customize.layoutResetRequired")}
+        </p>
+      </div>
+    {:else if selectedTab === "widgets"}
       <div
         aria-labelledby="fennevia-customize-tab-widgets"
         class="fennevia-customize__tabpanel"
@@ -330,7 +342,7 @@
         >
           <div class="fennevia-customize__widget-intro-copy">
             <strong class="fennevia-customize__widget-state">
-              {snapshot.layoutCustomized
+              {snapshot.layoutState === "customized"
                 ? t("customize.layoutCustomized")
                 : t("customize.followingFirefox")}
             </strong>
@@ -516,12 +528,19 @@
         id="fennevia-customize-tabpanel-panels"
         role="tabpanel"
       >
-        <CustomizeSettingsSection
-          {localeId}
-          toolbarWidgets={props.toolbarWidgets}
-          onFatalError={props.onFatalError}
-        />
+        {#if snapshot.layoutState === "reset-required"}
+          <p class="fennevia-customize__note" role="status">
+            {t("customize.layoutResetRequired")}
+          </p>
+        {:else}
+          <CustomizeSettingsSection
+            {localeId}
+            toolbarWidgets={props.toolbarWidgets}
+            onFatalError={props.onFatalError}
+          />
+        {/if}
         <CustomizePanelsSection
+          layoutLocked={snapshot.layoutState === "reset-required"}
           allowMultiplePlacements={snapshot.allowMultiplePlacements}
           customized={snapshot.panelsCustomized}
           {localeId}
@@ -572,7 +591,7 @@
       <button
         class="fennevia-control fennevia-customize__reset"
         data-fennevia-customize-reset-layout=""
-        disabled={!snapshot.layoutCustomized}
+        disabled={snapshot.layoutState === "default"}
         onclick={() => resetLayout()}
         type="button">{t("customize.resetLayout")}</button
       >

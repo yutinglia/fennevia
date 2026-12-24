@@ -35,7 +35,8 @@ historical. No policy change authorizes publication.
 ## Local extensions (ADR-098, released in 0.20)
 
 For local extension changes, start with `node --test tests/local-extensions.test.mjs`.
-Windows CI runs the root suite and Windows PowerShell 5.1 checks. The state-machine tests
+The [Windows browser checks](development-workflow.md#windows-ci) include
+the root suite and Windows PowerShell 5.1. The state-machine tests
 cover consent/cancel, registry validation, conflicts/races, interrupted updates,
 late completion, external changes, disposal and restart intent.
 
@@ -75,13 +76,24 @@ addon databases or storage. See [user instructions](local-extensions.md).
 
 ## Native installer
 
-To reproduce the Windows CI checks for the Tauri installer, run
+Start in a clean checkout with both dependency trees installed as described
+in the [installer guide](../installer/README.md). From the root run
 `npm --prefix installer run verify`, then in `installer/` run
 `cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
 `cargo test --locked --workspace`, and `cargo build --locked --workspace`.
 Build the frontend before Cargo because the native host embeds its output.
-CI installs the pinned Rust toolchain and runs these checks in the existing
-Windows job. `npm --prefix installer run smoke:native` is an additional local
+Still in `installer/`, check that Git tracks the inventory, rebuild it and
+verify the result. Each command must succeed.
+
+```powershell
+$inventory = '../docs/dependency-reviews/tauri-installer-lock-inventory.json'
+git ls-files --error-unmatch -- $inventory
+node scripts/dependency-inventory.mjs
+git diff --exit-code -- $inventory
+```
+
+The full [Windows job](development-workflow.md#windows-ci) installs the
+pinned Rust toolchain and runs these checks. `npm --prefix installer run smoke:native` is an additional local
 native-WebView frontend-ready IPC and authenticated, non-mutating worker IPC check,
 not a substitute for interaction tests.
 CI runs the root, frontend and PowerShell tests as well.
@@ -92,7 +104,14 @@ renames, and compare the original file/directory tree after rollback. They also
 exercise stale plans, hardlink rejection, unacknowledged-result retention,
 single-use consent, profile locks, and two-way PowerShell 5.1/7 lifecycle actions
 with shared writer locks. These cross-engine tests require both PowerShell
-versions in the Windows development/CI environment; the GUI and worker do not.
+versions in the Windows development/CI environment. The shipping executables
+run independently. The [cross-engine tests](../installer/crates/platform-windows/src/transaction_tests.rs)
+cover both a development fixture and a synthetic release containing the
+real browser package, with fake Firefox and GUI executables. The release
+case passes through worker preparation and exercises both directions of
+Enable and one-sided Repair, changed-source refusal, stale approvals and
+migration of earlier native ownership records on Update. For qualification,
+repeat with the exact extracted package on an isolated pair.
 
 Additional gates cover full release inventories, fixed runtime hashes, Firefox
 x64/channel rejection, shared saved-location restart and CAS behavior in PS 5.1/7,
@@ -130,12 +149,14 @@ later ADR supersedes their production architecture.
 ## Everyday checks
 
 Use [focused checks](development-workflow.md#everyday-work) locally.
-For merging, the Windows job in `.github/workflows/ci.yml` checks formatting,
+The [Windows CI rules](development-workflow.md#windows-ci) select focused
+checks for documentation-only changes. Browser and full runs check formatting,
 lint, types, unit tests with 80% line and function coverage floors on
 loaded `src/app` and `src/firefox` modules, static PowerShell suites,
-dependency audit,
-deterministic build, committed generated artifacts, and the production-artifact
-scan. To reproduce the root checks locally, run `npm run verify` and the
+dependency inventory, deterministic build, committed generated artifacts
+and the production-artifact scan. Both run Rust contract tests. Full runs
+also verify the installer frontend, workspace and native build.
+To reproduce the root checks locally, run `npm run verify` and the
 fixed-list suite under Windows PowerShell 5.1.
 Do not add tests whose only purpose is to satisfy the coverage floor.
 
@@ -164,6 +185,30 @@ account/extension/permission/early-network rows are recorded in
 `docs/research/firefox-159-0.20.0-beta.1-release-validation.md`. Those rows stay
 `not run`. This exception applies only to that release and does not relax product
 safety/privacy/fail-open/native-UI rules or create new platform support.
+
+## Focused regression checks
+
+Run these from the root with the pinned toolchain after a layout, popup,
+lifecycle or recovery change. For installer source identity, use the
+[installer suite](#native-installer) as well.
+
+```powershell
+node --test tests/firefox-toolbar-widgets.test.mjs tests/toolbar-widgets-state.test.mjs tests/customize-layout-v2.test.mjs tests/frontend-smoke.test.mjs
+node --test tests/tab-strip.test.mjs tests/tab-strip-interactions.test.mjs tests/i18n.test.mjs
+node --test tests/panel-layout.test.mjs tests/panel-context-menu.test.mjs tests/edge-surfaces.test.mjs
+node --test tests/bookmark-state.test.mjs tests/local-extensions.test.mjs tests/shell-hosts.test.mjs
+```
+
+The component smoke test renders the active Svelte components locally and
+checks initial labels, controls, nested layouts and dialog markup. The tab
+interaction tests exercise focus, keyboard and drag geometry. The widget
+tests cover capability loss and private-window exclusion even when a saved
+placement still has a live native node.
+The popup tests cover each edge, replacement, early close, overlapping
+owners and disposal. The lifecycle tests inject a late bookmark response,
+a failed extension disable, shutdown during registry read and partial
+window setup failures. Retain real browser checks for changes to native
+behavior, accessibility and fallback.
 
 ## 1. Current validated baseline
 
@@ -301,7 +346,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 - package-manifest synchronization;
 - exact production artifact scanning.
 
-These commands reproduce the root CI checks. For a small change, run the
+CI also requires a clean working tree after rebuilding. Start clean and
+confirm `git status --short` succeeds with no output after verification.
+For a small change, run the
 relevant test directly. Use the [personal prerelease checklist](#personal-prereleases)
 to select any additional Firefox checks.
 
@@ -329,24 +376,18 @@ parity, and `t()` interpolation are covered by `tests/locale-state.test.mjs`,
 gate. Switching the Firefox UI language (including language-pack changes
 without restart) is a real-Firefox release check and is `not run`.
 
-Release packaging has additional fixed-list coverage in
-`fennevia-gui.Tests.ps1`, `release-packaging.Tests.ps1`, and
-`release-installer.Tests.ps1`. They run under PowerShell 7 and Windows
-PowerShell 5.1. GUI coverage includes the dedicated elevation-state namespace,
-exclusive creation, bounded input, owner-only ACL, explicit cleanup failure,
-and plan-digest revalidation. Installer discovery also requires a successful
-writability probe to leave no temporary residue. Publication checks require two
-byte-identical ZIPs, a compiled
-`FenneviaSetup.exe`, module-scoped button/list/checkbox event-flow,
-localized system-font, DPI/responsive-layout, and confirmation/elevation-state
-coverage without `ShowDialog`, fixed/sorted entries, a strict extracted tree
-from a Unicode/space path, checksum and source records, tamper rejection,
-explicit registered-profile mode, exact supported Firefox major-version gate
-(153+; older rejected), pre-mutation rejection, untested-newer warning text, and
-disable/uninstall recovery after an older Firefox update. Real double-click,
-UAC, and system-Firefox GUI installs are release-matrix work and are `not run`
-on ordinary pull requests. For full qualification, also run the complete
-install/no-op/disable/repair-or-update/enable/uninstall smoke test from the
+The fixed-list PowerShell suites include `fennevia-gui.Tests.ps1`,
+`release-packaging.Tests.ps1` and `release-installer.Tests.ps1` on PowerShell
+7 and Windows PowerShell 5.1. The GUI event, layout, confirmation and
+protected elevation-file fixtures cover the **legacy WinForms fallback**.
+Use the native tests above for the Tauri GUI and worker.
+
+Packaging checks cover deterministic archive comparison, sorted entries,
+strict extracted inventory under a Unicode path with spaces, checksums,
+source records, tamper rejection, registered-profile opt-in, the release
+version gate and older-browser recovery. Full qualification also exercises
+double-click launch, UAC, a system Firefox install and the complete
+install/no-op/disable/repair-or-update/enable/uninstall sequence from the
 extracted ZIP.
 
 The release-specific real recovery wrapper injects a missing ownership-proven
@@ -1370,8 +1411,8 @@ Implementation/source evidence is in
 
 ADR-045 adds focused unit/static/build coverage for:
 
-- version-1 flat four-zone snapshots retained as migration input, with the
-  ADR-044 nav-bar mirror incorporated into the default version-2 Top tree;
+- version-1 flat four-zone snapshots as migration input and the deterministic
+  ADR-084 version-2 default. Live nav-bar items remain palette candidates.
 - opaque palette tokens for unused/placed CustomizableUI widgets, fixed
   project feature/control widgets, and Fennevia `show-bookmarks` /
   `show-downloads` / `show-translate` widgets
@@ -1382,7 +1423,13 @@ ADR-045 adds focused unit/static/build coverage for:
 - versioned `fennevia.customize.layout` / `fennevia.customize.style` /
   `fennevia.customize.panels` JSON bounded to 16 KiB each, fail-safe parse, and
   preference-observer republish;
-- validated legacy and path-based add/move/remove, container-axis,
+- v1 migration at 48 entries per edge, explicit reset for an over-capacity
+  tree and adapter acceptance of two rows of 24 and 25 spacers. The current
+  limits are 48 direct children, 128 total nodes and 256 palette entries.
+- stale edits before the scheduled refresh, rejected destinations, silent
+  native refusal, write failure and restoration of exact placements. An
+  unrecoverable rollback must return control to Firefox.
+- path-based add/move/remove, container-axis,
   duplicate-setting, confirmed clean, reset-layout, style, and panel operations
   with the existing revision policy where applicable;
 - bounded adopt/restore writes: `addWidgetToArea(id, "nav-bar")` for widgets
@@ -1857,8 +1904,7 @@ created -> mounted -> healthy -> active
 any live state -> disposed
 ```
 
-Current package `0.19.0-beta.1` performs the sole production activation only after
-the health phase requires:
+Production activation requires all of the following health checks.
 
 - exact frame identity and placement;
 - ordered top/left/right/bottom hosts plus the final address-overlay host;
@@ -2301,8 +2347,9 @@ Use only harnesses that exist on the current branch. When a future issue adds a
 feature-specific harness, document its exact target validation, mutation scope,
 restoration path, and sensitive-output policy.
 
-The Marionette `--remote-allow-system-access` flag is test-only and is not part
-of the installed package.
+The lifecycle harness sets `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` only for
+its marker-validated Firefox child, alongside the Marionette test launch
+flag. No global environment change or installed preference is required.
 
 ## 13. Evidence index
 

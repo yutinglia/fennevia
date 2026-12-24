@@ -582,14 +582,12 @@ missing translation support disables only the optional widget.
 Trust and protections apply the same narrowly scoped pre-open route to their
 allowlisted panel IDs so the owner can update native content without first
 painting against its collapsed toolbar anchor.
-The dedicated
-original-toolbar, Downloads, and native-customize buttons are not shown;
-Downloads and translation are available as the placeable `show-downloads` and
-`show-translate` widgets, and the application menu plus fail-open remain the
-complete native-chrome access paths. Settings, customization, and the complete-toolbar action keep their
-previous owners; the complete-toolbar action still reveals the current navbar
-and focuses an original navigation control instead of enumerating
-`CustomizableUI`. The
+The default Top row includes `show-downloads`. Users can add
+`show-translate` through Customize. The application menu and fail-open
+retain access to native chrome without dedicated original-toolbar or
+native-customize buttons. Settings, customization and the complete-toolbar
+action keep their previous owners. The complete-toolbar action reveals the
+current navbar and focuses an original navigation control. The
 public contract contains only ten fixed availability booleans, ten fixed
 action strings, an optional host/transient trigger event for popup actions, and a privacy-safe
 open/closed popup hold. It contains no URL, certificate, tracker, permission,
@@ -605,7 +603,13 @@ ADR-044, ADR-045, and ADR-074 add `src/firefox/toolbar-widgets.ts`,
 `src/firefox/customize-model.ts`, and `src/firefox/customize-layout/` to the
 same generated private ESM. One optional controller per window reads the
 current `CustomizableUI` inventory and keeps Firefox widget ids and native
-nodes in privileged handle/token registries. Its ordinary snapshot projects a
+nodes in privileged handle/token registries. The
+[snapshot publisher](../src/firefox/toolbar-widgets/snapshots.ts) shares
+one inventory per refresh with the [palette](../src/firefox/toolbar-widgets/palette.ts).
+The [native reader](../src/firefox/toolbar-widgets/native-widget-reader.ts)
+checks window eligibility before exposing presentation data or actions.
+The controller coordinates subscriptions, edits and activation.
+Its ordinary snapshot projects a
 strict version-2 tree under each existing Top, Left, Right, and Bottom root.
 Tree nodes are layout-local instances of project widgets, Firefox toolbar
 widgets, Separator/Space/Flexible space, nested Row/Column containers, or
@@ -646,9 +650,13 @@ Bookmarks, Downloads status, address launcher, private indicator, and
 Customize) stay singleton. Row, Column, Center, Expanded, Padding, Separator,
 Space, and Flexible space are always repeatable. Adopted Firefox widgets return
 to their native area only after the final Fennevia instance disappears. A
-valid version-1 preference migrates in memory around its prior four-zone order
-and is written as version 2 only after the first edit. With no preference,
-malformed state, or Reset layout, ADR-084's dedicated native-v2 default mirrors
+version-1 preference migrates in memory in its original order. If adding
+default controls would exceed 48 direct children, the old entries are grouped
+on the same axis. A tree that still exceeds a bound is kept intact on disk.
+The editor shows the default layout and explains that Reset layout discards
+the old one. Layout edits and settings transfer stay blocked until explicit
+reset. Representable layouts are written as version 2 on the first edit.
+With no preference, malformed state, or Reset layout, ADR-084's dedicated native-v2 default mirrors
 the owner's evidence-backed four-edge composition. Top places navigation,
 Trust, an empty Expanded region, Firefox handoffs, Customize, private indicator,
 and window controls directly in its base Row. The configured tabs-side base
@@ -699,8 +707,9 @@ layout nodes is runtime-disabled without losing its saved tree during ordinary
 browsing; while customize mode is open, every preference-enabled empty edge is
 re-enabled, held visible, and rendered as a labelled first-drop/keyboard-add
 target. The pref observer republishes all three settings across windows. The
-customize drawer uses one tablist for widgets, Guide, panels, interaction, and
-appearance so the stacked editor does not grow into a single scrolling form.
+customize drawer uses one [tablist](../src/shell/features/customize/CustomizeTabList.svelte)
+for Widgets, Guide, Panels, Interaction, Appearance and Local extensions.
+Settings backup lives under Panels.
 ADR-084 renders one non-focusable Top-root backdrop below all project panels
 while that session is open. Its dark surface accepts pointer hit testing so
 website content is neither visually competitive nor accidentally clicked, but
@@ -717,8 +726,13 @@ token is applied by NativeUi as `--fennevia-chrome-background` on
 Placing a widget
 with no live node performs the owner-approved `addWidgetToArea(id, "nav-bar")`
 adoption; removing the last Fennevia placement restores extensions to
-`AREA_ADDONS` and other widgets to the palette. The frontend receives frozen
-ordinary snapshots only. Extension identity may exist in that window's
+`AREA_ADDONS` and other widgets to the palette.
+
+A queued preference refresh is published before a revision-guarded edit
+resolves its path. Layout edits validate the candidate before native
+writes and share placement rollback with settings import. They write only
+the layout preference. The frontend receives frozen ordinary snapshots.
+Extension identity may exist in that window's
 in-memory DOM for rendering; it never enters logs, diagnostics, serialized
 frontend state, CSS variables, or root datasets. Missing `CustomizableUI`
 hides the layouts and missing `Services.prefs` disables editing; neither joins
@@ -734,9 +748,9 @@ and palette outlines after exit, drop, cancel, drag end, customize close, and
 disposal. The same lifecycle makes the mounted floating inspector transparent
 and pointer-inert for the duration of any widget drag, so it cannot intercept
 an underlying layout drop target and returns without losing selection.
-**Clean all panels** is a separate confirmed atomic edit: it restores
-adopted Firefox widgets, removes every node, and creates one Top Customize
-instance while retaining panel/style/interaction/duplicate settings. The
+**Clean all panels** requires confirmation. It requests restoration of
+adopted Firefox widgets and replaces the layout with one Top Customize
+instance while retaining panel, style, interaction and duplicate settings. The
 top-host drawer is the palette and settings editor. At ordinary widths it is
 centered in the remaining content well so it does not cover the four edge roots.
 ADR-080 clamps it to a viewport-relative sheet at narrow widths, where the
@@ -890,6 +904,13 @@ and reserve no space. The
 feature paragraphs below define component/data behavior; ADR-074 determines
 their current placement.
 
+Each region and host has a localized positional name because widgets can
+move. Health, reveal and rendering share the [enabled-panel rules](../src/shell/runtime/panel-layout.ts).
+The Show Bookmarks command requires an enabled destination. Native widget
+open and close events carry the existing opaque handle. Independent popup
+owners can hold the same edge without releasing each other's anchor. The
+edge controller clears all owners on suspension, disable and disposal.
+
 ADR-055 gives every edge root one project-owned common context-menu pattern.
 Neutral top/left/right/bottom content exposes a fixed useful action for that
 surface plus capability-backed Fennevia/native customization access. Tab and
@@ -918,29 +939,25 @@ go through Places, then restore the previously selected tab. ADR-070 middle-clic
 and Ctrl/Command-click on the strip New Tab control pass `relatedToCurrent` through
 the existing `addTrustedTab` path so Firefox inserts after the current tab; ordinary
 left-click New Tab still appends at the end. Primary `click` and middle `auxclick`
-on that control are disjoint, and middle `mousedown` prevents autoscroll. New-tab remains on the configured tab strip, not
-the top row. Opening a tab after the configured tab surface has its initial snapshot
-uses the shared programmatic reveal to show that edge for 500 ms and
-highlights only the newly added tab IDs for the same duration.
+on that control are disjoint, and middle `mousedown` prevents autoscroll.
+The default Tabs widget includes New Tab. A separate New Tab action can also
+be placed on another edge. Once the Tabs widget has its initial snapshot,
+opening a tab reveals that edge for 500 ms and highlights only the newly
+added tab IDs for the same duration.
+
 Shortcut hints float outside each revealed panel. Edge panels have no title chrome or hide buttons; they close
 through `Escape`, pointer leave, and the documented keyboard shortcut.
-Responsive rules progressively hide secondary controls
-while retaining accessible names, Unified Extensions, Settings, and the
-application menu. The dedicated original-toolbar, Downloads, and
-native-customize buttons are not shown; Downloads and built-in translation are
-available as the placeable `show-downloads` and `show-translate` widgets, and
-the application menu plus fail-open remain the complete native-chrome access
-paths. The row consumes only
+On narrow windows a wide row scrolls within its own bounds, leaving
+sibling rows in place. The row consumes only
 ordinary adapters and the existing top-edge focus/reveal contract; it does
 not inspect native DOM or create another trigger, timer, controller, or widget
 registry. ADR-043 overlays a decorative 2px load light in that same top root
 from the existing `loading` boolean; it is not a second chrome surface.
 
-Issue #13 replaces the old default-left address placeholder with a non-editable compact
-launcher above tabs and mounts `AddressPopup.svelte` in the fifth root. The
-launcher displays bounded committed location plus one Firefox-style Trust
-shield embedded at the leading edge inside the shared address frame. ADR-059
-derives its active/disabled/insecure/warning presentation and combined label
+The non-editable compact address launcher defaults to a position above Tabs.
+`AddressPopup.svelte` mounts in the fifth root regardless of the launcher's
+placement. The default launcher displays the bounded committed location and
+a Firefox-style Trust shield inside the shared address frame. ADR-059 derives its active/disabled/insecure/warning presentation and combined label
 from the existing real Firefox connection/protection enums. That shield, the
 popup Trust utility, and the adjacent permission utility are explicit native
 handoff buttons: they keep the matching edge or address
@@ -987,17 +1004,15 @@ only a validated image property with a fixed fallback. Enter with no selection
 still uses the existing native raw-submission path.
 ADR-037/ADR-042's Trust/identity, protections, and permission bridge actions
 remain available; ADR-059 presents the first two as one visible Trust control
-in the configured tabs-side launcher and centered popup rather than duplicate entries or a
-second top-row launcher. The complete original-toolbar action remains
-in the Firefox bridge for tests and recovery; the top row no longer shows a
-dedicated button. All complete security/permission/action panels and
+in the site-status launcher and centered popup rather than duplicate entries or a
+second top-row launcher. The edge context menu offers **Show original Firefox toolbar**
+when the native handoff is available. All complete security/permission/action panels and
 commands stay Firefox-owned, and no second popup, input, edge controller,
 timer, or provider stack is added.
 
-Issue #14 replaces the default-right placeholder with `BookmarksPanel.svelte`.
-ADR-064 permits a complete role swap with the tabs/address surface, so it uses
-the configured left or right host, trigger, controller, focus restoration, collision
-rules, glass tokens, and disposer. A compact native four-root `select` fronts
+`BookmarksPanel.svelte` defaults to Right. ADR-074 lets the user move it to
+any edge. It shares that edge's host, trigger, controller, focus restoration,
+collision rules, glass tokens and disposer. A compact native four-root `select` fronts
 one ordinary nested list. Folder children load only on expansion; fixed Previous
 and Next controls replace rather than accumulate pages. The location dropdown
 switches roots; Arrow keys, Home/End, Enter/Space, Ctrl/Command+Enter, middle
@@ -1014,22 +1029,22 @@ fallback, so failure/loading and success have exactly one visible icon owner.
 without exposing its URL. Middle click uses the
 existing `new-tab` disposition and suppresses browser autoscroll.
 
-Issue #32 replaces the bottom placeholder with `DownloadsPanel.svelte`. It uses
-the existing bottom host, reveal/focus controller, collision policy, glass
-tokens, environment suspension, and disposer. The compact panel renders a
+`DownloadsPanel.svelte` defaults to Bottom. It uses the containing edge's
+host, reveal and focus controller, collision policy, glass tokens, environment
+suspension and disposer. The compact panel renders a
 fixed anonymous summary, accessible determinate or indeterminate progress, and
 at most six state pills. Updates while hidden never change reveal state; there
 is no feature timer, action, filename, path, remote asset, native-panel
 mutation, or permanent content padding. Firefox's native Downloads panel,
 notifications, safety, reputation, and management remain authoritative.
 
-ADR-043 adds two decorative gutter lights in those same roots. ADR-064 makes
+ADR-043 adds decorative gutter lights to Top and Bottom. ADR-064 makes
 each source independently configurable as the existing navigation `loading`
 boolean, the existing anonymous download aggregate, or off; defaults remain
 loading on top and downloads on the bottom. They overlay the 7px content gutter,
 use `pointer-events: none`, stay `aria-hidden`, and do not add a trigger,
 timer, z-index system, or content margin. Accessible loading and download
-status remain Reload/Stop, tab busy, and the bottom panel.
+status remain Reload/Stop, tab busy and the Downloads widget.
 
 The frontend owns:
 
@@ -1198,7 +1213,7 @@ NativeUi runs its visible-anchor callback first and substitutes the fixed
 project proxy only for a healthy hidden-toolbox anchor before initial popup
 placement. A successful pre-anchor keeps original chrome hidden and preserves
 one security-delay cycle; a missing or ineffective route immediately holds
-complete native reveal. The owner-observed Firefox 154 AMO path currently uses
+complete native reveal. The owner-observed Firefox 154 AMO path used
 that accepted fallback. Deliberately revealed native chrome, sidebar/content
 popups, token/host handoffs, tooltips, tab preview, and Firefox's
 `nopreventnavboxhide` carve-out are unchanged.
@@ -1293,19 +1308,20 @@ Installed privileged source maps are prohibited for the current build. A later
 debug-map proposal requires an explicit exposure and packaging decision; local
 tool output must never enter the package inventory accidentally.
 
-`scripts/fennevia-package.ps1` owns the Windows-first package lifecycle. It
-accepts explicit program and profile targets, emits a redacted exact dry run,
-requires paired hash-based ownership records, stages and journals changes on the
-same volumes, rolls back partial failure, hard-disables by moving the AutoConfig
-preference, repairs only one completely absent ownership side from exact
-surviving source proof, and uninstalls only exact owned files. An incomplete
-pair blocks state-changing install/update/disable/enable actions; explicit
-Uninstall may use one valid survivor only after verifying present owned hashes
-and absent peer metadata. `FenneviaSetup.exe` is the recommended interactive
-release front end: a WinForms wizard that does not change those contracts.
-`scripts/fennevia.ps1` remains the development console and advanced TUI. The
-normative contract and interrupted-operation recovery procedure are in
-`docs/installation.md` and ADR-018/ADR-033/ADR-036/ADR-040/ADR-049.
+Windows has two installation paths. [Native Setup](../installer/README.md)
+uses a Tauri host, Rust planner and separate worker. The WebView stays
+unelevated. The [PowerShell console](../scripts/fennevia.ps1) and
+[scripted CLI](../scripts/fennevia-package.ps1) use their own installer
+module. The WinForms launcher from ADR-049 is a legacy fallback. ADR-095
+through ADR-097 define the native release path.
+
+Both engines require explicit targets, plan confirmation, paired ownership
+records for ordinary changes, same-volume staging, journals and rollback.
+Hard disable moves the AutoConfig preference. Only explicit Repair or
+Uninstall may proceed from a valid single survivor under the
+[ownership and conflict rules](installation.md#4-ownership-and-conflicts).
+Those rules include current differences in source identity and registration
+checks between the engines.
 
 ## 10. Security and privacy model
 
@@ -1324,149 +1340,17 @@ The normative policy is in `docs/security-and-privacy.md`. The threat model, log
 
 ## 11. Current module boundaries
 
-```text
-src/
-  firefox/
-    bridge-boundary.ts
-    customize-layout.ts        # stable v2 layout facade
-    customize-layout/
-      contracts.ts
-      migration.ts
-      model.ts
-    customize-model.ts
-    index.ts
-    locale.ts
-    window-controls.ts
-    <feature>.ts              # stable public facade
-    bookmarks/
-    browser-tools/
-      controller.ts           # lifecycle, handoff, listeners, public bridge
-      panel-placement.ts      # native panel resolution and ordered fallbacks
-      popup-actions.ts        # fixed popup-action dispatch
-      support.ts              # capabilities and native-data guards
-    downloads/
-    navigation/
-    tabs/
-    urlbar-coverage/
-      controller.ts           # per-window ownership and cleanup
-      support.ts              # capability checks and native-data helpers
-    urlbar-suggestions/
-      controller.ts           # shared-manager query, tokens, execution, cleanup
-      support.ts              # capability checks and bounded result projection
-    toolbar-widgets/
-      controller.ts
-      native-support.ts
-      presentation.ts
-      popup-actions.ts
-      support.ts              # private support facade
-  app/
-    address-popup.ts
-    browser-tools-state.ts
-    bookmark-state.ts         # stable public facade
-    bookmarks/
-      contracts.ts
-      validation.ts
-      adapter.ts
-      visible-rows.ts
-    customize-session.ts
-    download-state.ts
-    edge-surfaces.ts          # stable public facade
-    edge-surfaces/
-      contracts.ts
-      surface-controller.ts
-      shell-controller.ts
-      geometry.ts
-    i18n.ts
-    locale-state.ts
-    messages/
-      en.ts
-      zh-Hant.ts
-    navigation-state.ts
-    tab-state.ts
-    tab-strip.ts
-    toolbar-widget-drag.ts
-    toolbar-widgets-state.ts  # stable public facade
-    toolbar-widgets/
-      contracts.ts
-      validation.ts
-      layout.ts
-      state.ts
-      adapter.ts
-      errors.ts
-    urlbar-coverage-state.ts
-    urlbar-suggestions-state.ts
-    window-controls-state.ts
-  shell/
-    AddressPopup.svelte
-    App.svelte
-    BookmarksPanel.svelte
-    CustomizePanel.svelte
-    DownloadsPanel.svelte
-    FirefoxIcon.svelte
-    ShellIcon.svelte
-    entry.ts
-    index.ts                  # public mount/health facade
-    locale-ui.ts
-    toolbar-widget-icons.ts
-    urlbar-suggestions-labels.ts
-    features/
-      composable-layout/
-        ComposableLayout.svelte
-        ProjectWidget.svelte
-        FirefoxToolbarWidget.svelte
-        <project-widget>.svelte
-      customize/CustomizeInteractionSection.svelte
-      customize/CustomizeStyleSection.svelte
-      tabs/TabStrip.svelte
-      toolbar-widgets/ToolbarWidgetZone.svelte
-    runtime/
-      contracts.ts
-      health.ts
-      mount-shell.ts
-      address-popup-coordinator.ts
-      surface-focus.ts
-      customize-style.ts
-    surfaces/
-      TopSurface.svelte
-      LeftSurface.svelte
-      RightSurface.svelte
-      BottomSurface.svelte
-      EdgeProgressLight.svelte
-    styles/
-      edge-shell.css          # ordered import facade
-      foundation.css
-      address.css
-      tabs.css
-      toolbar.css
-      bookmarks.css
-      downloads.css
-      composable-layout.css
-      customize.css
-      window-controls.css
-      responsive-accessibility.css
-
-scripts/lib/
-  FenneviaInstaller.psm1      # fixed implementation loader + public exports
-  installer/
-    Common.ps1
-    Discovery.ps1
-    Ownership.ps1
-    Planning.ps1
-    Transaction.ps1
-    Public.ps1
-
-profile/chrome/fennevia/
-  chrome.manifest
-  content/
-    Bootstrap.sys.mjs
-    runtime/                  # authored privileged lifecycle/health/native UI/first-paint hide
-    firefox/                  # generated private bridge boundary
-    shell/                    # generated Svelte IIFE, CSS, and notice
-
-program/
-  defaults/pref/fennevia.js
-  fennevia.cfg
-```
+| Responsibility | Start here | Boundary |
+| --- | --- | --- |
+| Startup and window lifetime | [AutoConfig](../program/fennevia.cfg), [bootstrap](../profile/chrome/fennevia/content/Bootstrap.sys.mjs), [runtime](../profile/chrome/fennevia/content/runtime/) | Process startup, window discovery, health, native access and recovery |
+| Firefox integration | [Bridge entry](../src/firefox/index.ts), [boundary](../src/firefox/bridge-boundary.ts), [feature modules](../src/firefox/) | Validate capabilities and native data, retain native handles, expose bounded actions |
+| Application | [State and contracts](../src/app/), [edge controller](../src/app/edge-surfaces/) | Ordinary snapshots, validated events and shared reveal policy |
+| Window UI | [Shell entry](../src/shell/entry.ts), [mount](../src/shell/runtime/mount-shell.ts), [App](../src/shell/App.svelte) | Mount four edge roots and one address overlay, bind subscriptions and dispose them |
+| Edge contents | [ComposableLayout](../src/shell/features/composable-layout/ComposableLayout.svelte), [feature components](../src/shell/features/), [progress lights](../src/shell/surfaces/EdgeProgressLight.svelte) | One recursive renderer for all edges. Layout snapshots and edits use trees, instance IDs and bounded paths |
+| Styles | [CSS entry](../src/shell/styles/edge-shell.css) | Ordered imports scoped to the owned frame |
+| Preferences and transfer | [Layout](../src/firefox/customize-layout/), [widgets](../src/firefox/toolbar-widgets/), [settings](../src/firefox/settings/) | Parse and migrate saved settings, validate edits and coordinate native placements |
+| Local extensions | [Facade](../src/firefox/local-extensions.ts), [service and native port](../src/firefox/local-extensions/) | Optional process service with a normal-window management interface |
+| Windows installation | [Tauri host](../installer/src-tauri/src/), [native crates](../installer/crates/), [PowerShell loader](../scripts/lib/FenneviaInstaller.psm1) | Separate installer processes and distribution files outside the Firefox payload |
 
 Facade files preserve the established import paths while implementation modules
 are grouped by feature and responsibility. Composition hosts such as
@@ -1479,48 +1363,24 @@ are imported in one explicit order so the pre-refactor cascade remains
 authoritative. The installer module dot-sources only its fixed reviewed list;
 there is no directory scanning or plugin discovery.
 
-Svelte/application modules consume only ordinary contracts. Unsupported native
-handles and Firefox calls remain inside generated `src/firefox/` output or the
-authored privileged runtime. No speculative SDK/container layer is present.
+Svelte and application modules consume only ordinary contracts. Native
+handles and Firefox calls stay in the bridge built from `src/firefox/`
+or in the authored privileged runtime.
 
-The current package combines the proven runtime/bridge boundary with the
-generated four-edge frontend:
-
-```text
-profile/chrome/fennevia/content/
-  Bootstrap.sys.mjs
-  firefox/
-    BridgeBoundary.sys.mjs
-  runtime/
-    HealthState.sys.mjs
-    Logger.sys.mjs
-    NativeUi.sys.mjs
-    Runtime.sys.mjs
-    StartupNativeHide.css
-    StartupNativeHide.sys.mjs
-    WindowManager.sys.mjs
-    WindowShell.sys.mjs
-  shell/
-    ShellApp.js
-    ShellStyles.sys.mjs
-    THIRD_PARTY_NOTICES.txt
-```
-
-All 14 profile files (the Chrome manifest plus the 13 files below `content/`)
-are exact package artifacts with committed hashes. The
-bridge ESM and three shell files are reproducible only from `src/` and build
-configuration; the runtime modules remain reviewed source. The source/build
-boundaries and per-window execution decisions are recorded in ADR-022,
-ADR-023, ADR-026, and ADR-050.
+[`package-manifest.json`](../package-manifest.json) lists all installed
+files and hashes. See the [installed layout](installation.md#1-source-of-truth)
+and ADR-022, ADR-023, ADR-026 and ADR-050 for build and execution boundaries.
 
 ## 12. Dependency direction
 
-Allowed high-level direction:
+Source imports and runtime calls have different directions. The shell and
+bridge both consume application contracts. The privileged runtime supplies
+the bridge when mounting the shell.
 
 ```text
-shell -> app contracts -> firefox bridge interface -> Firefox implementation
-runtime -> bridge implementation and shell mount
-bootstrap -> runtime entry only
+source imports    shell -> app <- firefox
+runtime calls     bootstrap -> runtime -> bridge and shell mount
+feature calls     shell -> adapter -> injected bridge -> Firefox
 ```
 
 Disallowed examples:

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-import { type FenneviaToolbarAction } from "../../app/toolbar-widgets-state.ts";
 import {
   FirefoxBridgeError,
   type FirefoxBridgeBoundary,
@@ -54,7 +53,6 @@ export const STYLE_PREF = "fennevia.customize.style";
 export const PANELS_PREF = "fennevia.customize.panels";
 export const CUSTOMIZE_PREF_DOMAIN = "fennevia.customize.";
 export const PREF_VALUE_MAX_LENGTH = 16384;
-export const PALETTE_MAX_ENTRIES = 256;
 export const WIDGET_VIEW_PANEL_ID = "customizationui-widget-panel";
 export const PANEL_SHOWN_TIMEOUT_MS = 800;
 export const ADOPTED_PANEL_POSITION = "after_start";
@@ -301,41 +299,6 @@ export const resolvePinnedBuiltinIconUrl = (
   }
   return builtinIconUrlByWidgetId.get(widgetId) ?? "";
 };
-
-// Fixed presentation for Fennevia-owned placeable widgets. The frontend
-// executes these actions itself; no Firefox owner is involved.
-export const fenneviaWidgetPresentation: ReadonlyMap<
-  FenneviaToolbarAction,
-  Readonly<{ icon: string; label: string; tooltip: string }>
-> = new Map<
-  FenneviaToolbarAction,
-  Readonly<{ icon: string; label: string; tooltip: string }>
->([
-  [
-    "show-bookmarks",
-    Object.freeze({
-      icon: "bookmark",
-      label: "Show bookmarks panel",
-      tooltip: "Reveal the Fennevia bookmarks panel",
-    }),
-  ],
-  [
-    "show-downloads",
-    Object.freeze({
-      icon: "download",
-      label: "Open Firefox downloads",
-      tooltip: "Open the Firefox downloads panel",
-    }),
-  ],
-  [
-    "show-translate",
-    Object.freeze({
-      icon: "translate",
-      label: "Translate this page",
-      tooltip: "Open Firefox built-in translations",
-    }),
-  ],
-]);
 
 export const isNativeRecord = (value: unknown): value is NativeRecord =>
   typeof value === "object" && value !== null;

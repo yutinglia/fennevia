@@ -276,9 +276,9 @@ Completed project-governance foundation:
 - #57: PowerShell console for release install/update/recovery and development
   environment setup, launch, and teardown, without changing the installer
   transaction contract.
-- ADR-049: release-only WinForms setup wizard (`FenneviaSetup.exe`) as the
-  recommended end-user entry, with on-demand UAC when the selected Firefox
-  program directory is not writable.
+- ADR-049 introduced the WinForms wizard. ADR-095 through ADR-097 replaced
+  the release EXE with [Tauri Setup](../installer/README.md) and a separate
+  worker for confirmed file changes. WinForms remains a legacy fallback.
 - ADR-050: process-scoped self-expiring first-paint native hide so the original
   toolbox does not paint before `active`; durable hide remains health-gated.
   Real Firefox cold-start flash, CSS watchdog, and skeleton checks are
@@ -1017,6 +1017,7 @@ src/
   app/                           # ordinary state/controllers
   shell/                         # Svelte four-edge UI and centered address overlay
 patches/                         # empty by default; reviewed overrides only
+installer/                       # Tauri GUI, Rust core, Windows worker and packaging
 scripts/                         # build, package, diagnostics, and profile helpers
 tests/
 docs/

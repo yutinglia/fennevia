@@ -27,7 +27,6 @@
     BrowserToolbarWidgetsState,
     BrowserToolbarWidgetsStateAdapter,
     ProgressLightSource,
-    ProjectWidgetId,
     SidePanelRole,
   } from "../app/toolbar-widgets-state";
   import {
@@ -82,31 +81,22 @@
     return props.surface.snapshot();
   });
   let currentToolbarWidgets: BrowserToolbarWidgetsState | null = $state(null);
-  let panelConfig = $derived(
-    (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())?.snapshot
-      .panels ?? createDefaultShellPanelConfig(),
+  let widgetSnapshot = $derived(
+    (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())?.snapshot,
   );
+  let panelConfig = $derived(
+    widgetSnapshot?.panels ?? createDefaultShellPanelConfig(),
+  );
+  let nodes = $derived(widgetSnapshot?.layout[props.edge] ?? []);
   let sidePanelRole: SidePanelRole | null = $derived(
-    toolbarLayoutContainsProjectWidget(
-      (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())?.snapshot
-        .layout[props.edge] ?? [],
-      "tabs",
-    )
+    toolbarLayoutContainsProjectWidget(nodes, "tabs")
       ? "tabs"
-      : toolbarLayoutContainsProjectWidget(
-            (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())
-              ?.snapshot.layout[props.edge] ?? [],
-            "bookmarks",
-          )
+      : toolbarLayoutContainsProjectWidget(nodes, "bookmarks")
         ? "bookmarks"
         : null,
   );
   let hasDownloadsStatus = $derived(
-    toolbarLayoutContainsProjectWidget(
-      (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())?.snapshot
-        .layout[props.edge] ?? [],
-      "downloads-status",
-    ),
+    toolbarLayoutContainsProjectWidget(nodes, "downloads-status"),
   );
   let progressLightSource: ProgressLightSource = $derived(
     props.edge === "top"
@@ -116,8 +106,7 @@
         : "off",
   );
   let shortcutHintsEnabled = $derived(
-    (currentToolbarWidgets ?? props.toolbarWidgets?.snapshot())?.snapshot.style
-      .shortcutHintDuration !== 0,
+    widgetSnapshot?.style.shortcutHintDuration !== 0,
   );
   let customizeOpen = $state(false);
   let selectedLayoutInstanceId: string | null = $state(null);
@@ -149,7 +138,7 @@
     onStart: () => props.shell.setWindowDragActive(true, props.edge),
   });
 
-  let surfaceLabel = $derived(t(edgeUi.labelKey(props.edge, sidePanelRole)));
+  let surfaceLabel = $derived(t(`surface.${props.edge}`));
 
   $effect(() => {
     localeId = props.locale.snapshot().id;
@@ -267,20 +256,6 @@
     } catch (error) {
       props.onFatalError(error);
     }
-  };
-
-  const revealProjectWidget = (id: ProjectWidgetId): boolean => {
-    const layout = currentToolbarWidgets?.snapshot.layout;
-    if (!layout) {
-      return false;
-    }
-    for (const edge of ["top", "left", "right", "bottom"] as const) {
-      if (toolbarLayoutContainsProjectWidget(layout[edge], id)) {
-        props.shell.revealProgrammatically(edge);
-        return true;
-      }
-    }
-    return false;
   };
 
   const handleTriggerPointer = (event: PointerEvent) => {
@@ -431,7 +406,6 @@
         onDismiss={props.onDismiss}
         onFatalError={props.onFatalError}
         onOpenAddress={() => props.onOpenAddress?.() ?? false}
-        onRevealProject={revealProjectWidget}
         onSetCustomizeOpen={setCustomizeOpen}
         shell={props.shell}
         selectedInstanceId={selectedLayoutInstanceId}

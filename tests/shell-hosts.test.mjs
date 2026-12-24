@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
 import {
@@ -838,6 +839,106 @@ test("the explicit active gate is reachable only after health and remains opt-in
   );
   lifecycle.dispose();
   assertNoShellOwnership(window);
+});
+
+test("production teardown drains all bridges after a stylesheet removal failure", async (t) => {
+  const fixture = new URL(
+    "./support/window-shell-bridges.mjs",
+    import.meta.url,
+  );
+  const hooks = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (
+        context.parentURL?.endsWith("WindowShell.sys.mjs?teardown") &&
+        ["./NativeUi.sys.mjs", "../firefox/BridgeBoundary.sys.mjs"].includes(
+          specifier,
+        )
+      )
+        return nextResolve(fixture.href, context);
+      return nextResolve(specifier, context);
+    },
+  });
+  let initialize;
+  try {
+    ({ initializeWindowShell: initialize } =
+      await import("../profile/chrome/fennevia/content/runtime/WindowShell.sys.mjs?teardown"));
+  } finally {
+    hooks.deregister();
+  }
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "Services");
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "Services", previous);
+    else delete globalThis.Services;
+  });
+  for (const scenario of ["mount-failure", "toolbar-failure", "normal"]) {
+    const window = createBrowserWindow();
+    window.liveResources = new Set();
+    const { context } = createContext(window);
+    const { entries, logger } = createRecordingLogger();
+    const mountError = new Error("injected mount failure");
+    const styleError = new Error("injected style failure");
+    globalThis.Services = {
+      scriptloader: {
+        loadSubScript(_uri, target) {
+          target.__fenneviaRegisterShellFrontend(
+            Object.freeze({
+              getShellAppCapabilities: () => [],
+              verifyShellAppHealth: () => true,
+              mountShellApp() {
+                const style = target.document.getElementById(
+                  "fennevia-shell-app-style",
+                );
+                style.remove = () => {
+                  throw styleError;
+                };
+                if (scenario === "mount-failure") throw mountError;
+                target.liveResources.add(style);
+                return () => target.liveResources.delete(style);
+              },
+            }),
+          );
+        },
+      },
+    };
+    const started = initialize({ context, logger, appInfo });
+    if (scenario === "mount-failure") {
+      await assert.rejects(started, (error) => error === mountError);
+      assert.equal(
+        entries.find((entry) => entry.event === "shell.lifecycle-failed").error,
+        mountError,
+      );
+    } else {
+      const dispose = await started;
+      assert.ok(window.liveResources.size > 0);
+      if (scenario === "toolbar-failure") {
+        const rollbackError = new Error("injected toolbar rollback failure");
+        assert.equal(window.reportToolbarFailure(rollbackError), true);
+        assert.equal(
+          entries.find((entry) => entry.event === "shell.lifecycle-failed")
+            .error,
+          rollbackError,
+        );
+        assertNoShellOwnership(window, { failed: true });
+      }
+      dispose();
+      dispose();
+      assert.equal(
+        window.reportToolbarFailure(new Error("late failure")),
+        false,
+      );
+    }
+    assert.equal(window.liveResources.size, 0);
+    assert.equal(
+      entries.filter((entry) => entry.event === "bridge.boundary-disposed")
+        .length,
+      1,
+    );
+    assert.equal(
+      entries.find((entry) => entry.event === "shell.cleanup-failed").error,
+      styleError,
+    );
+    assertNoShellOwnership(window, { failed: scenario !== "normal" });
+  }
 });
 
 test("mount, health, stylesheet, capability, and timeout failures all fail open", async (t) => {

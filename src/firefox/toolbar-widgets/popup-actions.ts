@@ -79,8 +79,9 @@ export function createToolbarWidgetPopupActions({
     timeoutHandle: unknown;
   }> | null = null;
 
-  const publishPopup = (open: boolean): void => {
+  const publishPopup = (handle: string, open: boolean): void => {
     const event: ToolbarWidgetsPopupEvent = Object.freeze({
+      handle,
       open,
       type: "widget-popup" as const,
     });
@@ -131,19 +132,23 @@ export function createToolbarWidgetPopupActions({
     pending.resolve(opened);
   };
 
-  const adoptPanel = (panel: NativePanel, handle: string): void => {
-    heldPanel = panel;
-    heldPanelHandle = handle;
-    publishPopup(true);
-  };
-
   const releaseHeldPanel = (): void => {
     if (!heldPanel) {
       return;
     }
+    const handle = heldPanelHandle;
     heldPanel = null;
     heldPanelHandle = "";
-    publishPopup(false);
+    publishPopup(handle, false);
+  };
+
+  const adoptPanel = (panel: NativePanel, handle: string): void => {
+    // A node and a subview may settle out of order. Transfer the hold even
+    // when the previous panel has not delivered its popuphidden event yet.
+    releaseHeldPanel();
+    heldPanel = panel;
+    heldPanelHandle = handle;
+    publishPopup(handle, true);
   };
 
   const getPopupFromEvent = (event: unknown): NativeRecord | null => {

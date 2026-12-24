@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createEdgeShellController } from "../src/app/edge-surfaces.ts";
+import { invokeBrowserToolPopup } from "../src/shell/browser-tool-host.ts";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -58,6 +60,10 @@ test("all four edge panels expose useful bounded context menus", async () => {
   }
   assert.match(source, /setPopupHeld\(props\.edge, true\)/u);
   assert.match(source, /setPopupHeld\(props\.edge, false\)/u);
+  assert.match(
+    menuSource,
+    /const opening = invokeBrowserToolPopup\([\s\S]*?"downloads",[\s\S]*?closeContextMenu\(false\);\s*await opening;/u,
+  );
   assert.match(menuSource, /blurFocusedContextMenuItem\(\);/u);
   const closeStart = menuSource.indexOf("const closeContextMenu");
   const blurBeforeRemoval = menuSource.indexOf(
@@ -92,4 +98,37 @@ test("all four edge panels expose useful bounded context menus", async () => {
     source,
     /\b(?:gBrowser|Services|PlacesUtils|SessionStore|ChromeUtils)\b/u,
   );
+});
+
+test("Downloads takes over the context menu hold until native close, even for an immediate close", async () => {
+  for (const result of ["open", "immediate", "declined", "failed"]) {
+    const shell = createEdgeShellController();
+    shell.setPanelDodgeMode("single-dynamic");
+    shell.setPopupHeld("bottom", true);
+    const close = () => shell.setPopupHeld("bottom", false, "browser-tool");
+    const tools = {
+      async invoke(action) {
+        assert.equal(action, "downloads");
+        if (result === "immediate") close();
+        if (result === "failed") throw new Error("unavailable");
+        return result !== "declined";
+      },
+    };
+    const opening = invokeBrowserToolPopup(
+      shell,
+      "bottom",
+      tools,
+      "downloads",
+      {},
+    );
+    shell.setPopupHeld("bottom", false);
+    if (result === "failed") await assert.rejects(opening, /unavailable/u);
+    else await opening;
+    if (result === "open") {
+      assert.equal(shell.revealFromKeyboard("left"), false);
+      close();
+    }
+    assert.equal(shell.revealFromKeyboard("left"), true);
+    shell.dispose();
+  }
 });

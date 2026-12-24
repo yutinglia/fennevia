@@ -281,6 +281,42 @@ test("folders load lazily, flatten with depth, and discard descendants on collap
   }
 });
 
+for (const completion of ["success", "failure"]) {
+  test(`a reopened folder ignores late ${completion} from its collapsed branch`, async () => {
+    const native = createBridge();
+    const delayed = Promise.withResolvers();
+    const id = "folder-news";
+    let hold = true;
+    const adapter = createBrowserBookmarksStateAdapter({
+      ...native.bridge,
+      children(parentId, options) {
+        if (parentId === id && hold) {
+          hold = false;
+          return delayed.promise;
+        }
+        return native.bridge.children(parentId, options);
+      },
+    });
+    try {
+      await adapter.ready();
+      const oldPage = await native.bridge.children(id);
+      const firstLoad = adapter.toggleFolder(id);
+      assert.equal(adapter.snapshot().branches[id].phase, "loading");
+      await adapter.toggleFolder(id);
+      native.children.set(id, [bookmark("bookmark-new", "New")]);
+      await adapter.toggleFolder(id);
+      const current = adapter.snapshot();
+      assert.equal(current.branches[id].items[0].id, "bookmark-new");
+      if (completion === "success") delayed.resolve(oldPage);
+      else delayed.reject(new Error("injected read failure"));
+      await firstLoad;
+      assert.equal(adapter.snapshot(), current);
+    } finally {
+      adapter.dispose();
+    }
+  });
+}
+
 test("folder paging replaces the bounded page instead of accumulating items", async () => {
   const native = createBridge();
   native.children.set(

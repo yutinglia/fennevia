@@ -53,17 +53,14 @@ Convenience, earlier exceptions and issue comments do not grant that approval.
 2. Project-owned resources must use dedicated `chrome://fennevia/` and reserved
    `resource://fennevia/` namespaces. Do not expose a mapping merely because the
    namespace exists.
-3. The content-first shell consists of four independent project-owned floating
-   surfaces:
-   - top: fixed primary browser controls;
-   - left and right: exactly one vertical-tabs/address-launcher surface and one
-     bookmarks surface, defaulting to tabs on the left and bookmarks on the
-     right, with an owner-configurable swap;
-   - bottom: download progress and status, with an owner-configurable enabled
-     state.
-   A fifth centered project-owned overlay contains the only custom editable
-   address/search input; the launcher on the configured tabs side is
-   non-editable.
+3. The four floating surfaces use the ADR-074 widget model and ADR-084
+   defaults. Top stays enabled and defaults to primary browser controls.
+   Left defaults to the address launcher and vertical tabs, Right to
+   bookmarks and Bottom to download status. Left, Right and Bottom can be
+   independently disabled. Users can move widgets between edges. Preserve
+   a reachable Customize control and the singleton feature constraints.
+   The launcher stays non-editable. The fifth, centered project-owned overlay
+   contains the only custom editable address/search input.
 4. Every surface is hidden at rest and must reserve no permanent browser-content
    space.
 5. Feature modules must consume the shared frame, edge trigger, reveal

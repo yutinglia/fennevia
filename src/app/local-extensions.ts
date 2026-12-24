@@ -17,6 +17,11 @@ export type LocalExtensionRow = Readonly<{
   enabled: boolean;
   state: LocalExtensionState;
 }>;
+
+// Saved restoration intent can be off while a native disable is still pending.
+export const canDisableLocalExtension = (row: LocalExtensionRow): boolean =>
+  row.enabled || row.state === "loaded";
+
 export type LocalExtensionsSnapshot = Readonly<{
   status: "starting" | "ready" | "unavailable" | "private" | "recovery";
   enabled: boolean;

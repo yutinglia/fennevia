@@ -6,8 +6,13 @@ import {
   isFirefoxBridgeError,
 } from "../src/firefox/bridge-boundary.ts";
 import { createFirefoxToolbarWidgetsBridge } from "../src/firefox/toolbar-widgets.ts";
+import { createEdgeShellController } from "../src/app/edge-surfaces.ts";
+import { invokeToolbarWidget } from "../src/shell/runtime/widget-popup.ts";
 import { resolvePinnedBuiltinIconUrl } from "../src/firefox/toolbar-widgets/support.ts";
-import { createDefaultToolbarStyle } from "../src/app/toolbar-widgets-state.ts";
+import {
+  createDefaultToolbarStyle,
+  createBrowserToolbarWidgetsStateAdapter,
+} from "../src/app/toolbar-widgets-state.ts";
 import {
   createComposableCustomizeLayout,
   serializeComposableCustomizeLayout,
@@ -131,6 +136,9 @@ function createNativeWindow({
       for (const observer of [...prefObservers]) {
         observer.observe(null, "nsPref:changed", name);
       }
+    },
+    prefHasUserValue(name) {
+      return prefValues.has(name);
     },
     getStringPref(name, fallback) {
       return prefValues.get(name) ?? fallback;
@@ -695,12 +703,12 @@ function createNativeWindow({
       calls.push(["cui-add-listener"]);
       customizableUiListeners.add(listener);
     },
-    addWidgetToArea(id, area) {
+    addWidgetToArea(id, area, position) {
       calls.push(["cui-add-widget", id, area]);
       areaWidgetIds = areaWidgetIds.filter((candidate) => candidate !== id);
       addonsWidgetIds = addonsWidgetIds.filter((candidate) => candidate !== id);
       if (area === "nav-bar") {
-        areaWidgetIds.push(id);
+        areaWidgetIds.splice(position ?? areaWidgetIds.length, 0, id);
         if (!targets.has(id)) {
           targets.set(id, {
             doCommand() {
@@ -716,7 +724,7 @@ function createNativeWindow({
         return;
       }
       if (area === "unified-extensions-area") {
-        addonsWidgetIds.push(id);
+        addonsWidgetIds.splice(position ?? addonsWidgetIds.length, 0, id);
         targets.delete(id);
       }
     },
@@ -977,7 +985,7 @@ function createNativeWindow({
   };
 }
 
-function createController(native, windowKind = "normal") {
+function createController(native, windowKind = "normal", onFatalError) {
   const contextId = `window-toolbar-widgets-${String(
     ++nextContextSequence,
   ).padStart(12, "0")}`;
@@ -991,6 +999,7 @@ function createController(native, windowKind = "normal") {
   const controller = createFirefoxToolbarWidgetsBridge({
     boundary,
     frame: native.frame,
+    onFatalError,
     window: native.window,
   });
   return { boundary, controller };
@@ -1052,6 +1061,11 @@ function findLayoutItems(layout, predicate) {
   return matches;
 }
 
+const topWidgets = (snapshot) =>
+  snapshot.layout.top
+    .filter((node) => node.type === "item")
+    .map((node) => node.widget);
+
 test("default snapshot uses the explicit native-v2 base-flow composition", () => {
   const native = createNativeWindow();
   const pair = createController(native);
@@ -1059,18 +1073,8 @@ test("default snapshot uses the explicit native-v2 base-flow composition", () =>
     const snapshot = pair.controller.toolbarWidgets.snapshot();
     assert.equal(snapshot.available, true);
     assert.equal(snapshot.canEdit, true);
-    assert.equal(snapshot.layoutCustomized, false);
-    assert.deepEqual(
-      snapshot.zones.top.map((widget) => widget.kind),
-      ["fennevia"],
-    );
-    assert.deepEqual(
-      snapshot.zones.left.map((widget) => widget.kind),
-      ["separator"],
-    );
-    assert.deepEqual(snapshot.zones.right, []);
-    assert.deepEqual(snapshot.zones.bottom, []);
-
+    assert.equal(snapshot.layoutState, "default");
+    assert.ok(!("zones" in snapshot));
     assert.ok(snapshot.layout.top.every((node) => node.type !== "container"));
     assert.equal(snapshot.layout.left[0].type, "container");
     assert.ok(snapshot.layout.right.every((node) => node.type !== "container"));
@@ -1427,7 +1431,7 @@ test("missing CustomizableUI degrades to an unavailable optional capability", ()
     const snapshot = pair.controller.toolbarWidgets.snapshot();
     assert.equal(snapshot.available, false);
     assert.equal(snapshot.canEdit, false);
-    assert.deepEqual(snapshot.zones.top, []);
+    assert.deepEqual(snapshot.layout.top, []);
     assert.deepEqual(snapshot.palette, []);
 
     const capabilities = pair.controller.assertRequiredCapabilities();
@@ -1446,6 +1450,75 @@ test("missing CustomizableUI degrades to an unavailable optional capability", ()
     );
     assert.equal(documentCapability.available, true);
     assert.equal(documentCapability.requirement, "required");
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("an old unsubscribe cannot remove a new subscription for the same callback", () => {
+  const pair = createController(createNativeWindow());
+  const { subscribe, subscribePopup } = pair.controller.toolbarWidgets;
+  const listener = () => {};
+  try {
+    for (const listen of [subscribe, subscribePopup]) {
+      const off = listen(listener);
+      assert.equal(off(), true);
+      const again = listen(listener);
+      assert.equal(off(), false);
+      assert.equal(again(), true);
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a refresh reads a single window inventory for the layout and palette", () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  try {
+    const [listener] = native.customizableUiListeners;
+    const start = native.calls.length;
+    listener.onWidgetAdded();
+    listener.onWidgetMoved();
+    native.runTimers();
+    const calls = native.calls.slice(start);
+    assert.deepEqual(
+      calls.filter(([name]) => name === "cui-get-widget-ids"),
+      [
+        ["cui-get-widget-ids", "nav-bar"],
+        ["cui-get-widget-ids", "unified-extensions-area"],
+      ],
+    );
+    assert.deepEqual(
+      calls.filter(([name]) => name === "cui-get-unused"),
+      [["cui-get-unused", true]],
+    );
+    assert.equal(pair.controller.snapshot().revision, 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("losing CustomizableUI invalidates existing handles even after restoration", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  const api = pair.controller.toolbarWidgets;
+  const ui = native.window.CustomizableUI;
+  const sidebar = () =>
+    topWidgets(api.snapshot()).find((widget) => widget.label === "Sidebar");
+  try {
+    const { handle } = sidebar();
+    native.window.CustomizableUI = null;
+    pair.controller.refresh();
+    assert.equal(api.snapshot().available, false);
+    assert.equal(api.snapshot().palette.length, 0);
+    assert.equal(pair.controller.snapshot().widgetCount, 0);
+    native.window.CustomizableUI = ui;
+    pair.controller.refresh();
+    assert.notEqual(sidebar().handle, handle);
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
   } finally {
     disposePair(pair);
   }
@@ -1478,7 +1551,7 @@ test("CustomizableUI events and node mutations publish revised snapshots", () =>
     assert.equal(events[0].type, "snapshot");
     assert.equal(events[0].revision, 1);
     assert.equal(
-      events[0].snapshot.zones.top.find(
+      topWidgets(events[0].snapshot).find(
         (widget) => widget.kind === "extension-action",
       )?.badgeText,
       "9",
@@ -1510,7 +1583,7 @@ test("extension invoke anchors the widget subview on the project host", async ()
   };
   try {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
-    const extension = snapshot.zones.top.find(
+    const extension = topWidgets(snapshot).find(
       (widget) => widget.kind === "extension-action",
     );
     assert.equal(
@@ -1551,6 +1624,72 @@ test("extension invoke anchors the widget subview on the project host", async ()
   }
 });
 
+for (const scenario of [
+  "view closes",
+  "view replaced",
+  "same widget pending",
+]) {
+  test(`late node popup owns only its invoking edge when ${scenario}`, async () => {
+    const native = createNativeWindow();
+    const pair = createLegacyNavbarController(native);
+    const widgets = createBrowserToolbarWidgetsStateAdapter(
+      pair.controller.toolbarWidgets,
+    );
+    const shell = createEdgeShellController();
+    const invoke = (edge, widget) =>
+      invokeToolbarWidget(
+        shell,
+        edge,
+        widgets,
+        widget.handle,
+        native.addHost(),
+        {},
+      );
+    const held = (edge) => shell.snapshot().surfaces[edge].holds.popup;
+    try {
+      const items = topWidgets(widgets.snapshot().snapshot);
+      const history = items.find((widget) => widget.label === "History");
+      const extension = items.find(
+        (widget) => widget.kind === "extension-action",
+      );
+      const showHistory = native.historyNode.doCommand;
+      native.historyNode.doCommand = () => {};
+      const first = invoke("left", history);
+      let second;
+      if (scenario === "same widget pending") {
+        second = invoke("right", history);
+      } else {
+        await invoke("bottom", extension);
+        assert.equal(held("bottom"), true);
+        if (scenario === "view closes") {
+          // A second placement of the open widget toggles it closed.
+          await invoke("right", extension);
+          assert.equal(held("bottom"), false);
+          assert.equal(held("right"), false);
+          assert.equal(held("left"), true);
+        }
+      }
+      showHistory();
+      await Promise.all([first, second]);
+      assert.equal(held("left"), scenario !== "same widget pending");
+      assert.equal(held("right"), scenario === "same widget pending");
+      assert.equal(held("bottom"), false);
+      assert.equal(widgets.status().popupSubscriberCount, 1);
+      await invoke("top", history);
+      assert.equal(widgets.status().popupSubscriberCount, 0);
+      assert.ok(
+        Object.values(shell.snapshot().surfaces).every(
+          (edge) => !edge.holds.popup,
+        ),
+      );
+    } finally {
+      widgets.dispose();
+      shell.dispose();
+      disposePair(pair);
+    }
+  });
+}
+
 test("delegated account, Library, and All Tabs widgets use their Firefox owners", async () => {
   const native = createNativeWindow({
     extraAreaWidgetIds: [
@@ -1569,13 +1708,13 @@ test("delegated account, Library, and All Tabs widgets use their Firefox owners"
   const originalShowSubView = native.window.PanelUI.showSubView;
   try {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
-    const account = snapshot.zones.top.find(
+    const account = topWidgets(snapshot).find(
       (widget) => widget.label === "Account",
     );
-    const library = snapshot.zones.top.find(
+    const library = topWidgets(snapshot).find(
       (widget) => widget.label === "Library",
     );
-    const allTabs = snapshot.zones.top.find(
+    const allTabs = topWidgets(snapshot).find(
       (widget) => widget.label === "List all tabs",
     );
 
@@ -1665,9 +1804,9 @@ test("native menu widgets open their Firefox-owned menupopup on the project host
     popupEvents.push(event.open),
   );
   try {
-    const widget = pair.controller.toolbarWidgets
-      .snapshot()
-      .zones.top.find((candidate) => candidate.label === "Bookmarks Menu");
+    const widget = topWidgets(pair.controller.toolbarWidgets.snapshot()).find(
+      (candidate) => candidate.label === "Bookmarks Menu",
+    );
     assert.equal(
       await pair.controller.toolbarWidgets.invoke(
         widget.handle,
@@ -1705,9 +1844,9 @@ test("compound Zoom, Edit, and Profiler widgets expose every native child action
   const host = native.addHost();
   try {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
-    const zoom = snapshot.zones.top.find((widget) => widget.label === "Zoom");
-    const edit = snapshot.zones.top.find((widget) => widget.label === "Edit");
-    const profiler = snapshot.zones.top.find(
+    const zoom = topWidgets(snapshot).find((widget) => widget.label === "Zoom");
+    const edit = topWidgets(snapshot).find((widget) => widget.label === "Edit");
+    const profiler = topWidgets(snapshot).find(
       (widget) => widget.label === "Profiler",
     );
     assert.deepEqual(
@@ -1824,7 +1963,7 @@ test("compound Zoom, Edit, and Profiler widgets expose every native child action
     activeObserver.trigger();
     native.runTimers();
     assert.equal(events.length, 1);
-    const updatedZoom = events[0].snapshot.zones.top.find(
+    const updatedZoom = topWidgets(events[0].snapshot).find(
       (widget) => widget.label === "Zoom",
     );
     assert.equal(updatedZoom.parts[1].valueText, "110%");
@@ -1840,7 +1979,7 @@ test("built-in invoke re-anchors node panels and settles without one", async () 
   const host = native.addHost();
   try {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
-    const history = snapshot.zones.top.find(
+    const history = topWidgets(snapshot).find(
       (widget) => widget.label === "History",
     );
     assert.equal(
@@ -1857,7 +1996,7 @@ test("built-in invoke re-anchors node panels and settles without one", async () 
     );
     assert.equal(moveCall[2], host);
 
-    const sidebar = snapshot.zones.top.find(
+    const sidebar = topWidgets(snapshot).find(
       (widget) => widget.label === "Sidebar",
     );
     const pending = pair.controller.toolbarWidgets.invoke(sidebar.handle, host);
@@ -1879,7 +2018,7 @@ test("invoke rejects stale handles and foreign hosts", async () => {
   const host = native.addHost();
   try {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
-    const sidebar = snapshot.zones.top.find(
+    const sidebar = topWidgets(snapshot).find(
       (widget) => widget.label === "Sidebar",
     );
 
@@ -1913,12 +2052,47 @@ test("invoke rejects stale handles and foreign hosts", async () => {
   }
 });
 
+test("partial creation detaches the native listener, popup listeners and queued refresh", () => {
+  const native = createNativeWindow();
+  const boundary = createFirefoxBridgeBoundary({
+    buildId: "20261218144139",
+    contextId: "window-partial-toolbar",
+    firefoxVersion: "162.0.2",
+    window: native.window,
+    windowKind: "normal",
+  });
+  const cause = new Error("PREF_OBSERVER_UNAVAILABLE");
+  native.window.Services.prefs.addObserver = () => {
+    const [listener] = native.customizableUiListeners;
+    listener.onWidgetAdded();
+    throw cause;
+  };
+  try {
+    assert.throws(
+      () =>
+        createFirefoxToolbarWidgetsBridge({
+          boundary,
+          frame: native.frame,
+          window: native.window,
+        }),
+      (error) => error === cause,
+    );
+    assert.equal(native.customizableUiListeners.size, 0);
+    assert.equal(native.documentEvents.listenerCount("popupshown"), 0);
+    assert.equal(native.documentEvents.listenerCount("popuphidden"), 0);
+    assert.equal(native.pendingTimerCount(), 0);
+    assert.equal(boundary.snapshot().subscriptionCount, 0);
+  } finally {
+    boundary.dispose();
+  }
+});
+
 test("dispose detaches listeners, observers, timers, and held panels", async () => {
   const native = createNativeWindow();
   const pair = createLegacyNavbarController(native);
   const host = native.addHost();
   const snapshot = pair.controller.toolbarWidgets.snapshot();
-  const extension = snapshot.zones.top.find(
+  const extension = topWidgets(snapshot).find(
     (widget) => widget.kind === "extension-action",
   );
   assert.equal(
@@ -1926,7 +2100,11 @@ test("dispose detaches listeners, observers, timers, and held panels", async () 
     true,
   );
 
+  const [listener] = native.customizableUiListeners;
+  listener.onWidgetMoved();
+  assert.ok(native.pendingTimerCount() > 0);
   assert.equal(pair.controller.dispose(), true);
+  assert.equal(native.pendingTimerCount(), 0);
   assert.equal(pair.controller.dispose(), false);
   assert.equal(pair.controller.snapshot().disposed, true);
   assert.equal(native.customizableUiListeners.size, 0);
@@ -1978,6 +2156,269 @@ test("refresh publishes at most one coalesced snapshot per change", () => {
   }
 });
 
+const layoutPref = "fennevia.customize.layout";
+const addFromPalette = (pair, label, parentPath = []) => ({
+  type: "add-node",
+  zone: "top",
+  index: 0,
+  parentPath,
+  revision: pair.controller.snapshot().revision,
+  token: pair.controller.toolbarWidgets
+    .snapshot()
+    .palette.find((entry) => entry.label === label).token,
+});
+
+test("tree projection through the app adapter keeps more than 48 items in two valid groups", () => {
+  const native = createNativeWindow();
+  const row = (count) => ({
+    type: "container",
+    direction: "row",
+    children: Array.from({ length: count }, () => ({
+      type: "item",
+      target: { source: "special", kind: "spacer" },
+    })),
+  });
+  native.setPrefValue(
+    layoutPref,
+    serializeComposableCustomizeLayout(
+      createComposableCustomizeLayout({
+        top: [
+          {
+            type: "item",
+            target: { source: "project", id: "customize-shell" },
+          },
+        ],
+        left: [row(24), row(25)],
+      }),
+    ),
+  );
+  const pair = createController(native);
+  try {
+    const adapter = createBrowserToolbarWidgetsStateAdapter(
+      pair.controller.toolbarWidgets,
+    );
+    try {
+      const snapshot = adapter.snapshot().snapshot;
+      assert.deepEqual(
+        snapshot.layout.left.map((group) => group.children.length),
+        [24, 25],
+      );
+      assert.ok(!("zones" in snapshot));
+    } finally {
+      adapter.dispose();
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("over-capacity v1 layout needs explicit reset before a layout write", async () => {
+  const native = createNativeWindow();
+  const full = Array(48).fill({ type: "special", kind: "separator" });
+  const text = JSON.stringify({
+    version: 1,
+    adopted: [],
+    zones: { top: full, left: full, right: full, bottom: full },
+  });
+  native.setPrefValue(layoutPref, text);
+  const pair = createController(native);
+  try {
+    const api = pair.controller.toolbarWidgets;
+    assert.equal(api.snapshot().layoutState, "reset-required");
+    assert.ok(
+      api
+        .snapshot()
+        .layout.top.some((node) => node.projectId === "customize-shell"),
+    );
+    await assert.rejects(api.edit(addFromPalette(pair, "Print")), {
+      fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_UNAVAILABLE",
+    });
+    assert.equal(
+      (await api.transferSettings({ type: "export", title: "Export" })).status,
+      "unavailable",
+    );
+    assert.equal(native.getPrefValue(layoutPref), text);
+    assert.ok(!native.getAreaWidgetIds().includes("print-button"));
+    await api.edit({
+      type: "reset-layout",
+      revision: pair.controller.snapshot().revision,
+    });
+    assert.equal(native.getPrefValue(layoutPref), undefined);
+    assert.equal(api.snapshot().layoutState, "default");
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("an external layout write invalidates an old path before the queued refresh", async () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const api = pair.controller.toolbarWidgets;
+    const adapter = createBrowserToolbarWidgetsStateAdapter(api);
+    try {
+      const { snapshot, revision } = adapter.snapshot();
+      assert.equal(snapshot.layout.top[0].projectId, "back");
+      const text = serializeComposableCustomizeLayout(
+        createComposableCustomizeLayout({
+          top: ["home", "customize-shell"].map((id) => ({
+            type: "item",
+            target: { source: "project", id },
+          })),
+        }),
+      );
+      native.setPrefValue(layoutPref, text);
+      assert.equal(native.pendingTimerCount(), 1);
+      // A read must not silently consume the pending publication.
+      api.snapshot();
+      await assert.rejects(
+        adapter.edit({
+          type: "remove-node",
+          location: { zone: "top", path: [0] },
+          revision,
+        }),
+        { fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_STALE" },
+      );
+      native.runTimers();
+      assert.equal(native.getPrefValue(layoutPref), text);
+      assert.equal(adapter.snapshot().snapshot.layout.top[0].projectId, "home");
+      assert.equal(adapter.snapshot().revision, revision + 1);
+    } finally {
+      adapter.dispose();
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("invalid destination and failed preference writes leave no native adoption", async () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const api = pair.controller.toolbarWidgets;
+    await assert.rejects(api.edit(addFromPalette(pair, "Print", [44])), {
+      fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_INVALID",
+    });
+    assert.ok(!native.calls.some(([name]) => name === "cui-add-widget"));
+    const before = native.getAreaWidgetIds();
+    const prefs = native.window.Services.prefs;
+    const write = prefs.setStringPref;
+    prefs.setStringPref = (...args) => {
+      write(...args);
+      throw new Error("injected post-write failure");
+    };
+    await assert.rejects(api.edit(addFromPalette(pair, "Print")), {
+      fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_FAILED",
+    });
+    native.runTimers();
+    assert.deepEqual(native.getAreaWidgetIds(), before);
+    assert.equal(native.getPrefValue(layoutPref), undefined);
+    assert.equal(api.snapshot().layoutState, "default");
+    assert.equal(pair.controller.snapshot().revision, 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("only the last placement releases a native widget and silent refusal retains ownership", async () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const api = pair.controller.toolbarWidgets;
+    await api.edit({
+      type: "set-multiple-placements",
+      allow: true,
+      revision: 0,
+    });
+    await api.edit(addFromPalette(pair, "Print"));
+    await api.edit(addFromPalette(pair, "Print"));
+    const remove = () =>
+      api.edit({
+        type: "remove-node",
+        location: { zone: "top", path: [0] },
+        revision: pair.controller.snapshot().revision,
+      });
+    await remove();
+    const original = native.getPrefValue(layoutPref);
+    assert.deepEqual(JSON.parse(original).adopted, ["print-button"]);
+    assert.equal(
+      native.calls.filter(([name]) => name === "cui-add-widget").length,
+      1,
+    );
+    assert.ok(!native.calls.some(([name]) => name === "cui-remove-widget"));
+    const ui = native.window.CustomizableUI;
+    const restore = ui.removeWidgetFromArea;
+    ui.removeWidgetFromArea = () => {};
+    await assert.rejects(remove(), {
+      fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_FAILED",
+    });
+    assert.equal(native.getPrefValue(layoutPref), original);
+    assert.ok(native.getAreaWidgetIds().includes("print-button"));
+    ui.removeWidgetFromArea = restore;
+    await remove();
+    assert.deepEqual(JSON.parse(native.getPrefValue(layoutPref)).adopted, []);
+    assert.ok(!native.getAreaWidgetIds().includes("print-button"));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("failed reset restores original native order and adoption, then allows a retry", async () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const api = pair.controller.toolbarWidgets;
+    await api.edit(addFromPalette(pair, "Print"));
+    await api.edit(addFromPalette(pair, "Addons Extension"));
+    const before = native.getAreaWidgetIds();
+    const pref = native.getPrefValue(layoutPref);
+    const prefs = native.window.Services.prefs;
+    const clear = prefs.clearUserPref;
+    prefs.clearUserPref = () => {
+      throw new Error("injected clear failure");
+    };
+    const reset = {
+      type: "reset-layout",
+      revision: pair.controller.snapshot().revision,
+    };
+    await assert.rejects(api.edit(reset), {
+      fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_FAILED",
+    });
+    assert.deepEqual(native.getAreaWidgetIds(), before);
+    assert.equal(native.getPrefValue(layoutPref), pref);
+    prefs.clearUserPref = clear;
+    // Restoring native nodes can allocate new opaque handles.
+    native.runTimers();
+    await api.edit({ ...reset, revision: pair.controller.snapshot().revision });
+    assert.equal(native.getPrefValue(layoutPref), undefined);
+    assert.ok(!native.getAreaWidgetIds().includes("print-button"));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("failed native rollback triggers the window fallback with a bounded error", async () => {
+  const native = createNativeWindow();
+  const fatal = [];
+  const pair = createController(native, "normal", (error) => fatal.push(error));
+  try {
+    native.window.Services.prefs.setStringPref = () => {
+      throw new Error("injected write failure");
+    };
+    native.window.CustomizableUI.removeWidgetFromArea = () => {};
+    await assert.rejects(
+      pair.controller.toolbarWidgets.edit(addFromPalette(pair, "Print")),
+      { fenneviaCode: "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_ROLLBACK_FAILED" },
+    );
+    assert.equal(fatal.length, 1);
+    assert.ok(isFirefoxBridgeError(fatal[0]));
+    assert.equal(fatal[0].fenneviaSymbol, "toolbar-widgets.rollback");
+    assert.doesNotMatch(fatal[0].message, /injected|print-button/u);
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("edit adopts a palette widget into the collapsed nav-bar and persists", async () => {
   const native = createNativeWindow();
   const pair = createController(native);
@@ -1989,10 +2430,11 @@ test("edit adopts a palette widget into the collapsed nav-bar and persists", asy
     assert.ok(printEntry);
     assert.equal(
       await pair.controller.toolbarWidgets.edit({
-        index: snapshot.zones.top.length,
+        index: snapshot.layout.top.length,
         revision: pair.controller.snapshot().revision,
         token: printEntry.token,
-        type: "add",
+        type: "add-node",
+        parentPath: [],
         zone: "top",
       }),
       true,
@@ -2007,9 +2449,9 @@ test("edit adopts a palette widget into the collapsed nav-bar and persists", asy
     );
     native.runTimers();
     const next = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(next.layoutCustomized, true);
-    assert.equal(next.zones.top.at(-1).label, "Print");
-    assert.equal(next.zones.top.at(-1).kind, "built-in");
+    assert.equal(next.layoutState, "customized");
+    assert.equal(next.layout.top.at(-1).widget.label, "Print");
+    assert.equal(next.layout.top.at(-1).widget.kind, "built-in");
     assert.ok(!next.palette.some((entry) => entry.label === "Print"));
 
     const persisted = native.getPrefValue("fennevia.customize.layout");
@@ -2035,43 +2477,38 @@ test("edit moves entries between zones and restores adopted extensions", async (
       index: 0,
       revision: pair.controller.snapshot().revision,
       token: addonsEntry.token,
-      type: "add",
+      type: "add-node",
+      parentPath: [],
       zone: "left",
     });
     assert.ok(native.getAreaWidgetIds().includes(addonsId));
     native.runTimers();
     snapshot = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(snapshot.zones.left.length, 2);
-    const placedExtension = snapshot.zones.left.find(
-      (widget) => widget.kind === "extension-action",
-    );
+    const placedExtension = snapshot.layout.left[0].widget;
+    assert.equal(placedExtension.kind, "extension-action");
     assert.equal(placedExtension.label, "Addons Extension");
 
     await pair.controller.toolbarWidgets.edit({
-      fromIndex: 0,
-      fromZone: "left",
+      from: { zone: "left", path: [0] },
       revision: pair.controller.snapshot().revision,
-      toIndex: 0,
-      toZone: "bottom",
-      type: "move",
+      to: { zone: "bottom", parentPath: [], index: 0 },
+      type: "move-node",
     });
     native.runTimers();
     snapshot = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(snapshot.zones.left.length, 1);
-    assert.equal(snapshot.zones.left[0].kind, "separator");
-    assert.equal(snapshot.zones.bottom.length, 1);
+    assert.equal(snapshot.layout.left.at(-1).widget.kind, "separator");
+    assert.equal(snapshot.layout.bottom[0].widget.label, placedExtension.label);
 
     await pair.controller.toolbarWidgets.edit({
-      index: 0,
+      location: { zone: "bottom", path: [0] },
       revision: pair.controller.snapshot().revision,
-      type: "remove",
-      zone: "bottom",
+      type: "remove-node",
     });
     assert.ok(native.getAddonsWidgetIds().includes(addonsId));
     assert.ok(!native.getAreaWidgetIds().includes(addonsId));
     native.runTimers();
     snapshot = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(snapshot.zones.bottom.length, 0);
+    assert.equal(snapshot.layout.bottom[0].kind, "expanded");
     assert.ok(
       snapshot.palette.some((entry) => entry.label === "Addons Extension"),
     );
@@ -2092,13 +2529,14 @@ test("reset-layout clears the pref and restores adopted placements", async () =>
       index: 0,
       revision: pair.controller.snapshot().revision,
       token: printEntry.token,
-      type: "add",
+      type: "add-node",
+      parentPath: [],
       zone: "right",
     });
     native.runTimers();
     assert.equal(
-      pair.controller.toolbarWidgets.snapshot().zones.right.length,
-      1,
+      pair.controller.toolbarWidgets.snapshot().layout.right[0].widget.label,
+      "Print",
     );
 
     await pair.controller.toolbarWidgets.edit({
@@ -2113,13 +2551,10 @@ test("reset-layout clears the pref and restores adopted placements", async () =>
     assert.equal(native.getPrefValue("fennevia.customize.layout"), undefined);
     native.runTimers();
     const next = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(next.layoutCustomized, false);
-    assert.equal(next.zones.right.length, 0);
-    assert.equal(next.zones.top.length, 1);
-    assert.equal(
-      next.zones.top.find((widget) => widget.kind === "fennevia")
-        ?.fenneviaAction,
-      "show-downloads",
+    assert.equal(next.layoutState, "default");
+    assert.equal(next.layout.right[0].children[0].projectId, "bookmarks");
+    assert.ok(
+      next.layout.top.some((node) => node.projectId === "show-downloads"),
     );
     assert.ok(next.layout.top.every((node) => node.type !== "container"));
     assert.ok(next.palette.some((entry) => entry.label === "Print"));
@@ -2142,7 +2577,8 @@ test("clean-layout atomically empties every panel and preserves one Top Customiz
       index: 0,
       revision: pair.controller.snapshot().revision,
       token: addonsEntry.token,
-      type: "add",
+      type: "add-node",
+      parentPath: [],
       zone: "left",
     });
     native.runTimers();
@@ -2174,12 +2610,12 @@ test("clean-layout atomically empties every panel and preserves one Top Customiz
       })),
       [{ path: [0], projectId: "customize-shell", zone: "top" }],
     );
-    assert.deepEqual(snapshot.zones.left, []);
-    assert.deepEqual(snapshot.zones.right, []);
-    assert.deepEqual(snapshot.zones.bottom, []);
+    assert.deepEqual(snapshot.layout.left, []);
+    assert.deepEqual(snapshot.layout.right, []);
+    assert.deepEqual(snapshot.layout.bottom, []);
     assert.equal(snapshot.allowMultiplePlacements, true);
     assert.equal(snapshot.panels.bottomPanelEnabled, false);
-    assert.equal(snapshot.layoutCustomized, true);
+    assert.equal(snapshot.layoutState, "customized");
     assert.ok(
       snapshot.palette.some((entry) => entry.label === "Addons Extension"),
     );
@@ -2408,24 +2844,24 @@ test("project widgets place into any zone and edits require fresh revisions", as
       index: 0,
       revision: pair.controller.snapshot().revision,
       token: bookmarksWidget.token,
-      type: "add",
+      type: "add-node",
+      parentPath: [],
       zone: "right",
     });
     native.runTimers();
     const next = pair.controller.toolbarWidgets.snapshot();
-    assert.equal(next.zones.right[0].kind, "fennevia");
-    assert.equal(next.zones.right[0].fenneviaAction, "show-bookmarks");
-    assert.equal(next.zones.right[0].handle, "");
+    assert.equal(next.layout.right[0].widget.kind, "project");
+    assert.equal(next.layout.right[0].projectId, "show-bookmarks");
+    assert.equal(next.layout.right[0].widget.handle, "");
     assert.ok(
       !next.palette.some((entry) => entry.label === "Show bookmarks panel"),
     );
 
     await assert.rejects(
       pair.controller.toolbarWidgets.edit({
-        index: 0,
+        location: { zone: "right", path: [0] },
         revision: 999,
-        type: "remove",
-        zone: "right",
+        type: "remove-node",
       }),
       (error) =>
         isFirefoxBridgeError(error) &&
@@ -2436,7 +2872,8 @@ test("project widgets place into any zone and edits require fresh revisions", as
         index: 0,
         revision: pair.controller.snapshot().revision,
         token: "palette-99999",
-        type: "add",
+        type: "add-node",
+        parentPath: [],
         zone: "top",
       }),
       (error) =>
@@ -2577,11 +3014,13 @@ test("container padding persists through one revision-guarded closed edit", asyn
   const pair = createController(native);
   try {
     await pair.controller.toolbarWidgets.edit({
-      direction: "row",
+      token: pair.controller.toolbarWidgets
+        .snapshot()
+        .palette.find((entry) => entry.label === "Row").token,
       index: 0,
       parentPath: [],
       revision: pair.controller.snapshot().revision,
-      type: "add-container",
+      type: "add-node",
       zone: "top",
     });
     native.runTimers();
@@ -2850,7 +3289,9 @@ test("missing prefs disable editing while zones stay available", async () => {
     const snapshot = pair.controller.toolbarWidgets.snapshot();
     assert.equal(snapshot.available, true);
     assert.equal(snapshot.canEdit, false);
-    assert.equal(snapshot.zones.top.length, 1);
+    assert.ok(
+      snapshot.layout.top.some((node) => node.projectId === "customize-shell"),
+    );
     await assert.rejects(
       pair.controller.toolbarWidgets.edit({
         style: { theme: "dark" },
@@ -2875,6 +3316,178 @@ test("private windows exclude non-private extensions from the palette", () => {
       !snapshot.palette.some((entry) => entry.label === "Addons Extension"),
     );
     assert.ok(snapshot.palette.some((entry) => entry.label === "Print"));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("revoking private access hides saved extension data and invalidates its handle", async () => {
+  const native = createNativeWindow();
+  const wrapper = native.window.CustomizableUI.getWidget(
+    "extension-widget_example_com-browser-action",
+  );
+  const pair = createLegacyNavbarController(native, "private");
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  try {
+    const original = extension();
+    assert.ok(original.handle);
+    assert.equal(original.label, "Test Extension");
+    assert.equal(original.badgeText, "3");
+    assert.equal(original.iconUrl, EXTENSION_ICON_URL);
+
+    wrapper.showInPrivateBrowsing = false;
+    const [listener] = native.customizableUiListeners;
+    listener.onWidgetRemoved();
+    await assert.rejects(api.invoke(original.handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+    assert.deepEqual(extension(), {
+      badgeBackground: "",
+      badgeText: "",
+      badgeTextColor: "",
+      disabled: true,
+      handle: "",
+      icon: "extension",
+      iconUrl: "",
+      kind: "extension-action",
+      label: "Extension",
+      missing: true,
+      parts: [],
+      tooltip: "Extension",
+    });
+    wrapper.showInPrivateBrowsing = true;
+    pair.controller.refresh();
+    assert.equal(extension().label, original.label);
+    assert.ok(extension().handle);
+    assert.notEqual(extension().handle, original.handle);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("missing private extension wrappers hide saved placements and palette entries", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const ui = native.window.CustomizableUI;
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  try {
+    const { handle } = extension();
+    const getWidget = ui.getWidget;
+    ui.getWidget = (id) => {
+      if (id === "extension-widget_example_com-browser-action")
+        throw new Error("WRAPPER_UNAVAILABLE");
+      if (id === "extension-addons_example_com-browser-action") return null;
+      return getWidget(id);
+    };
+    pair.controller.refresh();
+    assert.equal(api.snapshot().available, true);
+    assert.equal(extension().missing, true);
+    assert.equal(extension().label, "Extension");
+    assert.equal(extension().badgeText, "");
+    assert.equal(extension().iconUrl, "");
+    assert.equal(extension().handle, "");
+    assert.ok(
+      !api
+        .snapshot()
+        .palette.some((entry) => entry.kind === "extension-action"),
+    );
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a failed palette refresh revokes handles before another action can run", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const ui = native.window.CustomizableUI;
+  const api = pair.controller.toolbarWidgets;
+  const extension = () =>
+    topWidgets(api.snapshot()).find(
+      (widget) => widget.kind === "extension-action",
+    );
+  const availability = [];
+  api.subscribe(({ snapshot }) => availability.push(snapshot.available));
+  try {
+    const { handle } = extension();
+    const wrapper = ui.getWidget("extension-widget_example_com-browser-action");
+    wrapper.showInPrivateBrowsing = false;
+    const cause = new Error("PALETTE_GETTER_FAILED");
+    const print = ui.getWidget("print-button");
+    Object.defineProperty(print, "webExtension", {
+      configurable: true,
+      get() {
+        throw cause;
+      },
+    });
+    const [listener] = native.customizableUiListeners;
+    listener.onWidgetRemoved();
+    await assert.rejects(
+      api.invoke(handle, native.addHost()),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode ===
+          "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_SNAPSHOT_FAILED" &&
+        error.cause === cause,
+    );
+    assert.equal(api.snapshot().available, false);
+    assert.equal(api.snapshot().palette.length, 0);
+    assert.equal(pair.controller.snapshot().widgetCount, 0);
+    assert.equal(native.pendingTimerCount(), 0);
+    assert.ok(native.observers.every((observer) => observer.disconnected));
+    await assert.rejects(api.invoke(handle, native.addHost()), {
+      fenneviaCode: "FENNEVIA_FIREFOX_HANDLE_STALE",
+    });
+    delete print.webExtension;
+    wrapper.showInPrivateBrowsing = true;
+    pair.controller.refresh();
+    assert.deepEqual(availability, [false, true]);
+    assert.ok(extension().handle);
+    assert.notEqual(extension().handle, handle);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a failed observer cleanup still removes private data and retains both causes", () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const failure = new Error("PRIVATE_ACCESS_UNAVAILABLE");
+  const cleanup = new Error("OBSERVER_UNAVAILABLE");
+  try {
+    const wrapper = native.window.CustomizableUI.getWidget(
+      "extension-widget_example_com-browser-action",
+    );
+    Object.defineProperty(wrapper, "showInPrivateBrowsing", {
+      get() {
+        throw failure;
+      },
+    });
+    native.observers[0].disconnect = () => {
+      throw cleanup;
+    };
+    assert.throws(
+      () => pair.controller.refresh(),
+      (error) => {
+        assert.ok(isFirefoxBridgeError(error));
+        assert.equal(error.cause.cause, failure);
+        assert.deepEqual(error.cause.errors, [failure, cleanup]);
+        return true;
+      },
+    );
+    const snapshot = pair.controller.toolbarWidgets.snapshot();
+    assert.equal(snapshot.available, false);
+    assert.deepEqual(snapshot.layout.top, []);
   } finally {
     disposePair(pair);
   }
@@ -2924,7 +3537,8 @@ test("persisted layouts restore for later controllers with missing entries", asy
     index: 0,
     revision: first.controller.snapshot().revision,
     token: printEntry.token,
-    type: "add",
+    type: "add-node",
+    parentPath: [],
     zone: "bottom",
   });
   disposePair(first);
@@ -2932,20 +3546,74 @@ test("persisted layouts restore for later controllers with missing entries", asy
   const second = createController(native);
   try {
     const snapshot = second.controller.toolbarWidgets.snapshot();
-    assert.equal(snapshot.layoutCustomized, true);
-    assert.equal(snapshot.zones.bottom.length, 1);
-    assert.equal(snapshot.zones.bottom[0].missing, false);
-    assert.equal(snapshot.zones.bottom[0].label, "Print");
+    assert.equal(snapshot.layoutState, "customized");
+    assert.equal(snapshot.layout.bottom.length, 2);
+    assert.equal(snapshot.layout.bottom[0].widget.missing, false);
+    assert.equal(snapshot.layout.bottom[0].widget.label, "Print");
 
     // Simulate the widget disappearing while the layout still lists it.
     native.targets.delete("print-button");
     native.removeAreaWidget("print-button");
     assert.equal(second.controller.refresh(), true);
     const next = second.controller.toolbarWidgets.snapshot();
-    assert.equal(next.zones.bottom[0].missing, true);
-    assert.equal(next.zones.bottom[0].handle, "");
-    assert.equal(next.zones.bottom[0].disabled, true);
+    assert.equal(next.layout.bottom[0].widget.missing, true);
+    assert.equal(next.layout.bottom[0].widget.handle, "");
+    assert.equal(next.layout.bottom[0].widget.disabled, true);
   } finally {
     disposePair(second);
+  }
+});
+
+test("a full palette keeps every layout tool when enabling duplicate placements", async () => {
+  const baseline = createController(createNativeWindow());
+  const limit = 256;
+  const remaining =
+    limit - baseline.controller.toolbarWidgets.snapshot().palette.length;
+  disposePair(baseline);
+  const native = createNativeWindow({
+    extraAreaWidgetIds: Array.from(
+      { length: remaining },
+      (_, i) => `toolbar-test-${i}`,
+    ),
+  });
+  const pair = createController(native);
+  try {
+    const adapter = createBrowserToolbarWidgetsStateAdapter(
+      pair.controller.toolbarWidgets,
+    );
+    try {
+      const initial = adapter.snapshot();
+      assert.equal(initial.snapshot.palette.length, limit);
+      await adapter.edit({
+        type: "set-multiple-placements",
+        allow: true,
+        revision: initial.revision,
+      });
+      const { snapshot, revision } = adapter.snapshot();
+      assert.equal(revision, initial.revision + 1);
+      assert.equal(snapshot.allowMultiplePlacements, true);
+      assert.equal(snapshot.palette.length, limit);
+      assert.deepEqual(
+        snapshot.palette.slice(-8).map(({ label }) => label),
+        [
+          "Separator",
+          "Space",
+          "Flexible space",
+          "Row",
+          "Column",
+          "Center",
+          "Expanded",
+          "Padding",
+        ],
+      );
+      assert.equal(
+        JSON.parse(native.getPrefValue(layoutPref)).allowMultiplePlacements,
+        true,
+      );
+    } finally {
+      adapter.dispose();
+    }
+  } finally {
+    disposePair(pair);
   }
 });

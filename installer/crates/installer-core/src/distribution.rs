@@ -30,7 +30,7 @@ struct Runtime {
 
 /// The runtime inventory comes from the reviewed, committed Microsoft CAB pin.
 /// Native application hashes are covered by the release checksum, not a signature.
-pub fn validate(root: &Path) -> Result<BTreeSet<String>> {
+pub fn validate(root: &Path) -> Result<BTreeMap<String, File>> {
     let runtime: Runtime = serde_json::from_str(include_str!("../../../runtime/webview2.json"))?;
     let manifest: Distribution = serde_json::from_slice(&paths::bounded_read(
         &root.join("INSTALLER-MANIFEST.json"),
@@ -68,10 +68,10 @@ pub fn validate(root: &Path) -> Result<BTreeSet<String>> {
     {
         return Err(Error::Conflict);
     }
-    let mut seen = BTreeSet::new();
+    let mut verified = BTreeMap::new();
     for file in manifest.files {
         if !expected.contains(&file.path)
-            || !seen.insert(file.path.clone())
+            || verified.contains_key(&file.path)
             || !crate::ownership::valid_hash(&file.sha256)
             || pinned
                 .get(&file.path)
@@ -82,6 +82,7 @@ pub fn validate(root: &Path) -> Result<BTreeSet<String>> {
         if file_hash(&crate::release::release_path(root, &file.path)?, file.size)? != file.sha256 {
             return Err(Error::Conflict);
         }
+        verified.insert(file.path.clone(), file);
     }
     // Do not allow the runtime to load unrecorded DLLs or extension files.
     let mut actual = BTreeSet::new();
@@ -89,7 +90,7 @@ pub fn validate(root: &Path) -> Result<BTreeSet<String>> {
     if actual != pinned.keys().cloned().collect() {
         return Err(Error::Conflict);
     }
-    Ok(expected)
+    Ok(verified)
 }
 
 // Inventory is compared with an exact allowlist by both callers. Do not use this

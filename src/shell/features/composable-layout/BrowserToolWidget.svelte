@@ -15,7 +15,10 @@
   import { countLabel, translate, type MessageKey } from "../../../app/i18n";
   import type { FenneviaLocale } from "../../../app/locale-state";
   import type { ProjectWidgetId } from "../../../app/toolbar-widgets-state";
-  import { resolveBrowserToolHost } from "../../browser-tool-host";
+  import {
+    invokeBrowserToolPopup,
+    resolveBrowserToolHost,
+  } from "../../browser-tool-host";
   import FirefoxIcon, { type FirefoxIconName } from "../../FirefoxIcon.svelte";
   import DownloadProgressIcon from "../downloads/DownloadProgressIcon.svelte";
 
@@ -38,7 +41,7 @@
     localeId: FenneviaLocale;
     onDismiss: (edge: EdgeName) => void;
     onFatalError: (error: unknown) => void;
-    onRevealProject: (id: ProjectWidgetId) => boolean;
+    bookmarksEdge: EdgeName | undefined;
     shell: EdgeShellController;
   }>;
 
@@ -109,12 +112,14 @@
         : props.id === "settings"
           ? snapshot?.settings
           : props.id === "show-bookmarks"
-            ? true
+            ? props.bookmarksEdge !== undefined
             : props.id === "show-downloads"
               ? snapshot?.downloads
               : snapshot?.translate,
   );
   let accessibleLabel = $derived.by(() => {
+    if (props.id === "show-bookmarks" && !available)
+      return translate(props.localeId, "widget.showBookmarksUnavailable");
     const label = translate(props.localeId, labelKey);
     if (downloadMode === "none") return label;
     const count = countLabel(
@@ -138,32 +143,29 @@
       return;
     }
     if (props.id === "show-bookmarks") {
-      props.onRevealProject("bookmarks");
+      if (props.bookmarksEdge)
+        props.shell.revealProgrammatically(props.bookmarksEdge);
       return;
     }
     const browserTools = props.browserTools;
     if (!browserTools || !action) {
       return;
     }
-    const popup = isPopupBrowserToolAction(action);
-    if (popup) {
-      props.shell.setPopupHeld(props.edge, true);
-    } else {
-      props.onDismiss(props.edge);
-    }
     try {
-      const opened = await browserTools.invoke(
-        action,
-        popup ? resolveBrowserToolHost(event) : undefined,
-        event,
-      );
-      if (popup && !opened) {
-        props.shell.setPopupHeld(props.edge, false);
+      if (isPopupBrowserToolAction(action)) {
+        await invokeBrowserToolPopup(
+          props.shell,
+          props.edge,
+          browserTools,
+          action,
+          resolveBrowserToolHost(event),
+          event,
+        );
+      } else {
+        props.onDismiss(props.edge);
+        await browserTools.invoke(action, undefined, event);
       }
     } catch (error) {
-      if (popup) {
-        props.shell.setPopupHeld(props.edge, false);
-      }
       props.onFatalError(error);
     }
   };

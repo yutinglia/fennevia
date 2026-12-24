@@ -15,7 +15,6 @@ import {
   createDefaultToolbarStyle,
   createDefaultShellPanelConfig,
   createEmptyToolbarLayoutZones,
-  createEmptyToolbarWidgetZones,
   createUnavailableToolbarWidgetsSnapshot,
   defaultProjectWidgetStyle,
   defaultToolbarLayoutDirection,
@@ -24,8 +23,6 @@ import {
   isProjectWidgetStyle,
   isToolbarOptionalPanelEnabled,
   isToolbarWidgetKind,
-  getSidePanelEdge,
-  getSidePanelRole,
   reduceBrowserToolbarWidgetsState,
   projectWidgetStyleOptions,
   toolbarLayoutContainsProjectWidget,
@@ -38,7 +35,6 @@ const extensionWidget = Object.freeze({
   badgeText: "3",
   badgeTextColor: "rgb(255, 255, 255)",
   disabled: false,
-  fenneviaAction: "",
   handle: "toolbar-widget-registry-1-handle-1",
   icon: "extension",
   iconUrl: "moz-extension://11111111-2222-3333-4444-555555555555/icon.png",
@@ -54,7 +50,6 @@ const springWidget = Object.freeze({
   badgeText: "",
   badgeTextColor: "",
   disabled: false,
-  fenneviaAction: "",
   handle: "",
   icon: "",
   iconUrl: "",
@@ -65,16 +60,15 @@ const springWidget = Object.freeze({
   tooltip: "",
 });
 
-const fenneviaWidget = Object.freeze({
+const bookmarksLauncher = Object.freeze({
   badgeBackground: "",
   badgeText: "",
   badgeTextColor: "",
   disabled: false,
-  fenneviaAction: "show-bookmarks",
   handle: "",
   icon: "bookmark",
   iconUrl: "",
-  kind: "fennevia",
+  kind: "project",
   label: "Show bookmarks panel",
   missing: false,
   parts: Object.freeze([]),
@@ -86,7 +80,6 @@ const missingWidget = Object.freeze({
   badgeText: "",
   badgeTextColor: "",
   disabled: true,
-  fenneviaAction: "",
   handle: "",
   icon: "generic",
   iconUrl: "",
@@ -143,7 +136,7 @@ test("recursive layout helpers preserve paths, parents, and container axes", () 
             instanceId: "layout-2",
             projectId: "tabs",
             type: "item",
-            widget: fenneviaWidget,
+            widget: bookmarksLauncher,
           }),
           Object.freeze({
             children: Object.freeze([
@@ -153,7 +146,7 @@ test("recursive layout helpers preserve paths, parents, and container axes", () 
                     instanceId: "layout-5",
                     projectId: "customize-shell",
                     type: "item",
-                    widget: fenneviaWidget,
+                    widget: bookmarksLauncher,
                   }),
                 ]),
                 instanceId: "layout-4",
@@ -247,16 +240,25 @@ const makeSnapshot = (topWidgets, overrides = {}) =>
     allowMultiplePlacements: false,
     available: true,
     canEdit: true,
-    layout: createEmptyToolbarLayoutZones(),
-    layoutCustomized: false,
+    layout: Object.freeze({
+      ...createEmptyToolbarLayoutZones(),
+      top: Object.freeze(
+        topWidgets.map((widget, index) =>
+          Object.freeze({
+            instanceId: "layout-" + (index + 1),
+            projectId: "",
+            style: "",
+            type: "item",
+            widget,
+          }),
+        ),
+      ),
+    }),
+    layoutState: "default",
     palette: Object.freeze([paletteEntry]),
     panels: createDefaultShellPanelConfig(),
     panelsCustomized: false,
     style: createDefaultToolbarStyle(),
-    zones: Object.freeze({
-      ...createEmptyToolbarWidgetZones(),
-      top: Object.freeze(topWidgets),
-    }),
     ...overrides,
   });
 
@@ -293,12 +295,13 @@ function createFakeBridge(overrides = {}) {
 test("toolbar widget kind helpers classify interactivity", () => {
   assert.equal(isToolbarWidgetKind("extension-action"), true);
   assert.equal(isToolbarWidgetKind("built-in"), true);
-  assert.equal(isToolbarWidgetKind("fennevia"), true);
+  assert.equal(isToolbarWidgetKind("project"), true);
+  assert.equal(isToolbarWidgetKind("fennevia"), false);
   assert.equal(isToolbarWidgetKind("spring"), true);
   assert.equal(isToolbarWidgetKind("navbar"), false);
   assert.equal(isToolbarWidgetKind(7), false);
   assert.equal(isInteractiveToolbarWidget(extensionWidget), true);
-  assert.equal(isInteractiveToolbarWidget(fenneviaWidget), true);
+  assert.equal(isInteractiveToolbarWidget(bookmarksLauncher), false);
   assert.equal(isInteractiveToolbarWidget(springWidget), false);
   assert.equal(isInteractiveToolbarWidget(missingWidget), false);
 });
@@ -307,7 +310,10 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
   const copy = copyToolbarWidgetSnapshot(extensionWidget);
   assert.deepEqual(copy, extensionWidget);
   assert.ok(Object.isFrozen(copy));
-  assert.deepEqual(copyToolbarWidgetSnapshot(fenneviaWidget), fenneviaWidget);
+  assert.deepEqual(
+    copyToolbarWidgetSnapshot(bookmarksLauncher),
+    bookmarksLauncher,
+  );
   assert.deepEqual(copyToolbarWidgetSnapshot(missingWidget), missingWidget);
   const compoundCopy = copyToolbarWidgetSnapshot(compoundWidget);
   assert.deepEqual(compoundCopy, compoundWidget);
@@ -370,34 +376,18 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
   assert.throws(
     () =>
       copyToolbarWidgetSnapshot({
-        ...fenneviaWidget,
+        ...bookmarksLauncher,
         handle: "toolbar-widget-registry-1-handle-2",
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_HANDLE_INVALID/u,
   );
   assert.throws(
-    () =>
-      copyToolbarWidgetSnapshot({
-        ...fenneviaWidget,
-        fenneviaAction: "open-shell",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ACTION_INVALID/u,
+    () => copyToolbarWidgetSnapshot({ ...bookmarksLauncher, kind: "fennevia" }),
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID/u,
   );
   assert.throws(
-    () =>
-      copyToolbarWidgetSnapshot({
-        ...extensionWidget,
-        fenneviaAction: "show-bookmarks",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ACTION_INVALID/u,
-  );
-  assert.throws(
-    () =>
-      copyToolbarWidgetSnapshot({
-        ...extensionWidget,
-        iconUrl: "https://example.test/icon.png",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
+    () => copyToolbarWidgetSnapshot({ ...bookmarksLauncher, missing: true }),
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_WIDGET_INVALID/u,
   );
   assert.deepEqual(
     copyToolbarWidgetSnapshot({
@@ -430,10 +420,6 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
         iconUrl: 'chrome://browser/skin/save".svg',
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
-  );
-  assert.throws(
-    () => copyToolbarWidgetSnapshot({ ...extensionWidget, icon: "Bad Icon!" }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID/u,
   );
   assert.throws(
     () =>
@@ -507,14 +493,86 @@ test("copyToolbarWidgetSnapshot enforces bounded privacy-safe fields", () => {
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_PALETTE_INVALID/u,
   );
+});
+
+test("widgets, compound parts and palette entries enforce the same icon bounds", () => {
+  const icon = "a".repeat(32);
+  const iconUrl = "chrome://browser/skin/".padEnd(512, "x");
+  for (const [copy, item] of [
+    [copyToolbarWidgetSnapshot, extensionWidget],
+    [copyToolbarWidgetPartSnapshot, zoomOutPart],
+    [copyToolbarPaletteEntrySnapshot, paletteEntry],
+  ]) {
+    const valid = copy({ ...item, icon, iconUrl });
+    assert.equal(valid.icon, icon);
+    assert.equal(valid.iconUrl, iconUrl);
+    assert.throws(
+      () => copy({ ...item, icon: "Bad Icon!" }),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_INVALID/u,
+    );
+    assert.throws(
+      () => copy({ ...item, iconUrl: "https://example.test/icon.png" }),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
+    );
+    for (const overflow of [{ icon: icon + "x" }, { iconUrl: iconUrl + "x" }]) {
+      assert.throws(
+        () => copy({ ...item, ...overflow }),
+        /FENNEVIA_TOOLBAR_WIDGETS_STATE_TEXT_INVALID/u,
+      );
+    }
+  }
+});
+
+test("toolbar snapshot enforces per-container and total limits independently", () => {
+  const rows = (...counts) => {
+    let id = 0;
+    const layout = {
+      ...createEmptyToolbarLayoutZones(),
+      top: counts.map((count) => ({
+        type: "container",
+        direction: "row",
+        instanceId: "layout-" + ++id,
+        children: Array.from({ length: count }, () => ({
+          type: "item",
+          instanceId: "layout-" + ++id,
+          projectId: "",
+          widget: springWidget,
+        })),
+      })),
+    };
+    return copyToolbarWidgetsSnapshot(makeSnapshot([], { layout }));
+  };
+  assert.equal(rows(48, 48, 29).layout.top[2].children.length, 29);
   assert.throws(
-    () =>
-      copyToolbarPaletteEntrySnapshot({
-        ...paletteEntry,
-        iconUrl: "https://example.test/icon.png",
-      }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ICON_URL_INVALID/u,
+    () => rows(49),
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
   );
+  assert.throws(
+    () => rows(48, 48, 30),
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
+  );
+});
+
+test("layout instance IDs are bounded and unique across edges", () => {
+  const original = makeSnapshot([springWidget]);
+  const withRightItem = (instanceId) =>
+    copyToolbarWidgetsSnapshot({
+      ...original,
+      layout: {
+        ...original.layout,
+        right: [{ ...original.layout.top[0], instanceId }],
+      },
+    });
+  assert.equal(
+    withRightItem("layout-999999").layout.right[0].instanceId,
+    "layout-999999",
+  );
+  for (const id of ["layout-1", "layout-01", "layout-0", "layout-1000000", 2]) {
+    assert.throws(
+      () => withRightItem(id),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
+    );
+  }
 });
 
 test("copyToolbarWidgetsSnapshot validates the container shape", () => {
@@ -523,11 +581,11 @@ test("copyToolbarWidgetsSnapshot validates the container shape", () => {
   );
   assert.equal(copy.available, true);
   assert.equal(copy.canEdit, true);
-  assert.equal(copy.zones.top.length, 2);
+  assert.equal(copy.layout.top.length, 2);
   assert.equal(copy.palette[0].label, "Print");
   assert.equal(copy.style.theme, "auto");
   assert.ok(Object.isFrozen(copy));
-  assert.ok(Object.isFrozen(copy.zones.top));
+  assert.ok(Object.isFrozen(copy.layout.top));
   assert.ok(Object.isFrozen(copy.palette));
 
   const wrapped = copyToolbarWidgetsSnapshot(
@@ -602,8 +660,7 @@ test("copyToolbarWidgetsSnapshot validates the container shape", () => {
   );
 
   const projectWidget = Object.freeze({
-    ...fenneviaWidget,
-    fenneviaAction: "",
+    ...bookmarksLauncher,
     kind: "project",
     label: "Address launcher",
   });
@@ -693,13 +750,13 @@ test("copyToolbarWidgetsSnapshot validates the container shape", () => {
                     instanceId: "layout-2",
                     projectId: "tabs",
                     type: "item",
-                    widget: fenneviaWidget,
+                    widget: bookmarksLauncher,
                   },
                   {
                     instanceId: "layout-3",
                     projectId: "bookmarks",
                     type: "item",
-                    widget: fenneviaWidget,
+                    widget: bookmarksLauncher,
                   },
                 ],
                 instanceId: "layout-1",
@@ -721,9 +778,9 @@ test("copyToolbarWidgetsSnapshot validates the container shape", () => {
     () =>
       copyToolbarWidgetsSnapshot({
         ...makeSnapshot([]),
-        zones: { top: [] },
+        layout: { top: [] },
       }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_ZONE_INVALID/u,
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_INVALID/u,
   );
   assert.throws(
     () =>
@@ -841,8 +898,6 @@ test("panel config stays closed, immutable, and keeps the legacy side migration 
     sidePanelLayout: "tabs-left",
     topProgressLight: "loading",
   });
-  assert.equal(getSidePanelRole(defaults, "left"), "tabs");
-  assert.equal(getSidePanelEdge(defaults, "bookmarks"), "right");
 
   const swapped = copyShellPanelConfigSnapshot({
     ...defaults,
@@ -852,8 +907,7 @@ test("panel config stays closed, immutable, and keeps the legacy side migration 
     sidePanelLayout: "tabs-right",
     topProgressLight: "off",
   });
-  assert.equal(getSidePanelRole(swapped, "left"), "bookmarks");
-  assert.equal(getSidePanelEdge(swapped, "tabs"), "right");
+  assert.equal(swapped.sidePanelLayout, "tabs-right");
   assert.ok(Object.isFrozen(swapped));
   assert.equal(
     copyShellPanelConfigPartial({ panelDodgeMode: "single-reserved" })
@@ -885,32 +939,25 @@ test("panel config stays closed, immutable, and keeps the legacy side migration 
 });
 
 test("edit operations validate their shape before crossing the bridge", () => {
-  const add = copyToolbarWidgetsEditOperation({
-    index: 0,
-    revision: 3,
-    token: "palette-1",
-    type: "add",
-    zone: "left",
-  });
-  assert.equal(add.zone, "left");
-  assert.ok(Object.isFrozen(add));
-
-  const move = copyToolbarWidgetsEditOperation({
-    fromIndex: 1,
-    fromZone: "top",
-    revision: 3,
-    toIndex: 0,
-    toZone: "bottom",
-    type: "move",
-  });
-  assert.equal(move.toZone, "bottom");
-
-  copyToolbarWidgetsEditOperation({
-    index: 2,
-    revision: 0,
-    type: "remove",
-    zone: "right",
-  });
+  for (const type of ["add", "move", "remove", "add-container"]) {
+    assert.throws(
+      () =>
+        copyToolbarWidgetsEditOperation({
+          type,
+          index: 0,
+          revision: 1,
+          token: "palette-1",
+          direction: "row",
+          parentPath: [],
+          zone: "top",
+          fromIndex: 0,
+          fromZone: "top",
+          toIndex: 0,
+          toZone: "left",
+        }),
+      /FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID/u,
+    );
+  }
   copyToolbarWidgetsEditOperation({ revision: 1, type: "reset-layout" });
   copyToolbarWidgetsEditOperation({ revision: 1, type: "clean-layout" });
   assert.deepEqual(
@@ -927,22 +974,17 @@ test("edit operations validate their shape before crossing the bridge", () => {
       type: "set-node-style",
     },
   );
-  copyToolbarWidgetsEditOperation({
+  const add = copyToolbarWidgetsEditOperation({
     index: 0,
-    parentPath: [],
+    parentPath: [1, 0],
     revision: 1,
     token: "palette-1",
     type: "add-node",
     zone: "top",
   });
-  copyToolbarWidgetsEditOperation({
-    direction: "column",
-    index: 0,
-    parentPath: [],
-    revision: 1,
-    type: "add-container",
-    zone: "left",
-  });
+  assert.ok(Object.isFrozen(add));
+  assert.ok(Object.isFrozen(add.parentPath));
+  assert.deepEqual(add.parentPath, [1, 0]);
   copyToolbarWidgetsEditOperation({
     from: { path: [0], zone: "top" },
     revision: 1,
@@ -1037,7 +1079,8 @@ test("edit operations validate their shape before crossing the bridge", () => {
         index: 0,
         revision: 1,
         token: "Bad Token!",
-        type: "add",
+        parentPath: [],
+        type: "add-node",
         zone: "top",
       }),
     /FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID/u,
@@ -1045,12 +1088,11 @@ test("edit operations validate their shape before crossing the bridge", () => {
   assert.throws(
     () =>
       copyToolbarWidgetsEditOperation({
-        index: 0,
+        location: { path: [0], zone: "center" },
         revision: 1,
-        type: "remove",
-        zone: "center",
+        type: "remove-node",
       }),
-    /FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID/u,
+    /FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID/u,
   );
   assert.throws(
     () => copyToolbarWidgetsEditOperation({ type: "repaint" }),
@@ -1072,7 +1114,7 @@ test("state reducer applies only newer revisions", () => {
     type: "snapshot",
   });
   assert.equal(next.revision, 2);
-  assert.equal(next.snapshot.zones.top.length, 1);
+  assert.equal(next.snapshot.layout.top.length, 1);
 
   const stale = reduceBrowserToolbarWidgetsState(next, {
     revision: 1,
@@ -1133,8 +1175,8 @@ test("adapter forwards snapshot events and popup notifications", () => {
   const states = [];
   const popupStates = [];
   const unsubscribe = adapter.subscribe((state) => states.push(state));
-  const unsubscribePopup = adapter.subscribePopup((open) =>
-    popupStates.push(open),
+  const unsubscribePopup = adapter.subscribePopup((open, handle) =>
+    popupStates.push([open, handle]),
   );
   try {
     assert.equal(adapter.snapshot().revision, 0);
@@ -1149,7 +1191,10 @@ test("adapter forwards snapshot events and popup notifications", () => {
     }
     assert.equal(states.length, 1);
     assert.equal(states[0].revision, 1);
-    assert.equal(states[0].snapshot.zones.top[0].label, "Test Extension");
+    assert.equal(
+      states[0].snapshot.layout.top[0].widget.label,
+      "Test Extension",
+    );
 
     for (const listener of fake.listeners) {
       listener({
@@ -1160,17 +1205,26 @@ test("adapter forwards snapshot events and popup notifications", () => {
     }
     assert.equal(states.length, 1);
 
+    const { handle } = extensionWidget;
     for (const listener of fake.popupListeners) {
-      listener({ open: true, type: "widget-popup" });
-      listener({ open: false, type: "widget-popup" });
-    }
-    assert.deepEqual(popupStates, [true, false]);
-
-    assert.throws(() => {
-      for (const listener of fake.popupListeners) {
-        listener({ open: "yes", type: "widget-popup" });
+      listener({ handle, open: true, type: "widget-popup" });
+      listener({ handle, open: false, type: "widget-popup" });
+      for (const event of [
+        { handle, open: "yes" },
+        { handle: "", open: true },
+        { handle: {}, open: false },
+        { handle: "a".repeat(161), open: true },
+      ]) {
+        assert.throws(
+          () => listener({ ...event, type: "widget-popup" }),
+          /FENNEVIA_TOOLBAR_WIDGETS_STATE_EVENT_INVALID/u,
+        );
       }
-    }, /FENNEVIA_TOOLBAR_WIDGETS_STATE_EVENT_INVALID/u);
+    }
+    assert.deepEqual(popupStates, [
+      [true, handle],
+      [false, handle],
+    ]);
 
     const status = adapter.status();
     assert.equal(status.disposed, false);
@@ -1343,14 +1397,15 @@ test("adapter edit validates operations and bridge results", async () => {
         index: 0,
         revision: 0,
         token: "palette-1",
-        type: "add",
+        type: "add-node",
+        parentPath: [],
         zone: "top",
       }),
       true,
     );
     const [name, operation] = fake.calls.at(-1);
     assert.equal(name, "edit");
-    assert.equal(operation.type, "add");
+    assert.equal(operation.type, "add-node");
     assert.equal(operation.token, "palette-1");
     assert.ok(Object.isFrozen(operation));
 

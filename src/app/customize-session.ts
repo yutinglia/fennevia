@@ -1,12 +1,11 @@
 import { edgeNames, type EdgeShellController } from "./edge-surfaces.ts";
 import {
+  isToolbarLayoutInstanceId,
   isToolbarZoneName,
   type ToolbarZoneName,
 } from "./toolbar-widgets-state.ts";
 
 export const customizeActiveAttribute = "data-fennevia-customize-active";
-
-const layoutInstancePattern = /^layout-[1-9][0-9]{0,5}$/u;
 
 export type CustomizeSessionFrame = Readonly<{
   removeAttribute: (name: string) => void;
@@ -114,7 +113,7 @@ export function createCustomizeSessionController({
   const holdAllPopup = (held: boolean): boolean => {
     let changed = false;
     for (const edge of edgeNames) {
-      changed = shell.setPopupHeld(edge, held) || changed;
+      changed = shell.setPopupHeld(edge, held, "customize") || changed;
     }
     return changed;
   };
@@ -224,10 +223,7 @@ export function createCustomizeSessionController({
 
     setSelectedInstance(instanceId) {
       requireUsable();
-      if (
-        typeof instanceId !== "string" ||
-        !layoutInstancePattern.test(instanceId)
-      ) {
+      if (!isToolbarLayoutInstanceId(instanceId)) {
         throw createCustomizeSessionError(
           "FENNEVIA_CUSTOMIZE_SESSION_INSTANCE_INVALID",
         );

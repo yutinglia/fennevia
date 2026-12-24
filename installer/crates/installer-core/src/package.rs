@@ -2,7 +2,7 @@
 use crate::{
     Error, Result,
     ownership::{self, ENABLED, PROFILE_PREFIX, Scope},
-    paths,
+    paths, release,
 };
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -32,7 +32,10 @@ pub struct File {
 pub struct Package {
     pub root: PathBuf,
     pub manifest: Manifest,
+    // Ownership v1 always identifies package-manifest.json. A release
+    // additionally binds each approval to its verified distribution.
     pub digest: String,
+    pub(crate) release: Option<release::VerifiedRelease>,
     pub contents: BTreeMap<(Scope, String), Vec<u8>>,
 }
 impl Manifest {
@@ -130,8 +133,22 @@ impl Package {
             root,
             manifest,
             digest: paths::hash(&bytes),
+            release: None,
             contents,
         })
+    }
+    pub fn verify_release(&mut self) -> Result<()> {
+        self.release = None;
+        self.release = Some(release::validate(self)?);
+        Ok(())
+    }
+    pub(crate) fn matches_source(&self, recorded: &str) -> bool {
+        // Native 0.20/0.21 persisted the combined plan identity. Accept it
+        // only for that exact verified release. Update migrates both copies.
+        self.digest == recorded
+            || self.release.as_ref().is_some_and(|release| {
+                paths::hash(format!("{}:{}", self.digest, release.digest).as_bytes()) == recorded
+            })
     }
 }
 pub(crate) fn inventory(

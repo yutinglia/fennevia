@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <script lang="ts">
   import { onDestroy, tick } from "svelte";
+  import { invokeBrowserToolPopup } from "../../browser-tool-host";
 
   import type { BrowserBookmarksStateAdapter } from "../../../app/bookmark-state";
   import type { BrowserToolsStateAdapter } from "../../../app/browser-tools-state";
@@ -103,10 +104,7 @@
     }
   };
 
-  const closeContextMenu = (
-    restoreFocus: boolean,
-    releaseHold = true,
-  ): void => {
+  const closeContextMenu = (restoreFocus: boolean): void => {
     if (!contextMenu) {
       return;
     }
@@ -119,9 +117,7 @@
     }
     contextMenu = null;
     restoreTarget = null;
-    if (releaseHold) {
-      props.shell.setPopupHeld(props.edge, false);
-    }
+    props.shell.setPopupHeld(props.edge, false);
   };
 
   const clampCoordinate = (
@@ -253,8 +249,15 @@
         if (!browserTools || !host?.isConnected) {
           throw new Error("FENNEVIA_BROWSER_TOOLS_UNAVAILABLE");
         }
-        const opened = await browserTools.invoke("downloads", host);
-        closeContextMenu(false, !opened);
+        const opening = invokeBrowserToolPopup(
+          props.shell,
+          props.edge,
+          browserTools,
+          "downloads",
+          host,
+        );
+        closeContextMenu(false);
+        await opening;
         return;
       }
 
@@ -293,7 +296,6 @@
       );
     } catch (error) {
       closeContextMenu(false);
-      props.shell.setPopupHeld(props.edge, false);
       props.onFatalError(error);
     }
   };

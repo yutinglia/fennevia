@@ -63,6 +63,10 @@ export type EdgeInteractionConfig = Readonly<{
   windowLeaveHideDelayMs: number;
 }>;
 
+// Owner keys never cross the bridge or enter a public surface snapshot.
+export type PopupOwner =
+  "panel" | "browser-tool" | "tab-menu" | "customize" | symbol;
+
 export type EdgeSurfaceController = Readonly<{
   dismiss: () => boolean;
   dispose: () => boolean;
@@ -76,7 +80,7 @@ export type EdgeSurfaceController = Readonly<{
     held: boolean,
     releaseLocation?: PointerExitLocation,
   ) => boolean;
-  setPopupHeld: (held: boolean) => boolean;
+  setPopupHeld: (held: boolean, owner?: PopupOwner) => boolean;
   setWindowLeaveHideDelayMs: (delayMs: number) => boolean;
   snapshot: () => EdgeSurfaceSnapshot;
   subscribe: (
@@ -115,7 +119,7 @@ export type EdgeShellController = Readonly<{
   setInteractionSuppressed: (suppressed: boolean) => boolean;
   setPanelDodgeMode: (mode: EdgePanelDodgeMode) => boolean;
   setPointerHeld: (edge: EdgeName, held: boolean) => boolean;
-  setPopupHeld: (edge: EdgeName, held: boolean) => boolean;
+  setPopupHeld: (edge: EdgeName, held: boolean, owner?: PopupOwner) => boolean;
   setWindowDragActive: (active: boolean, edge?: EdgeName) => boolean;
   snapshot: () => EdgeShellSnapshot;
 }>;

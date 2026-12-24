@@ -263,26 +263,26 @@ var E = /^data:image\/(?:avif|gif|jpeg|png|vnd\.microsoft\.icon|webp|x-icon);bas
 	"bookmark-title-changed",
 	"bookmark-url-changed",
 	"favicon-changed"
-]), A = /^[A-Za-z0-9_-]{12}$/u, ee = new Set([
+]), A = /^[A-Za-z0-9_-]{12}$/u, j = new Set([
 	"data:",
 	"javascript:",
 	"place:",
 	"vbscript:"
-]), j = (e) => typeof e == "object" && !!e, M = (e) => typeof e == "function", te = (e) => {
+]), M = (e) => typeof e == "object" && !!e, N = (e) => typeof e == "function", ee = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, N = (e, t, n, r, i) => new g({
+}, P = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: te(e),
+	context: ee(e),
 	phase: n,
 	symbol: r
-}), P = (e, t, n, r) => {
-	if (typeof t != "string" || !A.test(t)) throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_GUID_INVALID", n, r);
+}), te = (e, t, n, r) => {
+	if (typeof t != "string" || !A.test(t)) throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_GUID_INVALID", n, r);
 	return t;
 }, ne = (e) => {
 	let t = "", n = 0;
@@ -292,47 +292,47 @@ var E = /^data:image\/(?:avif|gif|jpeg|png|vnd\.microsoft\.icon|webp|x-icon);bas
 	}
 	return t;
 }, F = (e) => typeof e == "string" && e.length <= 262144 && E.test(e) ? e : void 0, re = (e, t, n, r, i) => {
-	if (!j(t) || typeof t.guid != "string" || typeof t.parentGuid != "string" || typeof t.index != "number" || !Number.isSafeInteger(t.index) || t.index < 0 || typeof t.type != "number" || typeof t.title != "string" || (P(e, t.guid, r, "PlacesUtils.bookmarks.fetch.result.guid"), P(e, t.parentGuid, r, "PlacesUtils.bookmarks.fetch.result.parentGuid"), i !== void 0 && t.guid !== i || ![
+	if (!M(t) || typeof t.guid != "string" || typeof t.parentGuid != "string" || typeof t.index != "number" || !Number.isSafeInteger(t.index) || t.index < 0 || typeof t.type != "number" || typeof t.title != "string" || (te(e, t.guid, r, "PlacesUtils.bookmarks.fetch.result.guid"), te(e, t.parentGuid, r, "PlacesUtils.bookmarks.fetch.result.parentGuid"), i !== void 0 && t.guid !== i || ![
 		n.TYPE_BOOKMARK,
 		n.TYPE_FOLDER,
 		n.TYPE_SEPARATOR
-	].includes(t.type) || t.type === n.TYPE_FOLDER && (!Number.isSafeInteger(t.childCount) || t.childCount < 0))) throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_RECORD_INVALID", r, "PlacesUtils.bookmarks.fetch.result");
+	].includes(t.type) || t.type === n.TYPE_FOLDER && (!Number.isSafeInteger(t.childCount) || t.childCount < 0))) throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_RECORD_INVALID", r, "PlacesUtils.bookmarks.fetch.result");
 	return t;
 }, ie = (e, t, n) => {
 	if (t.type === n.TYPE_BOOKMARK) return "bookmark";
 	if (t.type === n.TYPE_FOLDER) return "folder";
 	if (t.type === n.TYPE_SEPARATOR) return "separator";
-	throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_TYPE_INVALID", "firefox-bookmarks-snapshot", "PlacesUtils.bookmarks.TYPE_BOOKMARK");
+	throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_TYPE_INVALID", "firefox-bookmarks-snapshot", "PlacesUtils.bookmarks.TYPE_BOOKMARK");
 }, I = (e) => {
-	if (!j(e) || typeof e.href != "string") return null;
+	if (!M(e) || typeof e.href != "string") return null;
 	if (typeof e.protocol == "string") return e.protocol.toLowerCase();
 	let t = e.href.indexOf(":");
 	return t > 0 ? `${e.href.slice(0, t).toLowerCase()}:` : null;
 };
 // src/firefox/bookmarks/controller.ts
 function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
-	if (e.assertOwnsWindow(r), !j(r) || typeof t != "function" || typeof n != "function") throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_OPTIONS_INVALID", "firefox-bookmarks-create", "ChromeUtils.importESModule");
+	if (e.assertOwnsWindow(r), !M(r) || typeof t != "function" || typeof n != "function") throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_OPTIONS_INVALID", "firefox-bookmarks-create", "ChromeUtils.importESModule");
 	let i, a;
 	try {
 		i = t(D), a = t(O);
 	} catch (t) {
-		throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_MODULE_LOAD_FAILED", "firefox-bookmarks-module-load", "ChromeUtils.importESModule", t);
+		throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_MODULE_LOAD_FAILED", "firefox-bookmarks-module-load", "ChromeUtils.importESModule", t);
 	}
-	let o = j(i) ? i.PlacesUtils : void 0, s = j(a) ? a.PlacesUIUtils : void 0, c = o, l = s, u = Object.freeze([
+	let o = M(i) ? i.PlacesUtils : void 0, s = M(a) ? a.PlacesUIUtils : void 0, c = o, l = s, u = Object.freeze([
 		Object.freeze({
-			isAvailable: j,
+			isAvailable: M,
 			name: "firefox.places-utils",
 			read: () => o,
 			symbol: "PlacesUtils"
 		}),
 		Object.freeze({
-			isAvailable: j,
+			isAvailable: M,
 			name: "firefox.places-bookmarks",
 			read: () => c?.bookmarks,
 			symbol: "PlacesUtils.bookmarks"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-bookmarks-fetch",
 			read: () => c?.bookmarks?.fetch,
 			symbol: "PlacesUtils.bookmarks.fetch"
@@ -344,63 +344,63 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			symbol: "PlacesUtils.bookmarks.userContentRoots"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-root-title",
 			read: () => c?.bookmarks?.getLocalizedTitle,
 			symbol: "PlacesUtils.bookmarks.getLocalizedTitle"
 		}),
 		Object.freeze({
-			isAvailable: j,
+			isAvailable: M,
 			name: "firefox.places-observers",
 			read: () => c?.observers,
 			symbol: "PlacesUtils.observers"
 		}),
 		...["addListener", "removeListener"].map((e) => Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: `firefox.places-observers-${e.toLowerCase()}`,
 			read: () => c?.observers?.[e],
 			symbol: `PlacesUtils.observers.${e}`
 		})),
 		Object.freeze({
-			isAvailable: j,
+			isAvailable: M,
 			name: "firefox.places-ui-utils",
 			read: () => s,
 			symbol: "PlacesUIUtils"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-node-conversion",
 			read: () => l?.promiseNodeLikeFromFetchInfo,
 			symbol: "PlacesUIUtils.promiseNodeLikeFromFetchInfo"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-open-node",
 			read: () => l?.openNodeIn,
 			symbol: "PlacesUIUtils.openNodeIn"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-organizer",
-			read: () => j(r.PlacesCommandHook) ? r.PlacesCommandHook.showPlacesOrganizer : void 0,
+			read: () => M(r.PlacesCommandHook) ? r.PlacesCommandHook.showPlacesOrganizer : void 0,
 			symbol: "window.PlacesCommandHook.showPlacesOrganizer"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-favicon-query",
 			read: () => c?.favicons?.getFaviconForPage,
 			requirement: "optional",
 			symbol: "PlacesUtils.favicons.getFaviconForPage"
 		}),
 		Object.freeze({
-			isAvailable: M,
+			isAvailable: N,
 			name: "firefox.places-favicon-uri",
-			read: () => j(r.Services) && j(r.Services.io) ? r.Services.io.newURI : void 0,
+			read: () => M(r.Services) && M(r.Services.io) ? r.Services.io.newURI : void 0,
 			requirement: "optional",
 			symbol: "window.Services.io.newURI"
 		})
 	]), d = r, f = !1, p = null, m = !1, h = 0, g = new Set(), v = e.createHandleRegistry("bookmark"), y = new Map(), x = new Map(), S = () => {
-		if (f || !d) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSED", "firefox-bookmarks-access", "window");
+		if (f || !d) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSED", "firefox-bookmarks-access", "window");
 		if (p) throw p;
 		return e.assertOwnsWindow(d), d;
 	}, C = () => Object.freeze(u.map((e) => {
@@ -422,11 +422,11 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 	})), w = () => {
 		S();
 		let t = C(), n = t.find((e) => e.snapshot.requirement === "required" && !e.snapshot.available);
-		if (n) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_CAPABILITY_MISSING", "firefox-bookmarks-capability", n.snapshot.symbol, n.cause);
+		if (n) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_CAPABILITY_MISSING", "firefox-bookmarks-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
 	}, T = (t) => {
 		S();
-		let n = P(e, t, "firefox-bookmarks-handle", "PlacesUtils.bookmarks.guid"), r = x.get(n);
+		let n = te(e, t, "firefox-bookmarks-handle", "PlacesUtils.bookmarks.guid"), r = x.get(n);
 		if (r) return r;
 		let i = Object.freeze({ guid: n }), a = v.register(i);
 		return y.set(n, i), x.set(n, a), a;
@@ -440,14 +440,14 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		} catch {
 			return !1;
 		}
-	}, te = (e) => (S(), v.resolve(e).guid), ae = async (e) => {
+	}, ee = (e) => (S(), v.resolve(e).guid), ae = async (e) => {
 		if (e.type !== c.bookmarks.TYPE_BOOKMARK) return;
-		let t = S(), n = c.favicons, r = t.Services, i = j(r) ? r.io : void 0, a = j(i) ? i.newURI : void 0, o = n?.getFaviconForPage, s = j(e.url) ? e.url.href : void 0;
-		if (n && M(o) && j(i) && M(a) && typeof s == "string") try {
+		let t = S(), n = c.favicons, r = t.Services, i = M(r) ? r.io : void 0, a = M(i) ? i.newURI : void 0, o = n?.getFaviconForPage, s = M(e.url) ? e.url.href : void 0;
+		if (n && N(o) && M(i) && N(a) && typeof s == "string") try {
 			let e = Reflect.apply(a, i, [s]), r = typeof t.devicePixelRatio == "number" && Number.isFinite(t.devicePixelRatio) ? t.devicePixelRatio : 1, c = Math.min(64, Math.max(16, Math.round(16 * r))), l = await Reflect.apply(o, n, [e, c]);
 			S();
-			let u = j(l) ? l.dataURI : void 0;
-			return F(j(u) ? u.spec : void 0);
+			let u = M(l) ? l.dataURI : void 0;
+			return F(M(u) ? u.spec : void 0);
 		} catch (e) {
 			if (_(e)) throw e;
 			return;
@@ -467,7 +467,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		try {
 			r = await Reflect.apply(c.bookmarks.fetch, c.bookmarks, [t]);
 		} catch (t) {
-			throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_FAILED", n, "PlacesUtils.bookmarks.fetch", t);
+			throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_FAILED", n, "PlacesUtils.bookmarks.fetch", t);
 		}
 		return S(), r === null ? null : re(e, r, c.bookmarks, n, "guid" in t ? t.guid : void 0);
 	}, ce = (t, r) => {
@@ -481,33 +481,33 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		for (let t of Array.from(g)) try {
 			t(i);
 		} catch (t) {
-			n(N(e, "FENNEVIA_FIREFOX_BOOKMARKS_SUBSCRIBER_FAILED", "firefox-bookmarks-notify", "bookmarks.subscribe", t));
+			n(P(e, "FENNEVIA_FIREFOX_BOOKMARKS_SUBSCRIBER_FAILED", "firefox-bookmarks-notify", "bookmarks.subscribe", t));
 		}
 	}, le = (t) => {
-		p = _(t) ? t : N(e, "FENNEVIA_FIREFOX_BOOKMARKS_OBSERVER_FAILED", "firefox-bookmarks-observer", "PlacesUtils.observers.addListener", t), n(p);
+		p = _(t) ? t : P(e, "FENNEVIA_FIREFOX_BOOKMARKS_OBSERVER_FAILED", "firefox-bookmarks-observer", "PlacesUtils.observers.addListener", t), n(p);
 	}, ue = (t) => {
 		if (!(f || p)) try {
-			if (!Array.isArray(t)) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEventCallback.events");
+			if (!Array.isArray(t)) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEventCallback.events");
 			if (t.length > 128) {
 				ce(Object.freeze([]), "all");
 				return;
 			}
 			let n = new Set(), r = [], i = !1;
 			for (let a of t) {
-				if (!j(a) || typeof a.type != "string" || !k.includes(a.type)) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEvent");
+				if (!M(a) || typeof a.type != "string" || !k.includes(a.type)) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEvent");
 				if (a.type === "favicon-changed") {
 					i = !0;
 					continue;
 				}
-				if (typeof a.parentGuid != "string" || typeof a.isTagging != "boolean") throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEvent");
+				if (typeof a.parentGuid != "string" || typeof a.isTagging != "boolean") throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_EVENT_INVALID", "firefox-bookmarks-observer", "PlacesEvent");
 				if (a.isTagging) continue;
-				P(e, a.parentGuid, "firefox-bookmarks-observer", "PlacesEvent.parentGuid");
+				te(e, a.parentGuid, "firefox-bookmarks-observer", "PlacesEvent.parentGuid");
 				let t = x.get(a.parentGuid);
 				if (t && n.add(t), a.type === "bookmark-moved") {
-					let t = P(e, a.oldParentGuid, "firefox-bookmarks-observer", "PlacesBookmarkMoved.oldParentGuid"), r = x.get(t);
+					let t = te(e, a.oldParentGuid, "firefox-bookmarks-observer", "PlacesBookmarkMoved.oldParentGuid"), r = x.get(t);
 					r && n.add(r);
 				}
-				a.type === "bookmark-removed" && r.push(P(e, a.guid, "firefox-bookmarks-observer", "PlacesBookmarkRemoved.guid"));
+				a.type === "bookmark-removed" && r.push(te(e, a.guid, "firefox-bookmarks-observer", "PlacesBookmarkRemoved.guid"));
 			}
 			let a = Array.from(n);
 			i || a.length > 16 ? ce(Object.freeze([]), "all") : a.length > 0 && ce(Object.freeze(a), "parents");
@@ -521,7 +521,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		async children(t, n = {}) {
 			let r;
 			try {
-				r = te(t);
+				r = ee(t);
 			} catch (e) {
 				if (_(e) && e.fenneviaCode === "FENNEVIA_FIREFOX_HANDLE_STALE") return Object.freeze({
 					parentId: t,
@@ -529,9 +529,9 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 				});
 				throw e;
 			}
-			if (!j(n) || Object.keys(n).some((e) => e !== "limit" && e !== "offset")) throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_OPTIONS_INVALID", "firefox-bookmarks-query", "bookmarks.children.options");
+			if (!M(n) || Object.keys(n).some((e) => e !== "limit" && e !== "offset")) throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_OPTIONS_INVALID", "firefox-bookmarks-query", "bookmarks.children.options");
 			let i = n.limit ?? 32, a = n.offset ?? 0;
-			if (!Number.isSafeInteger(i) || i < 1 || i > 32 || !Number.isSafeInteger(a) || a < 0 || a > 1e6) throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_OPTIONS_INVALID", "firefox-bookmarks-query", "bookmarks.children.options");
+			if (!Number.isSafeInteger(i) || i < 1 || i > 32 || !Number.isSafeInteger(a) || a < 0 || a > 1e6) throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_QUERY_OPTIONS_INVALID", "firefox-bookmarks-query", "bookmarks.children.options");
 			let o = await se({ guid: r }, "firefox-bookmarks-query-parent");
 			if (!o) return E(r), Object.freeze({
 				parentId: t,
@@ -564,20 +564,20 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			});
 		},
 		manage() {
-			let t = S().PlacesCommandHook, n = j(t) ? t.showPlacesOrganizer : void 0;
-			if (!M(n)) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_CAPABILITY_MISSING", "firefox-bookmarks-manage", "window.PlacesCommandHook.showPlacesOrganizer");
+			let t = S().PlacesCommandHook, n = M(t) ? t.showPlacesOrganizer : void 0;
+			if (!N(n)) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_CAPABILITY_MISSING", "firefox-bookmarks-manage", "window.PlacesCommandHook.showPlacesOrganizer");
 			try {
 				Reflect.apply(n, t, ["UnfiledBookmarks"]);
 			} catch (t) {
-				throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_MANAGE_FAILED", "firefox-bookmarks-manage", "window.PlacesCommandHook.showPlacesOrganizer", t);
+				throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_MANAGE_FAILED", "firefox-bookmarks-manage", "window.PlacesCommandHook.showPlacesOrganizer", t);
 			}
 			return !0;
 		},
 		async open(t, n = "current") {
-			if (n !== "current" && n !== "new-tab") throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_DISPOSITION_INVALID", "firefox-bookmarks-open", "bookmarks.open.disposition");
+			if (n !== "current" && n !== "new-tab") throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_DISPOSITION_INVALID", "firefox-bookmarks-open", "bookmarks.open.disposition");
 			let r;
 			try {
-				r = te(t);
+				r = ee(t);
 			} catch (e) {
 				if (_(e) && e.fenneviaCode === "FENNEVIA_FIREFOX_HANDLE_STALE") return Object.freeze({
 					reason: "stale",
@@ -595,14 +595,14 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 				status: "rejected"
 			});
 			let a = I(i.url);
-			if (!a || ee.has(a)) return Object.freeze({
+			if (!a || j.has(a)) return Object.freeze({
 				reason: "unsupported-scheme",
 				status: "rejected"
 			});
 			let o;
 			try {
 				o = await Reflect.apply(l.promiseNodeLikeFromFetchInfo, l, [i]);
-				let t = S(), r = j(t.gBrowser) ? t.gBrowser : void 0, a = n === "new-tab" ? r?.selectedTab : void 0;
+				let t = S(), r = M(t.gBrowser) ? t.gBrowser : void 0, a = n === "new-tab" ? r?.selectedTab : void 0;
 				Reflect.apply(l.openNodeIn, l, [
 					o,
 					n === "new-tab" ? "tab" : "current",
@@ -610,7 +610,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 					e.snapshot().windowKind === "private"
 				]), a !== void 0 && r && r.selectedTab !== a && Reflect.set(r, "selectedTab", a);
 			} catch (t) {
-				throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_OPEN_FAILED", "firefox-bookmarks-open", "PlacesUIUtils.openNodeIn", t);
+				throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_OPEN_FAILED", "firefox-bookmarks-open", "PlacesUIUtils.openNodeIn", t);
 			}
 			return Object.freeze({ status: "opened" });
 		},
@@ -619,20 +619,20 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			let t = c.bookmarks.userContentRoots, n = [];
 			for (let r of t) {
 				let t = await se({ guid: r }, "firefox-bookmarks-query-roots");
-				if (!t || t.type !== c.bookmarks.TYPE_FOLDER) throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_INVALID", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.userContentRoots");
+				if (!t || t.type !== c.bookmarks.TYPE_FOLDER) throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_INVALID", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.userContentRoots");
 				let i;
 				try {
 					i = Reflect.apply(c.bookmarks.getLocalizedTitle, c.bookmarks, [t]);
 				} catch (t) {
-					throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_TITLE_FAILED", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.getLocalizedTitle", t);
+					throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_TITLE_FAILED", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.getLocalizedTitle", t);
 				}
-				if (typeof i != "string") throw N(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_TITLE_INVALID", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.getLocalizedTitle");
+				if (typeof i != "string") throw P(e, "FENNEVIA_FIREFOX_BOOKMARK_ROOT_TITLE_INVALID", "firefox-bookmarks-query-roots", "PlacesUtils.bookmarks.getLocalizedTitle");
 				n.push(await oe(t, i));
 			}
 			return Object.freeze(n);
 		},
 		subscribe(t) {
-			if (S(), typeof t != "function") throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_LISTENER_INVALID", "firefox-bookmarks-subscribe", "bookmarks.subscribe");
+			if (S(), typeof t != "function") throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_LISTENER_INVALID", "firefox-bookmarks-subscribe", "bookmarks.subscribe");
 			return g.add(t), b(() => {
 				g.delete(t);
 			});
@@ -653,7 +653,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		} catch (e) {
 			r ??= e;
 		}
-		throw r !== void 0 && n(N(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSE_FAILED", "firefox-bookmarks-dispose", "PlacesUtils.observers.removeListener", r)), t;
+		throw r !== void 0 && n(P(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSE_FAILED", "firefox-bookmarks-dispose", "PlacesUtils.observers.removeListener", r)), t;
 	}
 	return Object.freeze({
 		assertRequiredCapabilities: w,
@@ -673,7 +673,7 @@ function ae({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			} catch (e) {
 				t ??= e;
 			}
-			if (t !== void 0) throw N(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSE_FAILED", "firefox-bookmarks-dispose", "PlacesUtils.observers.removeListener", t);
+			if (t !== void 0) throw P(e, "FENNEVIA_FIREFOX_BOOKMARKS_DISPOSE_FAILED", "firefox-bookmarks-dispose", "PlacesUtils.observers.removeListener", t);
 			return !0;
 		},
 		snapshot() {
@@ -1527,7 +1527,7 @@ function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			if (d.has(n)) return;
 			u = null, n === "permission-popup" && O(), C(n), k(!1);
 		}
-	}, ee = He({
+	}, j = He({
 		beginHandoff: S,
 		boundary: t,
 		closeOpenPanel: (e, t, n) => {
@@ -1539,21 +1539,21 @@ function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		panelPlacement: x,
 		resolveTranslationTriggerEvent: b,
 		waitForPanelShown: T
-	}), j = async (e, t, n) => {
+	}), M = async (e, t, n) => {
 		let r = h(), i = await D(e, t);
 		for (let t of he[e]) d.add(t);
 		try {
-			return await ee.invoke(e, r, i, n);
+			return await j.invoke(e, r, i, n);
 		} finally {
 			for (let t of he[e]) d.delete(t);
 		}
-	}, M = Object.freeze({
+	}, N = Object.freeze({
 		invoke: async (e, n, r) => {
 			if (!ue(e)) throw B(t, "FENNEVIA_FIREFOX_BROWSER_TOOLS_ACTION_INVALID", "firefox-browser-tools-action", "browser-tools.action");
 			let i = h();
 			l += 1;
 			try {
-				if (de(e)) return await j(e, n, r);
+				if (de(e)) return await M(e, n, r);
 				switch (e) {
 					case "settings": return await v(i, "openPreferences", "window.openPreferences"), !0;
 					case "customize":
@@ -1600,7 +1600,7 @@ function Ue({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 	}
 	return Object.freeze({
 		assertRequiredCapabilities: g,
-		browserTools: M,
+		browserTools: N,
 		dispose() {
 			if (c) return !1;
 			c = !0;
@@ -1674,7 +1674,6 @@ function Ye(e) {
 var Xe = Object.freeze([
 	"built-in",
 	"extension-action",
-	"fennevia",
 	"project",
 	"separator",
 	"spacer",
@@ -1685,10 +1684,6 @@ var Xe = Object.freeze([
 	"right",
 	"bottom"
 ]), Qe = Object.freeze([
-	"show-bookmarks",
-	"show-downloads",
-	"show-translate"
-]), $e = Object.freeze([
 	"address-launcher",
 	"application-menu",
 	"back",
@@ -1710,23 +1705,23 @@ var Xe = Object.freeze([
 	"tabs",
 	"toggle-maximize-window",
 	"trust"
-]), et = new Set($e), tt = Object.freeze([
+]), $e = new Set(Qe), et = Object.freeze([
 	"",
 	"address",
 	"tabs",
 	"bookmarks",
 	"downloads"
-]), nt = Object.freeze([
+]), tt = Object.freeze([
 	"address-launcher",
 	"tabs",
 	"bookmarks",
 	"downloads-status"
-]), rt = new Set(nt), it = Object.freeze([
+]), nt = new Set(tt), rt = Object.freeze([
 	"trust",
 	"new-tab",
 	"show-bookmarks",
 	"show-downloads"
-]), at = new Set(it), ot = Object.freeze([
+]), it = new Set(rt), at = Object.freeze([
 	"address-launcher",
 	"trust",
 	"tabs",
@@ -1735,7 +1730,7 @@ var Xe = Object.freeze([
 	"show-bookmarks",
 	"downloads-status",
 	"show-downloads"
-]), st = new Set(ot), ct = Object.freeze({
+]), ot = new Set(at), st = Object.freeze({
 	"address-launcher": "address",
 	bookmarks: "bookmarks",
 	"downloads-status": "downloads",
@@ -1744,45 +1739,44 @@ var Xe = Object.freeze([
 	"show-downloads": "downloads",
 	tabs: "tabs",
 	trust: "address"
-}), lt = Object.freeze([
+}), ct = Object.freeze([
 	"address-launcher",
 	"bookmarks",
 	"customize-shell",
 	"downloads-status",
 	"private-indicator",
 	"tabs"
-]), ut = new Set(lt), dt = Object.freeze([
+]), lt = new Set(ct), ut = Object.freeze([
 	"built-in",
 	"extension-action",
 	"feature",
 	"feature-companion",
-	"fennevia",
 	"project",
 	"container",
 	"wrapper",
 	"special"
-]), ft = Object.freeze([
+]), dt = Object.freeze([
 	"address-only",
 	"with-site-status",
 	"tabs-only",
 	"with-new-tab"
-]), pt = Object.freeze([
+]), ft = Object.freeze([
 	"auto",
 	"light",
 	"dark"
-]), mt = Object.freeze([
+]), pt = Object.freeze([
 	"compact",
 	"cozy",
 	"comfortable"
-]), ht = Object.freeze(["tabs-left", "tabs-right"]), gt = Object.freeze([
+]), mt = Object.freeze(["tabs-left", "tabs-right"]), ht = Object.freeze([
 	"loading",
 	"downloads",
 	"off"
-]), _t = Object.freeze(["row", "column"]), vt = Object.freeze(["none", "standard"]), yt = Object.freeze([
+]), gt = Object.freeze(["row", "column"]), _t = Object.freeze(["none", "standard"]), vt = Object.freeze([
 	"center",
 	"expanded",
 	"padding"
-]), bt = Object.freeze({
+]), yt = Object.freeze({
 	autoHideDelay: Ke.hideDelayMs,
 	blur: Object.freeze({
 		max: 32,
@@ -1819,24 +1813,17 @@ var Xe = Object.freeze([
 	}),
 	temporaryRevealDuration: Ke.programmaticRevealMs,
 	windowLeaveHideDelay: Ke.windowLeaveHideDelayMs
-}), xt = /^#[0-9A-Fa-f]{6}$/u, St = Object.freeze([
+}), bt = /^#[0-9A-Fa-f]{6}$/u, xt = Object.freeze([
 	"accent",
 	"border",
 	"chromeBackground",
 	"surface",
 	"text"
-]), Ct = /^[a-z][a-z0-9-]{0,63}$/u;
-new Set(Xe);
-var wt = new Set(Ze), Tt = new Set(Qe);
-new Set(dt), new Set(tt);
-var Et = new Set(pt), Dt = new Set(mt), Ot = new Set(ht), kt = new Set(gt), At = Object.freeze([
+]), St = /^[a-z][a-z0-9-]{0,63}$/u, Ct = Object.freeze([
 	"separator",
 	"spacer",
 	"spring"
-]);
-new Set(At);
-// src/app/toolbar-widgets/errors.ts
-var V = (e) => {
+]), V = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaToolbarWidgetsStateError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -1848,48 +1835,30 @@ var V = (e) => {
 			value: "toolbar-widgets-state"
 		}
 	}), t;
-}, jt = Object.freeze(["address-only", "with-site-status"]), Mt = Object.freeze(["tabs-only", "with-new-tab"]), Nt = Object.freeze([]);
-function Pt(e) {
-	return e === "address-launcher" ? jt : e === "tabs" ? Mt : Nt;
+}, wt = Object.freeze(["address-only", "with-site-status"]), Tt = Object.freeze(["tabs-only", "with-new-tab"]), Et = Object.freeze([]);
+function Dt(e) {
+	return e === "address-launcher" ? wt : e === "tabs" ? Tt : Et;
 }
-function Ft(e) {
-	return Pt(e)[0] ?? "";
+function Ot(e) {
+	return Dt(e)[0] ?? "";
 }
-function It(e, t) {
-	return typeof t == "string" && Pt(e).includes(t);
+function kt(e, t) {
+	return typeof t == "string" && Dt(e).includes(t);
 }
 // src/app/toolbar-widgets/validation.ts
-function Lt(e) {
-	return typeof e == "string" && wt.has(e);
+function At(e) {
+	let t = new Set(e);
+	return (e) => typeof e == "string" && t.has(e);
 }
-var Rt = new Set(_t), zt = new Set(vt);
-new Set(yt);
-var Bt = new Set(ft);
-function Vt(e) {
-	return typeof e == "string" && Bt.has(e);
+At(Xe);
+var jt = At(Ze), Mt = At(dt), Nt = At(gt), Pt = At(_t);
+At(vt), At(ut), At(et);
+var Ft = At(ft), It = At(pt), Lt = At(xt), Rt = At(mt), zt = At(ht);
+At(Ct);
+function Bt(e) {
+	return typeof e == "string" && St.test(e);
 }
-function Ht(e) {
-	return typeof e == "string" && Rt.has(e);
-}
-function Ut(e) {
-	return typeof e == "string" && zt.has(e);
-}
-function Wt(e) {
-	return typeof e == "string" && Tt.has(e);
-}
-function Gt(e) {
-	return typeof e == "string" && Et.has(e);
-}
-function Kt(e) {
-	return typeof e == "string" && Dt.has(e);
-}
-function qt(e) {
-	return typeof e == "string" && Ot.has(e);
-}
-function Jt(e) {
-	return typeof e == "string" && kt.has(e);
-}
-function Yt() {
+function Vt() {
 	return Object.freeze({
 		allowCompactWindow: !1,
 		bottomPanelEnabled: !0,
@@ -1901,8 +1870,8 @@ function Yt() {
 		topProgressLight: "loading"
 	});
 }
-function Xt(e) {
-	if (!e || typeof e != "object" || typeof e.allowCompactWindow != "boolean" || typeof e.bottomPanelEnabled != "boolean" || !Jt(e.bottomProgressLight) || typeof e.leftPanelEnabled != "boolean" || !Ye(e.panelDodgeMode) || typeof e.rightPanelEnabled != "boolean" || !qt(e.sidePanelLayout) || !Jt(e.topProgressLight)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_PANELS_INVALID");
+function Ht(e) {
+	if (!e || typeof e != "object" || typeof e.allowCompactWindow != "boolean" || typeof e.bottomPanelEnabled != "boolean" || !zt(e.bottomProgressLight) || typeof e.leftPanelEnabled != "boolean" || !Ye(e.panelDodgeMode) || typeof e.rightPanelEnabled != "boolean" || !Rt(e.sidePanelLayout) || !zt(e.topProgressLight)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_PANELS_INVALID");
 	return Object.freeze({
 		allowCompactWindow: e.allowCompactWindow,
 		bottomPanelEnabled: e.bottomPanelEnabled,
@@ -1914,10 +1883,10 @@ function Xt(e) {
 		topProgressLight: e.topProgressLight
 	});
 }
-function Zt(e) {
+function Ut(e) {
 	if (!e || typeof e != "object") throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_PANELS_INVALID");
-	let t = Object.keys(e), n = Xt({
-		...Yt(),
+	let t = Object.keys(e), n = Ht({
+		...Vt(),
 		...e
 	});
 	if (t.length === 0 || t.some((e) => !Object.hasOwn(n, e))) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_PANELS_INVALID");
@@ -1929,7 +1898,7 @@ function Zt(e) {
 	}
 	return Object.freeze(r);
 }
-function Qt() {
+function Wt() {
 	return Object.freeze({
 		accent: "",
 		autoHideDelay: qe.hideDelayMs,
@@ -1952,18 +1921,15 @@ function Qt() {
 		windowLeaveHideDelay: qe.windowLeaveHideDelayMs
 	});
 }
-var $t = (e, t) => typeof e == "number" && Number.isSafeInteger(e) && e >= t.min && e <= t.max, en = new Set(St);
-function tn(e) {
-	return typeof e == "string" && en.has(e);
+var Gt = (e, t) => typeof e == "number" && Number.isSafeInteger(e) && e >= t.min && e <= t.max;
+function Kt(e) {
+	return typeof e == "string" ? e === "" ? "" : bt.test(e) ? e.toLowerCase() : null : null;
 }
-function nn(e) {
-	return typeof e == "string" ? e === "" ? "" : xt.test(e) ? e.toLowerCase() : null : null;
-}
-var rn = (e) => nn(e);
-function an(e) {
+var qt = (e) => Kt(e);
+function Jt(e) {
 	if (!e || typeof e != "object") throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
-	let t = rn(e.accent), n = rn(e.border), r = rn(e.chromeBackground), i = rn(e.surface), a = rn(e.text);
-	if (t === null || n === null || r === null || i === null || a === null || !$t(e.autoHideDelay, bt.autoHideDelay) || !$t(e.blur, bt.blur) || !Kt(e.density) || !$t(e.edgeTriggerSize, bt.edgeTriggerSize) || !$t(e.fontSize, bt.fontSize) || !$t(e.motion, bt.motion) || !$t(e.radius, bt.radius) || !$t(e.saturation, bt.saturation) || !$t(e.shadow, bt.shadow) || !$t(e.shortcutHintDuration, bt.shortcutHintDuration) || !$t(e.surfaceOpacity, bt.surfaceOpacity) || !$t(e.temporaryRevealDuration, bt.temporaryRevealDuration) || !Gt(e.theme) || !$t(e.windowLeaveHideDelay, bt.windowLeaveHideDelay)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
+	let t = qt(e.accent), n = qt(e.border), r = qt(e.chromeBackground), i = qt(e.surface), a = qt(e.text);
+	if (t === null || n === null || r === null || i === null || a === null || !Gt(e.autoHideDelay, yt.autoHideDelay) || !Gt(e.blur, yt.blur) || !It(e.density) || !Gt(e.edgeTriggerSize, yt.edgeTriggerSize) || !Gt(e.fontSize, yt.fontSize) || !Gt(e.motion, yt.motion) || !Gt(e.radius, yt.radius) || !Gt(e.saturation, yt.saturation) || !Gt(e.shadow, yt.shadow) || !Gt(e.shortcutHintDuration, yt.shortcutHintDuration) || !Gt(e.surfaceOpacity, yt.surfaceOpacity) || !Gt(e.temporaryRevealDuration, yt.temporaryRevealDuration) || !Ft(e.theme) || !Gt(e.windowLeaveHideDelay, yt.windowLeaveHideDelay)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
 	return Object.freeze({
 		accent: t,
 		autoHideDelay: e.autoHideDelay,
@@ -1986,16 +1952,16 @@ function an(e) {
 		windowLeaveHideDelay: e.windowLeaveHideDelay
 	});
 }
-function on(e) {
+function Yt(e) {
 	if (!e || typeof e != "object") throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
 	let t = Object.keys(e), n = {};
-	for (let r of t) if (tn(r)) {
-		let t = rn(e[r]);
+	for (let r of t) if (Lt(r)) {
+		let t = qt(e[r]);
 		if (t === null) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
 		Object.assign(n, { [r]: t });
 	} else Object.assign(n, { [r]: e[r] });
-	let r = an({
-		...Qt(),
+	let r = Jt({
+		...Wt(),
 		...n
 	});
 	if (t.length === 0 || t.some((e) => !Object.hasOwn(r, e)) || t.some((e) => n[e] !== r[e])) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_STYLE_INVALID");
@@ -2006,26 +1972,19 @@ function on(e) {
 	}
 	return Object.freeze(i);
 }
-function sn() {
-	return Object.freeze({
-		bottom: Object.freeze([]),
-		left: Object.freeze([]),
-		right: Object.freeze([]),
-		top: Object.freeze([])
-	});
-}
-function cn(e) {
-	if (!Array.isArray(e) || e.length > 4 || e.some((e) => !Number.isSafeInteger(e) || e < 0 || e > 48)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID");
+var Xt = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0 && e <= 48;
+function Zt(e) {
+	if (!Array.isArray(e) || e.length > 4 || e.some((e) => !Xt(e))) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID");
 	return Object.freeze([...e]);
 }
-function ln(e) {
-	if (!e || typeof e != "object" || !Lt(e.zone)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID");
+function Qt(e) {
+	if (!e || typeof e != "object" || !jt(e.zone)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_LAYOUT_PATH_INVALID");
 	return Object.freeze({
-		path: cn(e.path),
+		path: Zt(e.path),
 		zone: e.zone
 	});
 }
-function un() {
+function $t() {
 	return Object.freeze({
 		bottom: Object.freeze([]),
 		left: Object.freeze([]),
@@ -2033,88 +1992,50 @@ function un() {
 		top: Object.freeze([])
 	});
 }
-function dn() {
+function en() {
 	return Object.freeze({
 		allowMultiplePlacements: !1,
 		available: !1,
 		canEdit: !1,
-		layout: un(),
-		layoutCustomized: !1,
+		layout: $t(),
+		layoutState: "default",
 		palette: Object.freeze([]),
-		panels: Yt(),
+		panels: Vt(),
 		panelsCustomized: !1,
-		style: Qt(),
-		zones: sn()
+		style: Wt()
 	});
 }
-var fn = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0 && e <= 48, pn = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0;
-function mn(e) {
+var tn = (e) => typeof e == "number" && Number.isSafeInteger(e) && e >= 0;
+function nn(e) {
 	if (!e || typeof e != "object") throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 	switch (e.type) {
-		case "add":
-			if (typeof e.token != "string" || !Ct.test(e.token) || !Lt(e.zone) || !fn(e.index) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
-			return Object.freeze({
-				index: e.index,
-				revision: e.revision,
-				token: e.token,
-				type: "add",
-				zone: e.zone
-			});
 		case "add-node":
-			if (typeof e.token != "string" || !Ct.test(e.token) || !Lt(e.zone) || !fn(e.index) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			if (!Bt(e.token) || !jt(e.zone) || !Xt(e.index) || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				index: e.index,
-				parentPath: cn(e.parentPath),
+				parentPath: Zt(e.parentPath),
 				revision: e.revision,
 				token: e.token,
 				type: "add-node",
 				zone: e.zone
 			});
-		case "add-container":
-			if (!Ht(e.direction) || !Lt(e.zone) || !fn(e.index) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
-			return Object.freeze({
-				direction: e.direction,
-				index: e.index,
-				parentPath: cn(e.parentPath),
-				revision: e.revision,
-				type: "add-container",
-				zone: e.zone
-			});
-		case "move":
-			if (!Lt(e.fromZone) || !Lt(e.toZone) || !fn(e.fromIndex) || !fn(e.toIndex) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
-			return Object.freeze({
-				fromIndex: e.fromIndex,
-				fromZone: e.fromZone,
-				revision: e.revision,
-				toIndex: e.toIndex,
-				toZone: e.toZone,
-				type: "move"
-			});
-		case "remove":
-			if (!Lt(e.zone) || !fn(e.index) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
-			return Object.freeze({
-				index: e.index,
-				revision: e.revision,
-				type: "remove",
-				zone: e.zone
-			});
 		case "move-node": {
-			let t = ln(e.from);
-			if (t.path.length === 0 || !e.to || typeof e.to != "object" || !Lt(e.to.zone) || !fn(e.to.index) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			let t = Qt(e.from);
+			if (t.path.length === 0 || !e.to || typeof e.to != "object" || !jt(e.to.zone) || !Xt(e.to.index) || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				from: t,
 				revision: e.revision,
 				to: Object.freeze({
 					index: e.to.index,
-					parentPath: cn(e.to.parentPath),
+					parentPath: Zt(e.to.parentPath),
 					zone: e.to.zone
 				}),
 				type: "move-node"
 			});
 		}
 		case "remove-node": {
-			let t = ln(e.location);
-			if (t.path.length === 0 || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			let t = Qt(e.location);
+			if (t.path.length === 0 || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				location: t,
 				revision: e.revision,
@@ -2122,15 +2043,15 @@ function mn(e) {
 			});
 		}
 		case "set-multiple-placements":
-			if (typeof e.allow != "boolean" || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			if (typeof e.allow != "boolean" || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				allow: e.allow,
 				revision: e.revision,
 				type: "set-multiple-placements"
 			});
 		case "set-container-direction": {
-			let t = ln(e.location);
-			if (t.path.length === 0 || !Ht(e.direction) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			let t = Qt(e.location);
+			if (t.path.length === 0 || !Nt(e.direction) || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				direction: e.direction,
 				location: t,
@@ -2139,8 +2060,8 @@ function mn(e) {
 			});
 		}
 		case "set-container-padding": {
-			let t = ln(e.location);
-			if (t.path.length === 0 || !Ut(e.padding) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			let t = Qt(e.location);
+			if (t.path.length === 0 || !Pt(e.padding) || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				location: t,
 				padding: e.padding,
@@ -2149,8 +2070,8 @@ function mn(e) {
 			});
 		}
 		case "set-node-style": {
-			let t = ln(e.location);
-			if (t.path.length === 0 || !Vt(e.style) || !pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			let t = Qt(e.location);
+			if (t.path.length === 0 || !Mt(e.style) || !tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				location: t,
 				revision: e.revision,
@@ -2160,18 +2081,18 @@ function mn(e) {
 		}
 		case "clean-layout":
 		case "reset-layout":
-			if (!pn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
+			if (!tn(e.revision)) throw V("FENNEVIA_TOOLBAR_WIDGETS_STATE_EDIT_INVALID");
 			return Object.freeze({
 				revision: e.revision,
 				type: e.type
 			});
 		case "set-style": return Object.freeze({
-			style: on(e.style),
+			style: Yt(e.style),
 			type: "set-style"
 		});
 		case "reset-style": return Object.freeze({ type: "reset-style" });
 		case "set-panels": return Object.freeze({
-			panels: Zt(e.panels),
+			panels: Ut(e.panels),
 			type: "set-panels"
 		});
 		case "reset-panels": return Object.freeze({ type: "reset-panels" });
@@ -2179,32 +2100,32 @@ function mn(e) {
 	}
 }
 // src/app/settings-transfer.ts
-var hn = /^settings-import-[0-9a-f-]{36}$/u, gn = () => {
+var rn = /^settings-import-[0-9a-f-]{36}$/u, an = () => {
 	throw Error("FENNEVIA_SETTINGS_TRANSFER_CONTRACT_INVALID");
 };
-function _n(e) {
-	if (!e || typeof e != "object") return gn();
+function on(e) {
+	if (!e || typeof e != "object") return an();
 	let t = e;
-	return t.type === "cancel" ? Object.freeze({ type: "cancel" }) : t.type === "apply-import" && typeof t.token == "string" && hn.test(t.token) ? Object.freeze({
+	return t.type === "cancel" ? Object.freeze({ type: "cancel" }) : t.type === "apply-import" && typeof t.token == "string" && rn.test(t.token) ? Object.freeze({
 		type: t.type,
 		token: t.token
 	}) : (t.type === "export" || t.type === "prepare-import") && typeof t.title == "string" && t.title.length > 0 && t.title.length <= 120 && !t.title.includes("\0") ? Object.freeze({
 		type: t.type,
 		title: t.title
-	}) : gn();
+	}) : an();
 }
 // src/firefox/customize-model.ts
-var vn = Object.freeze([
+var sn = Object.freeze([
 	"separator",
 	"spacer",
 	"spring"
-]), yn = new Set(vn), bn = Object.freeze({
+]), cn = new Set(sn), ln = Object.freeze({
 	adoptedMaxEntries: 64,
 	serializedMaxLength: 16384,
 	widgetIdMaxLength: 128,
 	zoneMaxEntries: 48
-}), xn = /^[A-Za-z0-9_.-]{1,128}$/u;
-function Sn(e) {
+}), un = /^[A-Za-z0-9_.-]{1,128}$/u;
+function dn(e) {
 	let t = Error(e);
 	return t.name = "FenneviaCustomizeModelError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -2217,90 +2138,63 @@ function Sn(e) {
 		}
 	}), t;
 }
-function Cn(e) {
-	return typeof e == "string" && yn.has(e);
+function fn(e) {
+	return typeof e == "string" && cn.has(e);
 }
-function wn(e) {
-	return typeof e == "string" && xn.test(e);
+function pn(e) {
+	return typeof e == "string" && un.test(e);
 }
-function Tn(e) {
-	if (!e || typeof e != "object") throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
+function mn(e) {
+	if (!e || typeof e != "object") throw dn("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
 	let t = e;
-	if (t.type === "widget" && wn(t.id)) return Object.freeze({
+	if (t.type === "widget" && pn(t.id)) return Object.freeze({
 		id: t.id,
 		type: "widget"
 	});
-	if (t.type === "special" && Cn(t.kind)) return Object.freeze({
+	if (t.type === "special" && fn(t.kind)) return Object.freeze({
 		kind: t.kind,
 		type: "special"
 	});
-	if (t.type === "fennevia" && Wt(t.id)) return Object.freeze({
+	if (t.type === "fennevia" && (t.id === "show-bookmarks" || t.id === "show-downloads" || t.id === "show-translate")) return Object.freeze({
 		id: t.id,
 		type: "fennevia"
 	});
-	throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
+	throw dn("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
 }
-function En(e) {
-	if (!e || typeof e != "object") throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
+function hn(e) {
+	if (!e || typeof e != "object") throw dn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
 	let t = e, n = [];
 	for (let e of Ze) {
 		let r = t[e];
-		if (!Array.isArray(r) || r.length > bn.zoneMaxEntries) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
-		n.push([e, Object.freeze(r.map(Tn))]);
+		if (!Array.isArray(r) || r.length > ln.zoneMaxEntries) throw dn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
+		n.push([e, Object.freeze(r.map(mn))]);
 	}
 	return Object.freeze(Object.fromEntries(n));
 }
-function Dn(e) {
-	if (!e || typeof e != "object") throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
+function gn(e) {
+	if (!e || typeof e != "object") throw dn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
 	let t = e;
-	if (t.version !== 1 || !Array.isArray(t.adopted) || t.adopted.length > bn.adoptedMaxEntries || t.adopted.some((e) => !wn(e))) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
+	if (t.version !== 1 || !Array.isArray(t.adopted) || t.adopted.length > ln.adoptedMaxEntries || t.adopted.some((e) => !pn(e))) throw dn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_INVALID");
 	return Object.freeze({
 		adopted: Object.freeze([...t.adopted]),
 		version: 1,
-		zones: En(t.zones)
+		zones: hn(t.zones)
 	});
 }
-function On() {
-	return Object.freeze({
-		adopted: Object.freeze([]),
-		version: 1,
-		zones: Object.freeze({
-			bottom: Object.freeze([]),
-			left: Object.freeze([]),
-			right: Object.freeze([]),
-			top: Object.freeze([])
-		})
-	});
-}
-function kn(e, t = []) {
-	return Dn({
-		adopted: t,
-		version: 1,
-		zones: {
-			...On().zones,
-			...e
-		}
-	});
-}
-function An(e) {
-	if (typeof e != "string" || e === "" || e.length > bn.serializedMaxLength) return null;
+function _n(e) {
+	if (typeof e != "string" || e === "" || e.length > ln.serializedMaxLength) return null;
 	try {
-		return Dn(JSON.parse(e));
+		return gn(JSON.parse(e));
 	} catch {
 		return null;
 	}
 }
-function jn(e) {
-	let t = JSON.stringify(Dn(e));
-	if (t.length > bn.serializedMaxLength) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_TOO_LARGE");
-	return t;
-}
-function Mn(e) {
-	if (typeof e != "string" || e === "" || e.length > bn.serializedMaxLength) return null;
+function vn(e) {
+	if (typeof e != "string" || e === "" || e.length > ln.serializedMaxLength) return null;
 	try {
 		let t = JSON.parse(e);
-		return !t || typeof t != "object" || t.version !== 1 ? null : an({
-			...Qt(),
+		return !t || typeof t != "object" || t.version !== 1 ? null : Jt({
+			...Wt(),
 			...t,
 			version: void 0
 		});
@@ -2308,20 +2202,20 @@ function Mn(e) {
 		return null;
 	}
 }
-function Nn(e) {
+function yn(e) {
 	return JSON.stringify({
-		...an(e),
+		...Jt(e),
 		version: 1
 	});
 }
-var Pn = new Set([
+var bn = new Set([
 	"allowCompactWindow",
 	"bottomDownloadsEnabled",
 	"bottomProgressLight",
 	"sidePanelLayout",
 	"topProgressLight",
 	"version"
-]), Fn = new Set([
+]), xn = new Set([
 	"allowCompactWindow",
 	"bottomPanelEnabled",
 	"bottomProgressLight",
@@ -2330,7 +2224,7 @@ var Pn = new Set([
 	"sidePanelLayout",
 	"topProgressLight",
 	"version"
-]), In = new Set([
+]), Sn = new Set([
 	"allowCompactWindow",
 	"bottomPanelEnabled",
 	"bottomProgressLight",
@@ -2341,14 +2235,14 @@ var Pn = new Set([
 	"topProgressLight",
 	"version"
 ]);
-function Ln(e) {
-	if (typeof e != "string" || e === "" || e.length > bn.serializedMaxLength) return null;
+function Cn(e) {
+	if (typeof e != "string" || e === "" || e.length > ln.serializedMaxLength) return null;
 	try {
 		let t = JSON.parse(e);
 		if (!t || typeof t != "object") return null;
-		if (t.version === 1 && Object.keys(t).every((e) => Pn.has(e))) {
-			let e = Yt();
-			return Xt({
+		if (t.version === 1 && Object.keys(t).every((e) => bn.has(e))) {
+			let e = Vt();
+			return Ht({
 				...e,
 				allowCompactWindow: t.allowCompactWindow ?? e.allowCompactWindow,
 				bottomPanelEnabled: t.bottomDownloadsEnabled ?? e.bottomPanelEnabled,
@@ -2357,8 +2251,8 @@ function Ln(e) {
 				topProgressLight: t.topProgressLight ?? e.topProgressLight
 			});
 		}
-		return t.version === 2 && Object.keys(t).every((e) => Fn.has(e)) || t.version === 3 && Object.keys(t).every((e) => In.has(e)) ? Xt({
-			...Yt(),
+		return t.version === 2 && Object.keys(t).every((e) => xn.has(e)) || t.version === 3 && Object.keys(t).every((e) => Sn.has(e)) ? Ht({
+			...Vt(),
 			...t,
 			version: void 0
 		}) : null;
@@ -2366,100 +2260,30 @@ function Ln(e) {
 		return null;
 	}
 }
-function Rn(e) {
+function wn(e) {
 	return JSON.stringify({
-		...Xt(e),
+		...Ht(e),
 		version: 3
 	});
 }
-function zn(e, t) {
-	if (t.type === "special") return null;
-	for (let n of Ze) {
-		let r = e.zones[n];
-		for (let [e, i] of r.entries()) if (i.type === t.type && i.id === t.id) return Object.freeze({
-			index: e,
-			zone: n
-		});
-	}
-	return null;
-}
-var Bn = (e) => {
-	if (!Lt(e)) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ZONE_INVALID");
-	return e;
-}, Vn = (e, t) => {
-	if (!Number.isSafeInteger(e) || e < 0) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-	return Math.min(e, t);
-}, Hn = (e, t, n) => Object.freeze({
-	adopted: e.adopted,
-	version: 1,
-	zones: Object.freeze({
-		...e.zones,
-		[t]: Object.freeze([...n])
-	})
-});
-function Un(e, t, n, r) {
-	let i = Tn(t), a = Bn(n), o = zn(e, i), s = e;
-	o && (s = Wn(e, o.zone, o.index));
-	let c = [...s.zones[a]];
-	if (c.length >= bn.zoneMaxEntries) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ZONE_FULL");
-	return c.splice(Vn(r, c.length), 0, i), Hn(s, a, c);
-}
-function Wn(e, t, n) {
-	let r = Bn(t), i = [...e.zones[r]];
-	if (!Number.isSafeInteger(n) || n < 0 || n >= i.length) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-	return i.splice(n, 1), Hn(e, r, i);
-}
-function Gn(e, t, n) {
-	let r = Bn(t), i = e.zones[r];
-	if (!Number.isSafeInteger(n) || n < 0 || n >= i.length) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_INDEX_INVALID");
-	return i[n];
-}
-function Kn(e, t, n, r, i) {
-	let a = Gn(e, t, n), o = Wn(e, t, n), s = [...o.zones[Bn(r)]];
-	if (s.length >= bn.zoneMaxEntries) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ZONE_FULL");
-	return s.splice(Vn(i, s.length), 0, a), Hn(o, r, s);
-}
-function qn(e, t) {
-	if (!wn(t)) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_ENTRY_INVALID");
-	if (e.adopted.includes(t)) return e;
-	if (e.adopted.length >= bn.adoptedMaxEntries) throw Sn("FENNEVIA_CUSTOMIZE_MODEL_LAYOUT_TOO_LARGE");
-	return Object.freeze({
-		adopted: Object.freeze([...e.adopted, t]),
-		version: 1,
-		zones: e.zones
-	});
-}
-function Jn(e, t) {
-	return e.adopted.includes(t) ? Object.freeze({
-		adopted: Object.freeze(e.adopted.filter((e) => e !== t)),
-		version: 1,
-		zones: e.zones
-	}) : e;
-}
-function Yn(e, t) {
-	return zn(e, {
-		id: t,
-		type: "widget"
-	}) !== null;
-}
 // src/firefox/downloads/support.ts
-var Xn = "resource://gre/modules/Downloads.sys.mjs", Zn = (e) => typeof e == "object" && !!e, Qn = (e) => typeof e == "function", $n = (e) => {
+var Tn = "resource://gre/modules/Downloads.sys.mjs", En = (e) => typeof e == "object" && !!e, Dn = (e) => typeof e == "function", On = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, er = (e, t, n, r, i) => new g({
+}, kn = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: $n(e),
+	context: On(e),
 	phase: n,
 	symbol: r
-}), tr = (e) => typeof e == "number" && Number.isFinite(e) && Number.isSafeInteger(e) && e >= 0, nr = (e, t) => {
-	if (!Zn(t) || typeof t.stopped != "boolean" || typeof t.succeeded != "boolean" || typeof t.canceled != "boolean" || typeof t.hasPartialData != "boolean" || typeof t.hasProgress != "boolean" || !Number.isInteger(t.progress) || t.progress < 0 || t.progress > 100 || !tr(t.currentBytes) || !tr(t.totalBytes)) throw er(e, "FENNEVIA_FIREFOX_DOWNLOAD_RECORD_INVALID", "firefox-downloads-event", "Download");
+}), An = (e) => typeof e == "number" && Number.isFinite(e) && Number.isSafeInteger(e) && e >= 0, jn = (e, t) => {
+	if (!En(t) || typeof t.stopped != "boolean" || typeof t.succeeded != "boolean" || typeof t.canceled != "boolean" || typeof t.hasPartialData != "boolean" || typeof t.hasProgress != "boolean" || !Number.isInteger(t.progress) || t.progress < 0 || t.progress > 100 || !An(t.currentBytes) || !An(t.totalBytes)) throw kn(e, "FENNEVIA_FIREFOX_DOWNLOAD_RECORD_INVALID", "firefox-downloads-event", "Download");
 	return t;
-}, rr = (e) => e.stopped ? e.succeeded ? "succeeded" : e.error ? "failed" : e.canceled ? e.hasPartialData ? "paused" : "canceled" : "queued" : "active", ir = (e) => e === "succeeded" || e === "failed" || e === "canceled", ar = (e) => Math.min(e, 999), or = () => Object.freeze({
+}, Mn = (e) => e.stopped ? e.succeeded ? "succeeded" : e.error ? "failed" : e.canceled ? e.hasPartialData ? "paused" : "canceled" : "queued" : "active", Nn = (e) => e === "succeeded" || e === "failed" || e === "canceled", Pn = (e) => Math.min(e, 999), Fn = () => Object.freeze({
 	activeCount: 0,
 	aggregatePercent: null,
 	canceledCount: 0,
@@ -2475,23 +2299,23 @@ var Xn = "resource://gre/modules/Downloads.sys.mjs", Zn = (e) => typeof e == "ob
 	truncated: !1
 });
 // src/firefox/downloads/controller.ts
-function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
-	if (e.assertOwnsWindow(r), !Zn(r) || typeof t != "function" || typeof n != "function") throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_OPTIONS_INVALID", "firefox-downloads-create", "ChromeUtils.importESModule");
+function In({ boundary: e, moduleLoader: t, onError: n, window: r }) {
+	if (e.assertOwnsWindow(r), !En(r) || typeof t != "function" || typeof n != "function") throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_OPTIONS_INVALID", "firefox-downloads-create", "ChromeUtils.importESModule");
 	let i;
 	try {
-		i = t(Xn);
+		i = t(Tn);
 	} catch (t) {
-		throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_MODULE_LOAD_FAILED", "firefox-downloads-module-load", "ChromeUtils.importESModule", t);
+		throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_MODULE_LOAD_FAILED", "firefox-downloads-module-load", "ChromeUtils.importESModule", t);
 	}
-	let a = Zn(i) ? i.Downloads : void 0, o = a, s = e.snapshot().windowKind === "private" ? "private" : "public", c = s === "private" ? o?.PRIVATE : o?.PUBLIC, l = Object.freeze([
+	let a = En(i) ? i.Downloads : void 0, o = a, s = e.snapshot().windowKind === "private" ? "private" : "public", c = s === "private" ? o?.PRIVATE : o?.PUBLIC, l = Object.freeze([
 		Object.freeze({
-			isAvailable: Zn,
+			isAvailable: En,
 			name: "firefox.downloads",
 			read: () => a,
 			symbol: "Downloads"
 		}),
 		Object.freeze({
-			isAvailable: Qn,
+			isAvailable: Dn,
 			name: "firefox.downloads-get-list",
 			read: () => o?.getList,
 			symbol: "Downloads.getList"
@@ -2502,11 +2326,11 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			read: () => c,
 			symbol: s === "private" ? "Downloads.PRIVATE" : "Downloads.PUBLIC"
 		})
-	]), u = r, d = null, f = !1, p = null, m = !0, h = 0, g = !1, v = !1, y = 0, x = 0, S = !1, C = or(), w = "", T = new Set(), E = e.createHandleRegistry("download"), D = new Map(), O = new WeakSet(), k = [], A = () => {
-		if (f || !u) throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_DISPOSED", "firefox-downloads-access", "window");
+	]), u = r, d = null, f = !1, p = null, m = !0, h = 0, g = !1, v = !1, y = 0, x = 0, S = !1, C = Fn(), w = "", T = new Set(), E = e.createHandleRegistry("download"), D = new Map(), O = new WeakSet(), k = [], A = () => {
+		if (f || !u) throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_DISPOSED", "firefox-downloads-access", "window");
 		if (p) throw p;
 		return e.assertOwnsWindow(u), u;
-	}, ee = () => {
+	}, j = () => {
 		let e = l.map((e) => {
 			let t = !1, n;
 			try {
@@ -2525,38 +2349,38 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			});
 		});
 		return d && e.push(Object.freeze({ snapshot: Object.freeze({
-			available: Qn(d.addView),
+			available: Dn(d.addView),
 			name: "firefox.downloads-list-add-view",
 			requirement: "required",
 			symbol: "DownloadList.addView"
 		}) }), Object.freeze({ snapshot: Object.freeze({
-			available: Qn(d.removeView),
+			available: Dn(d.removeView),
 			name: "firefox.downloads-list-remove-view",
 			requirement: "required",
 			symbol: "DownloadList.removeView"
 		}) })), Object.freeze(e);
-	}, j = () => {
+	}, M = () => {
 		A();
-		let t = ee(), n = t.find((e) => !e.snapshot.available);
-		if (n) throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_CAPABILITY_MISSING", "firefox-downloads-capability", n.snapshot.symbol, n.cause);
+		let t = j(), n = t.find((e) => !e.snapshot.available);
+		if (n) throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_CAPABILITY_MISSING", "firefox-downloads-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
-	}, M = (t) => p || (p = _(t) ? t : er(e, "FENNEVIA_FIREFOX_DOWNLOADS_EVENT_FAILED", "firefox-downloads-event", "DownloadList.view", t), n(p), p), te = (e) => {
+	}, N = (t) => p || (p = _(t) ? t : kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_EVENT_FAILED", "firefox-downloads-event", "DownloadList.view", t), n(p), p), ee = (e) => {
 		let t = D.get(e);
 		if (!t) return !1;
 		D.delete(e);
 		let n = k.indexOf(e);
 		return n !== -1 && k.splice(n, 1), E.release(t.id), !0;
-	}, N = (e) => {
+	}, P = (e) => {
 		let t = k.indexOf(e);
 		for (t !== -1 && k.splice(t, 1), k.unshift(e); k.length > 3;) {
 			let e = k.pop();
-			e && te(e);
+			e && ee(e);
 		}
-	}, P = (t) => {
-		let n = nr(e, t), r = rr(n);
-		if (m && (O.add(n), ir(r))) return;
+	}, te = (t) => {
+		let n = jn(e, t), r = Mn(n);
+		if (m && (O.add(n), Nn(r))) return;
 		let i = D.get(n);
-		if (!(!i && ir(r) && O.has(n))) {
+		if (!(!i && Nn(r) && O.has(n))) {
 			if (i || (i = {
 				currentBytes: 0,
 				download: n,
@@ -2566,7 +2390,7 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 				progressPercent: null,
 				state: r,
 				totalBytes: 0
-			}, D.set(n, i)), i.currentBytes = n.currentBytes, i.hasProgress = n.hasProgress, i.progressPercent = r === "succeeded" ? 100 : n.hasProgress ? n.progress : null, i.state = r, i.totalBytes = n.totalBytes, ir(r)) N(n);
+			}, D.set(n, i)), i.currentBytes = n.currentBytes, i.hasProgress = n.hasProgress, i.progressPercent = r === "succeeded" ? 100 : n.hasProgress ? n.progress : null, i.state = r, i.totalBytes = n.totalBytes, Nn(r)) P(n);
 			else {
 				let e = k.indexOf(n);
 				e !== -1 && k.splice(e, 1);
@@ -2621,18 +2445,18 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			succeeded: e.succeeded.length
 		}), o = Object.values(a).some((e) => e > 999);
 		return Object.freeze({
-			activeCount: ar(a.active),
+			activeCount: Pn(a.active),
 			aggregatePercent: i.percent,
-			canceledCount: ar(a.canceled),
+			canceledCount: Pn(a.canceled),
 			countOverflow: o,
-			failedCount: ar(a.failed),
+			failedCount: Pn(a.failed),
 			items: Object.freeze(r),
-			pausedCount: ar(a.paused),
+			pausedCount: Pn(a.paused),
 			phase: v ? "ready" : "loading",
 			progressMode: i.mode,
-			queuedCount: ar(a.queued),
+			queuedCount: Pn(a.queued),
 			revision: y + 1,
-			succeededCount: ar(a.succeeded),
+			succeededCount: Pn(a.succeeded),
 			truncated: n.length > 6 || o
 		});
 	}, re = () => {
@@ -2653,16 +2477,16 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			for (let t of Array.from(T)) try {
 				t(C);
 			} catch (t) {
-				M(er(e, "FENNEVIA_FIREFOX_DOWNLOADS_SUBSCRIBER_FAILED", "firefox-downloads-notify", "downloads.subscribe", t));
+				N(kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_SUBSCRIBER_FAILED", "firefox-downloads-notify", "downloads.subscribe", t));
 				return;
 			}
 		}
 	}, ie = Object.freeze({
 		onDownloadAdded(e) {
 			if (!(f || p)) try {
-				P(e), re();
+				te(e), re();
 			} catch (e) {
-				M(e);
+				N(e);
 			}
 		},
 		onDownloadBatchEnded() {
@@ -2673,34 +2497,34 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 		},
 		onDownloadChanged(e) {
 			if (!(f || p)) try {
-				P(e), re();
+				te(e), re();
 			} catch (e) {
-				M(e);
+				N(e);
 			}
 		},
 		onDownloadRemoved(t) {
 			if (!(f || p)) try {
-				let n = nr(e, t);
-				te(n), re();
+				let n = jn(e, t);
+				ee(n), re();
 			} catch (e) {
-				M(e);
+				N(e);
 			}
 		}
 	}), I = b(() => {
 		S && d && (S = !1, Reflect.apply(d.removeView, d, [ie]));
 	});
-	e.assertRequiredCapabilities(), j();
+	e.assertRequiredCapabilities(), M();
 	let ae = (async () => {
 		try {
 			let t = await Reflect.apply(o.getList, o, [c]);
 			if (f) return !0;
-			if (!Zn(t) || !Qn(t.addView) || !Qn(t.removeView)) throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_CAPABILITY_MISSING", "firefox-downloads-capability", !Zn(t) || !Qn(t.addView) ? "DownloadList.addView" : "DownloadList.removeView");
+			if (!En(t) || !Dn(t.addView) || !Dn(t.removeView)) throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_CAPABILITY_MISSING", "firefox-downloads-capability", !En(t) || !Dn(t.addView) ? "DownloadList.addView" : "DownloadList.removeView");
 			if (d = t, S = !0, Reflect.apply(d.addView, d, [ie]), f) return I(), !0;
 			if (m = !1, h = 0, p) throw p;
 			return v = !0, re(), !0;
 		} catch (t) {
 			if (f) return !0;
-			throw p ?? M(_(t) ? t : er(e, "FENNEVIA_FIREFOX_DOWNLOADS_INITIALIZATION_FAILED", "firefox-downloads-initialize", "Downloads.getList", t));
+			throw p ?? N(_(t) ? t : kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_INITIALIZATION_FAILED", "firefox-downloads-initialize", "Downloads.getList", t));
 		}
 	})();
 	ae.catch(() => void 0);
@@ -2712,14 +2536,14 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			return A(), C;
 		},
 		subscribe(t) {
-			if (A(), typeof t != "function") throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_LISTENER_INVALID", "firefox-downloads-subscribe", "downloads.subscribe");
+			if (A(), typeof t != "function") throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_LISTENER_INVALID", "firefox-downloads-subscribe", "downloads.subscribe");
 			return T.add(t), b(() => {
 				T.delete(t);
 			});
 		}
 	});
 	return Object.freeze({
-		assertRequiredCapabilities: j,
+		assertRequiredCapabilities: M,
 		dispose() {
 			if (f) return !1;
 			f = !0, u = null, m = !1, h = 0, g = !1;
@@ -2735,7 +2559,7 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 			} catch (e) {
 				t ??= e;
 			}
-			if (d = null, t !== void 0) throw er(e, "FENNEVIA_FIREFOX_DOWNLOADS_DISPOSE_FAILED", "firefox-downloads-dispose", "DownloadList.removeView", t);
+			if (d = null, t !== void 0) throw kn(e, "FENNEVIA_FIREFOX_DOWNLOADS_DISPOSE_FAILED", "firefox-downloads-dispose", "DownloadList.removeView", t);
 			return !0;
 		},
 		downloads: oe,
@@ -2757,7 +2581,7 @@ function sr({ boundary: e, moduleLoader: t, onError: n, window: r }) {
 	});
 }
 // src/app/locale-state.ts
-var cr = Object.freeze(["en", "zh-Hant"]), lr = "en", ur = new Set(cr), dr = (e) => {
+var Ln = Object.freeze(["en", "zh-Hant"]), Rn = "en", zn = new Set(Ln), Bn = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaLocaleStateError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -2769,19 +2593,19 @@ var cr = Object.freeze(["en", "zh-Hant"]), lr = "en", ur = new Set(cr), dr = (e)
 			value: "locale-state"
 		}
 	}), t;
-}, fr = (e) => e.trim().replaceAll("_", "-").toLowerCase(), pr = (e, t) => e === t || e.startsWith(`${t}-`);
-function mr(e) {
-	return typeof e == "string" && ur.has(e);
+}, Vn = (e) => e.trim().replaceAll("_", "-").toLowerCase(), Hn = (e, t) => e === t || e.startsWith(`${t}-`);
+function Un(e) {
+	return typeof e == "string" && zn.has(e);
 }
-function hr(e) {
-	return typeof e != "string" || e.trim().length === 0 ? "en" : pr(fr(e), "zh") ? "zh-Hant" : "en";
+function Wn(e) {
+	return typeof e != "string" || e.trim().length === 0 ? "en" : Hn(Vn(e), "zh") ? "zh-Hant" : "en";
 }
-function gr(e) {
-	if (!e || typeof e != "object" || !mr(e.id)) throw dr("FENNEVIA_LOCALE_STATE_SNAPSHOT_INVALID");
+function Gn(e) {
+	if (!e || typeof e != "object" || !Un(e.id)) throw Bn("FENNEVIA_LOCALE_STATE_SNAPSHOT_INVALID");
 	return Object.freeze({ id: e.id });
 }
-function _r(e = "en") {
-	if (!mr(e)) throw dr("FENNEVIA_LOCALE_STATE_SNAPSHOT_INVALID");
+function Kn(e = "en") {
+	if (!Un(e)) throw Bn("FENNEVIA_LOCALE_STATE_SNAPSHOT_INVALID");
 	let t = Object.freeze({ id: e });
 	return Object.freeze({
 		snapshot() {
@@ -2793,7 +2617,7 @@ function _r(e = "en") {
 	});
 }
 // src/app/i18n.ts
-var vr = Object.freeze({
+var qn = Object.freeze({
 	en: {
 		"customize.tab.extensions": "Local extensions",
 		"localExtensions.heading": "Local extensions",
@@ -2839,7 +2663,7 @@ var vr = Object.freeze({
 		"localExtensions.changed": "The extension or saved settings changed. Select the source again to review it.",
 		"localExtensions.corrupt": "The managed copy is missing or changed. Select a valid source to update it.",
 		"localExtensions.failed": "The operation failed. Check Firefox’s extension tools, then retry.",
-		"localExtensions.partial": "Only part of the operation completed. Loading is stopped; review the entry and Firefox’s manager before retrying.",
+		"localExtensions.partial": "Only part of the operation completed. Some extensions may still be active. Check Firefox’s extension manager and retry.",
 		"localExtensions.interrupted": "The previous load did not finish. It will wait for an explicit retry.",
 		"localExtensions.state.disabled": "Disabled",
 		"localExtensions.state.waiting": "Waiting for startup",
@@ -2929,12 +2753,12 @@ var vr = Object.freeze({
 		"bookmarks.unsupported": "Executable and data bookmark links are not opened here.",
 		"bookmarks.untitledBookmark": "Untitled bookmark",
 		"bookmarks.untitledFolder": "Untitled folder",
-		"chrome.host.bottom": "Fennevia downloads surface",
+		"chrome.host.bottom": "Fennevia bottom panel",
 		"chrome.host.frame": "Fennevia floating browser shell",
-		"chrome.host.left": "Fennevia tabs and address surface",
+		"chrome.host.left": "Fennevia left panel",
 		"chrome.host.overlay": "Fennevia address and search popup layer",
-		"chrome.host.right": "Fennevia bookmarks surface",
-		"chrome.host.top": "Fennevia top controls surface",
+		"chrome.host.right": "Fennevia right panel",
+		"chrome.host.top": "Fennevia top panel",
 		"connection.associated.badge": "Linked",
 		"connection.associated.label": "Security belongs to an associated page",
 		"connection.certificate-error.badge": "Cert",
@@ -2965,7 +2789,6 @@ var vr = Object.freeze({
 		"customize.addToPanel": "Add widgets to",
 		"customize.autoHideDelay": "Hide after entering page",
 		"customize.autoHideDelayHelp": "How long a panel remains visible after the pointer moves into page content or another area inside Firefox.",
-		"customize.bottomDownloadsPanel": "Enable bottom Downloads panel",
 		"customize.bottomPanel": "Enable Bottom panel",
 		"customize.bottomProgressLight": "Bottom light",
 		"customize.changeToColumn": "Change Row to Column",
@@ -3020,7 +2843,6 @@ var vr = Object.freeze({
 		"customize.dragCompleted": "Moved {label} to the {zone} panel.",
 		"customize.dragDestination": "Move {label} to the {zone} panel at position {position}.",
 		"customize.editFailed": "That change could not be applied. The layout may have just changed; try again.",
-		"customize.editNode": "Edit {label}",
 		"customize.editNodeWithHint": "Configure {label}. Press Enter to open widget settings.",
 		"customize.required": "Customize must remain on an enabled panel.",
 		"customize.edgeTriggerSize": "Edge trigger size",
@@ -3070,7 +2892,6 @@ var vr = Object.freeze({
 		"customize.guide.verticalEdgesDescription": "Children run top to bottom. Use Expanded around the one item that should grow taller.",
 		"customize.interaction": "Interaction",
 		"customize.interactionHelp": "These settings apply to all four edge panels. Focus, keyboard access, and open popups always keep a panel visible.",
-		"customize.keyboardAdd": "Keyboard add targets the {zone} panel. Press Delete on a placed widget to remove it.",
 		"customize.labelAccent": "Accent",
 		"customize.labelBlur": "Blur",
 		"customize.labelBorder": "Border",
@@ -3083,6 +2904,7 @@ var vr = Object.freeze({
 		"customize.labelSize": "Size",
 		"customize.labelType": "Type",
 		"customize.labelWindow": "Window",
+		"customize.layoutResetRequired": "Your saved layout is too large to migrate. The default layout is shown. Reset layout discards the saved layout and restores editing and settings transfer.",
 		"customize.layoutCustomized": "Your Fennevia layout",
 		"customize.multiplePlacements": "Allow compatible widgets in multiple positions",
 		"customize.multiplePlacementsHelp": "Window controls and other compatible actions may be repeated. Tabs, bookmarks, download status, the address launcher, private indicator, and Customize remain single-instance. Rows, columns, Center, Expanded, Padding, separators, spaces, and flexible spaces are always repeatable.",
@@ -3100,7 +2922,6 @@ var vr = Object.freeze({
 		"customize.paletteCategoryFirefox": "Firefox",
 		"customize.paletteCategoryLayout": "Layout",
 		"customize.paletteDestination": "Click adds to the {zone} panel",
-		"customize.paletteDragHint": "Drag for precise placement, or click a widget to add it to the selected panel.",
 		"customize.paletteFilterCount": "{count} widgets shown",
 		"customize.paletteNoResults": "No widgets match this search and category.",
 		"customize.paletteSearch": "Search widgets",
@@ -3128,9 +2949,6 @@ var vr = Object.freeze({
 		"customize.shortcutHintDuration": "Shortcut tips",
 		"customize.shortcutHintDurationHelp": "How long keyboard shortcut tips stay visible when an edge panel opens. Set to 0 to hide them entirely.",
 		"customize.shortcutHintOff": "Off",
-		"customize.sidePanels": "Side panel roles",
-		"customize.sidePanels.tabsLeft": "Tabs left · bookmarks right",
-		"customize.sidePanels.tabsRight": "Bookmarks left · tabs right",
 		"customize.leftPanel": "Enable Left panel",
 		"customize.rightPanel": "Enable Right panel",
 		"customize.style": "Appearance",
@@ -3212,31 +3030,19 @@ var vr = Object.freeze({
 		"downloads.queuedOne": "{count} download queued",
 		"downloads.queuedOther": "{count} downloads queued",
 		"nav.back": "Back",
-		"nav.backAria": "Go back",
-		"nav.browserToolbar": "Browser toolbar",
 		"nav.customizeAria": "Customize Fennevia shell",
 		"nav.customizeTitle": "Customize Fennevia",
 		"nav.extensions": "Extensions",
-		"nav.extensionsAria": "Open Firefox extensions",
 		"nav.firefoxMenu": "Firefox menu",
-		"nav.firefoxMenuAria": "Open Firefox menu",
-		"nav.firefoxTools": "Firefox tools",
 		"nav.forward": "Forward",
-		"nav.forwardAria": "Go forward",
 		"nav.home": "Home",
-		"nav.homeAria": "Go to home page",
 		"nav.keyboardShortcut": "Keyboard shortcut",
-		"nav.launcherAria": "Address and site status",
 		"nav.openAddress": "Open address and search",
 		"nav.openTrust": "Open Firefox site trust. Connection: {connection}. Protection: {protection}",
-		"nav.primaryNavigation": "Primary navigation",
 		"nav.private": "Private",
 		"nav.reload": "Reload",
-		"nav.reloadAria": "Reload page",
 		"nav.settings": "Settings",
-		"nav.settingsAria": "Open Firefox settings",
 		"nav.stop": "Stop",
-		"nav.stopAria": "Stop loading",
 		"panelContext.aria": "{edge} actions",
 		"panelContext.customizeFennevia": "Customize Fennevia",
 		"panelContext.customizeFirefox": "Customize Firefox toolbar",
@@ -3283,12 +3089,12 @@ var vr = Object.freeze({
 		"protection.unavailable.badge": "ETP —",
 		"protection.unavailable.label": "Enhanced Tracking Protection is not available for this page",
 		"trust.summary": "{connection} · {protection}",
-		"surface.bottom": "Downloads",
+		"surface.bottom": "Bottom panel",
 		"surface.bookmarks": "Bookmarks",
-		"surface.left": "Tabs and address",
-		"surface.right": "Bookmarks",
-		"surface.tabs": "Tabs and address",
-		"surface.top": "Browser controls",
+		"surface.left": "Left panel",
+		"surface.right": "Right panel",
+		"surface.tabs": "Tabs",
+		"surface.top": "Top panel",
 		"tab.allowMedia": "Allow media for",
 		"tab.attention": "Attention",
 		"tab.cameraInUse": "Using camera",
@@ -3319,7 +3125,6 @@ var vr = Object.freeze({
 		"tab.unpin": "Unpin",
 		"tab.unpinTab": "Unpin tab",
 		"tab.untitled": "Untitled tab",
-		"widget.dropHere": "Drop widgets here",
 		"widget.row": "Row",
 		"widget.column": "Column",
 		"widget.center": "Center",
@@ -3330,29 +3135,19 @@ var vr = Object.freeze({
 		"widget.privateIndicator": "Private browsing",
 		"widget.tabs": "Tabs",
 		"widget.trust": "Site trust",
-		"widget.droppableAria": "{zone} panel widgets, droppable",
-		"widget.fenneviaControl": "Fennevia control",
 		"widget.flexibleSpace": "Flexible space",
 		"widget.separator": "Separator",
 		"widget.showBookmarks": "Show bookmarks panel",
-		"widget.showBookmarksTooltip": "Reveal the Fennevia bookmarks panel",
+		"widget.showBookmarksUnavailable": "Place Bookmarks in an enabled panel to use this button.",
 		"widget.showDownloads": "Open Firefox downloads",
-		"widget.showDownloadsTooltip": "Open the Firefox downloads panel",
 		"widget.showTranslate": "Translate this page",
-		"widget.showTranslateTooltip": "Open Firefox built-in translations",
 		"widget.space": "Space",
 		"widget.toolbarItem": "Toolbar item",
-		"widget.toolbarShortcuts": "Toolbar shortcuts",
 		"widget.unavailableSuffix": "{label} (unavailable)",
 		"window.close": "Close",
-		"window.closeAria": "Close window",
-		"window.controls": "Window controls",
 		"window.maximize": "Maximize",
-		"window.maximizeAria": "Maximize window",
 		"window.minimize": "Minimize",
-		"window.minimizeAria": "Minimize window",
-		"window.restore": "Restore",
-		"window.restoreAria": "Restore window"
+		"window.restore": "Restore"
 	},
 	"zh-Hant": {
 		"customize.tab.extensions": "本機擴充套件",
@@ -3399,7 +3194,7 @@ var vr = Object.freeze({
 		"localExtensions.changed": "套件或已保存設定已變更，請重新選取來源並確認。",
 		"localExtensions.corrupt": "受管副本遺失或已變更，請選取有效來源更新。",
 		"localExtensions.failed": "操作失敗，請檢查 Firefox 擴充套件工具後重試。",
-		"localExtensions.partial": "操作僅部分完成，已停止載入；請檢查此項目與 Firefox 管理器後再試。",
+		"localExtensions.partial": "操作僅部分完成，部分套件可能仍在執行。請檢查 Firefox 擴充套件管理員後重試。",
 		"localExtensions.interrupted": "先前載入未完成，將等待明確重試。",
 		"localExtensions.state.disabled": "已停用",
 		"localExtensions.state.waiting": "等待啟動",
@@ -3489,12 +3284,12 @@ var vr = Object.freeze({
 		"bookmarks.unsupported": "不會在此開啟可執行或資料類型的書籤連結。",
 		"bookmarks.untitledBookmark": "未命名書籤",
 		"bookmarks.untitledFolder": "未命名資料夾",
-		"chrome.host.bottom": "Fennevia 下載面板",
+		"chrome.host.bottom": "Fennevia 底部面板",
 		"chrome.host.frame": "Fennevia 浮動瀏覽器介面",
-		"chrome.host.left": "Fennevia 分頁與網址面板",
+		"chrome.host.left": "Fennevia 左側面板",
 		"chrome.host.overlay": "Fennevia 網址與搜尋彈出層",
-		"chrome.host.right": "Fennevia 書籤面板",
-		"chrome.host.top": "Fennevia 頂部控制面板",
+		"chrome.host.right": "Fennevia 右側面板",
+		"chrome.host.top": "Fennevia 頂部面板",
 		"connection.associated.badge": "關聯",
 		"connection.associated.label": "安全性屬於關聯頁面",
 		"connection.certificate-error.badge": "憑證",
@@ -3525,7 +3320,6 @@ var vr = Object.freeze({
 		"customize.addToPanel": "將元件加入",
 		"customize.autoHideDelay": "移入網頁後隱藏",
 		"customize.autoHideDelayHelp": "指標從面板移入網頁內容或 Firefox 視窗內其他區域後，面板繼續顯示的時間。",
-		"customize.bottomDownloadsPanel": "啟用底部下載面板",
 		"customize.bottomPanel": "啟用底部面板",
 		"customize.bottomProgressLight": "底部光條",
 		"customize.changeToColumn": "將橫列改為直欄",
@@ -3580,7 +3374,6 @@ var vr = Object.freeze({
 		"customize.dragCompleted": "已將{label}移到{zone}面板。",
 		"customize.dragDestination": "將{label}移到{zone}面板第 {position} 個位置。",
 		"customize.editFailed": "無法套用該變更。版面可能剛改變，請再試一次。",
-		"customize.editNode": "編輯{label}",
 		"customize.editNodeWithHint": "設定{label}。按 Enter 開啟元件設定。",
 		"customize.required": "必須在已啟用的面板中保留「自訂」元件。",
 		"customize.edgeTriggerSize": "邊緣觸發區",
@@ -3630,7 +3423,6 @@ var vr = Object.freeze({
 		"customize.guide.verticalEdgesDescription": "子元件由上到下排列。將唯一需要變高的元件包在「延展」中。",
 		"customize.interaction": "互動",
 		"customize.interactionHelp": "這些設定會套用到四個邊緣面板。面板取得焦點、經鍵盤開啟或有彈出面板時，將一律保持顯示。",
-		"customize.keyboardAdd": "鍵盤新增會放到{zone}面板。在已放置的元件上按 Delete 可移除。",
 		"customize.labelAccent": "強調",
 		"customize.labelBlur": "模糊",
 		"customize.labelBorder": "邊框",
@@ -3643,6 +3435,7 @@ var vr = Object.freeze({
 		"customize.labelSize": "大小",
 		"customize.labelType": "文字",
 		"customize.labelWindow": "視窗",
+		"customize.layoutResetRequired": "已儲存的舊版面超過轉換上限，目前顯示預設版面。選擇「重設版面」會捨棄舊版面，並恢復編輯及設定匯入與匯出。",
 		"customize.layoutCustomized": "你的 Fennevia 版面",
 		"customize.multiplePlacements": "允許相容元件出現在多個位置",
 		"customize.multiplePlacementsHelp": "視窗控制與其他相容動作可重複放置；分頁、書籤、下載狀態、網址啟動器、隱私指示與自訂按鈕仍為單一實例。Row、Column、置中、延展、內距、分隔線、空白與彈性空白永遠可重複。",
@@ -3660,7 +3453,6 @@ var vr = Object.freeze({
 		"customize.paletteCategoryFirefox": "Firefox",
 		"customize.paletteCategoryLayout": "版面",
 		"customize.paletteDestination": "點選會加入{zone}面板",
-		"customize.paletteDragHint": "拖曳可精確放置，或點選元件將它加入目前選取的面板。",
 		"customize.paletteFilterCount": "顯示 {count} 個元件",
 		"customize.paletteNoResults": "沒有符合此搜尋與分類的元件。",
 		"customize.paletteSearch": "搜尋元件",
@@ -3688,9 +3480,6 @@ var vr = Object.freeze({
 		"customize.shortcutHintDuration": "快速鍵提示",
 		"customize.shortcutHintDurationHelp": "邊緣面板開啟時，鍵盤快速鍵提示要顯示多久。設為 0 可完全隱藏提示。",
 		"customize.shortcutHintOff": "不顯示",
-		"customize.sidePanels": "左右面板用途",
-		"customize.sidePanels.tabsLeft": "左側分頁 · 右側書籤",
-		"customize.sidePanels.tabsRight": "左側書籤 · 右側分頁",
 		"customize.leftPanel": "啟用左側面板",
 		"customize.rightPanel": "啟用右側面板",
 		"customize.style": "外觀",
@@ -3772,31 +3561,19 @@ var vr = Object.freeze({
 		"downloads.queuedOne": "{count} 個下載在佇列中",
 		"downloads.queuedOther": "{count} 個下載在佇列中",
 		"nav.back": "上一頁",
-		"nav.backAria": "返回上一頁",
-		"nav.browserToolbar": "瀏覽器工具列",
 		"nav.customizeAria": "自訂 Fennevia 介面",
 		"nav.customizeTitle": "自訂 Fennevia",
 		"nav.extensions": "擴充功能",
-		"nav.extensionsAria": "開啟 Firefox 擴充功能",
 		"nav.firefoxMenu": "Firefox 選單",
-		"nav.firefoxMenuAria": "開啟 Firefox 選單",
-		"nav.firefoxTools": "Firefox 工具",
 		"nav.forward": "下一頁",
-		"nav.forwardAria": "前進到下一頁",
 		"nav.home": "首頁",
-		"nav.homeAria": "前往首頁",
 		"nav.keyboardShortcut": "鍵盤快速鍵",
-		"nav.launcherAria": "網址與網站狀態",
 		"nav.openAddress": "開啟網址與搜尋",
 		"nav.openTrust": "開啟 Firefox 網站信任。連線：{connection}。保護：{protection}",
-		"nav.primaryNavigation": "主要導覽",
 		"nav.private": "隱私",
 		"nav.reload": "重新載入",
-		"nav.reloadAria": "重新載入頁面",
 		"nav.settings": "設定",
-		"nav.settingsAria": "開啟 Firefox 設定",
 		"nav.stop": "停止",
-		"nav.stopAria": "停止載入",
 		"panelContext.aria": "{edge}操作",
 		"panelContext.customizeFennevia": "自訂 Fennevia",
 		"panelContext.customizeFirefox": "自訂 Firefox 工具列",
@@ -3843,12 +3620,12 @@ var vr = Object.freeze({
 		"protection.unavailable.badge": "ETP —",
 		"protection.unavailable.label": "此頁面無法使用加強型追蹤保護",
 		"trust.summary": "{connection} · {protection}",
-		"surface.bottom": "下載",
+		"surface.bottom": "底部面板",
 		"surface.bookmarks": "書籤",
-		"surface.left": "分頁與網址",
-		"surface.right": "書籤",
-		"surface.tabs": "分頁與網址",
-		"surface.top": "瀏覽器控制項",
+		"surface.left": "左側面板",
+		"surface.right": "右側面板",
+		"surface.tabs": "分頁",
+		"surface.top": "頂部面板",
 		"tab.allowMedia": "允許媒體：",
 		"tab.attention": "需要注意",
 		"tab.cameraInUse": "正在使用相機",
@@ -3879,7 +3656,6 @@ var vr = Object.freeze({
 		"tab.unpin": "取消釘選",
 		"tab.unpinTab": "取消釘選分頁",
 		"tab.untitled": "未命名分頁",
-		"widget.dropHere": "將元件拖放到這裡",
 		"widget.row": "橫列",
 		"widget.column": "直欄",
 		"widget.center": "置中",
@@ -3890,78 +3666,68 @@ var vr = Object.freeze({
 		"widget.privateIndicator": "隱私瀏覽",
 		"widget.tabs": "分頁",
 		"widget.trust": "網站信任狀態",
-		"widget.droppableAria": "{zone} 面板元件，可放置",
-		"widget.fenneviaControl": "Fennevia 控制項",
 		"widget.flexibleSpace": "彈性空間",
 		"widget.separator": "分隔線",
 		"widget.showBookmarks": "顯示書籤面板",
-		"widget.showBookmarksTooltip": "顯示 Fennevia 書籤面板",
+		"widget.showBookmarksUnavailable": "請將書籤放在已啟用的面板，才能使用此按鈕。",
 		"widget.showDownloads": "開啟 Firefox 下載",
-		"widget.showDownloadsTooltip": "開啟 Firefox 下載面板",
 		"widget.showTranslate": "翻譯此頁面",
-		"widget.showTranslateTooltip": "開啟 Firefox 內建翻譯",
 		"widget.space": "空白",
 		"widget.toolbarItem": "工具列項目",
-		"widget.toolbarShortcuts": "工具列捷徑",
 		"widget.unavailableSuffix": "{label}（無法使用）",
 		"window.close": "關閉",
-		"window.closeAria": "關閉視窗",
-		"window.controls": "視窗控制項",
 		"window.maximize": "最大化",
-		"window.maximizeAria": "最大化視窗",
 		"window.minimize": "最小化",
-		"window.minimizeAria": "最小化視窗",
-		"window.restore": "還原",
-		"window.restoreAria": "還原視窗"
+		"window.restore": "還原"
 	}
 });
-function yr(e, t) {
+function Jn(e, t) {
 	return t ? e.replace(/\{([A-Za-z][A-Za-z0-9]*)\}/gu, (e, n) => {
 		let r = t[n];
 		return r === void 0 ? e : String(r);
 	}) : e;
 }
-function br(e, t, n) {
-	return yr((vr[e] ?? vr.en)[t] ?? vr.en[t] ?? t, n);
+function Yn(e, t, n) {
+	return Jn((qn[e] ?? qn.en)[t] ?? qn.en[t] ?? t, n);
 }
 // src/firefox/locale.ts
-var xr = "intl:app-locales-changed", Sr = Object.freeze([
+var Xn = "intl:app-locales-changed", Zn = Object.freeze([
 	"frame",
 	"overlay",
 	"top",
 	"left",
 	"right",
 	"bottom"
-]), Cr = Object.freeze({
+]), Qn = Object.freeze({
 	bottom: "chrome.host.bottom",
 	frame: "chrome.host.frame",
 	left: "chrome.host.left",
 	overlay: "chrome.host.overlay",
 	right: "chrome.host.right",
 	top: "chrome.host.top"
-}), wr = (e) => typeof e == "object" && !!e, Tr = (e) => typeof e == "function", Er = (e) => {
+}), $n = (e) => typeof e == "object" && !!e, er = (e) => typeof e == "function", tr = (e) => {
 	let t = e.Services;
-	if (!wr(t)) return null;
+	if (!$n(t)) return null;
 	let n = t.locale;
-	return wr(n) ? n : null;
-}, Dr = (e) => {
+	return $n(n) ? n : null;
+}, nr = (e) => {
 	let t = e.Services;
-	if (!wr(t)) return null;
+	if (!$n(t)) return null;
 	let n = t.obs;
-	return !wr(n) || !Tr(n.addObserver) || !Tr(n.removeObserver) ? null : n;
-}, Or = Object.freeze([Object.freeze({
+	return !$n(n) || !er(n.addObserver) || !er(n.removeObserver) ? null : n;
+}, rr = Object.freeze([Object.freeze({
 	isAvailable: (e) => e !== null,
 	name: "locale.app-locale",
-	read: (e) => Er(e),
+	read: (e) => tr(e),
 	requirement: "optional",
 	symbol: "window.Services.locale.appLocaleAsBCP47"
 }), Object.freeze({
 	isAvailable: (e) => e !== null,
 	name: "locale.app-locales-observer",
-	read: (e) => Dr(e),
+	read: (e) => nr(e),
 	requirement: "optional",
 	symbol: "window.Services.obs.addObserver.removeObserver"
-})]), kr = (e) => Object.freeze(Or.map((t) => {
+})]), ir = (e) => Object.freeze(rr.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -3977,21 +3743,21 @@ var xr = "intl:app-locales-changed", Sr = Object.freeze([
 			symbol: t.symbol
 		})
 	});
-})), Ar = (e) => {
+})), ar = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, jr = (e, t, n, r, i) => new g({
+}, or = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: Ar(e),
+	context: ar(e),
 	phase: n,
 	symbol: r
-}), Mr = (e) => {
-	let t = Er(e);
+}), sr = (e) => {
+	let t = tr(e);
 	if (!t) return "";
 	try {
 		let e = t.appLocaleAsBCP47;
@@ -3999,18 +3765,18 @@ var xr = "intl:app-locales-changed", Sr = Object.freeze([
 	} catch {
 		return "";
 	}
-}, Nr = (e) => Object.freeze({ id: hr(Mr(e)) }), Pr = (e, t) => br(e, Cr[t]);
-function Fr({ boundary: e, onError: t, window: n }) {
-	if (e.assertOwnsWindow(n), !wr(n)) throw jr(e, "FENNEVIA_FIREFOX_LOCALE_OPTIONS_INVALID", "firefox-locale-create", "window");
+}, cr = (e) => Object.freeze({ id: Wn(sr(e)) }), lr = (e, t) => Yn(e, Qn[t]);
+function ur({ boundary: e, onError: t, window: n }) {
+	if (e.assertOwnsWindow(n), !$n(n)) throw or(e, "FENNEVIA_FIREFOX_LOCALE_OPTIONS_INVALID", "firefox-locale-create", "window");
 	let r = typeof t == "function" ? t : () => {}, i = n, a = !1, o = new Set(), s = !1, c = Object.freeze({ observe() {
 		u();
 	} }), l = () => {
-		if (a || !i) throw jr(e, "FENNEVIA_FIREFOX_LOCALE_DISPOSED", "firefox-locale-access", "window");
+		if (a || !i) throw or(e, "FENNEVIA_FIREFOX_LOCALE_DISPOSED", "firefox-locale-access", "window");
 		return i;
 	}, u = () => {
 		let t;
 		try {
-			t = Nr(l());
+			t = cr(l());
 		} catch (e) {
 			r(e);
 			return;
@@ -4018,37 +3784,37 @@ function Fr({ boundary: e, onError: t, window: n }) {
 		for (let n of Array.from(o)) try {
 			n(t);
 		} catch (t) {
-			r(jr(e, "FENNEVIA_FIREFOX_LOCALE_SUBSCRIBER_FAILED", "firefox-locale-notify", "locale.subscribe", t));
+			r(or(e, "FENNEVIA_FIREFOX_LOCALE_SUBSCRIBER_FAILED", "firefox-locale-notify", "locale.subscribe", t));
 		}
 	}, d = () => {
 		if (!s || !i) {
 			s = !1;
 			return;
 		}
-		let e = Dr(i);
+		let e = nr(i);
 		if (e) try {
-			Reflect.apply(e.removeObserver, e, [c, xr]);
+			Reflect.apply(e.removeObserver, e, [c, Xn]);
 		} catch {}
 		s = !1;
-	}, f = Dr(n);
+	}, f = nr(n);
 	if (f) try {
-		Reflect.apply(f.addObserver, f, [c, xr]), s = !0;
+		Reflect.apply(f.addObserver, f, [c, Xn]), s = !0;
 	} catch (t) {
-		r(jr(e, "FENNEVIA_FIREFOX_LOCALE_SUBSCRIBE_FAILED", "firefox-locale-subscribe", "window.Services.obs.addObserver", t));
+		r(or(e, "FENNEVIA_FIREFOX_LOCALE_SUBSCRIBE_FAILED", "firefox-locale-subscribe", "window.Services.obs.addObserver", t));
 	}
 	let p = Object.freeze({
 		snapshot() {
-			return gr(Nr(l()));
+			return Gn(cr(l()));
 		},
 		subscribe(t) {
-			if (typeof t != "function") throw jr(e, "FENNEVIA_FIREFOX_LOCALE_LISTENER_INVALID", "firefox-locale-subscribe", "locale.subscribe");
+			if (typeof t != "function") throw or(e, "FENNEVIA_FIREFOX_LOCALE_LISTENER_INVALID", "firefox-locale-subscribe", "locale.subscribe");
 			return l(), o.add(t), () => o.delete(t);
 		}
 	});
 	return Object.freeze({
 		assertRequiredCapabilities() {
-			let t = kr(l()), n = t.find((e) => e.snapshot.requirement === "required" && !e.snapshot.available);
-			if (n) throw jr(e, "FENNEVIA_FIREFOX_LOCALE_CAPABILITY_MISSING", "firefox-locale-capability", n.snapshot.symbol, n.cause);
+			let t = ir(l()), n = t.find((e) => e.snapshot.requirement === "required" && !e.snapshot.available);
+			if (n) throw or(e, "FENNEVIA_FIREFOX_LOCALE_CAPABILITY_MISSING", "firefox-locale-capability", n.snapshot.symbol, n.cause);
 			return Object.freeze(t.map((e) => e.snapshot));
 		},
 		dispose() {
@@ -4061,7 +3827,7 @@ function Fr({ boundary: e, onError: t, window: n }) {
 	});
 }
 // src/app/local-extensions.ts
-var Ir = [
+var dr = [
 	"disabled",
 	"waiting",
 	"loading",
@@ -4070,7 +3836,7 @@ var Ir = [
 	"corrupt",
 	"failed",
 	"interrupted"
-], Lr = [
+], fr = [
 	"done",
 	"cancelled",
 	"busy",
@@ -4087,7 +3853,7 @@ var Ir = [
 	"partial",
 	"interrupted"
 ];
-function Rr(e) {
+function pr(e) {
 	let t = () => {
 		throw Error("FENNEVIA_LOCAL_EXTENSION_REQUEST_INVALID");
 	};
@@ -4114,7 +3880,7 @@ function Rr(e) {
 		"open-debugging"
 	].includes(e.type) ? { type: e.type } : t();
 }
-function zr(e) {
+function mr(e) {
 	if (![
 		"starting",
 		"ready",
@@ -4127,7 +3893,7 @@ function zr(e) {
 		busy: e.busy,
 		enabled: e.enabled,
 		rows: Object.freeze(e.rows.map((e) => {
-			if (!/^[a-z0-9-]{1,80}$/u.test(e.token) || typeof e.name != "string" || e.name.length > 160 || typeof e.version != "string" || e.version.length > 64 || typeof e.enabled != "boolean" || !Ir.includes(e.state)) throw Error("FENNEVIA_LOCAL_EXTENSION_ROW_INVALID");
+			if (!/^[a-z0-9-]{1,80}$/u.test(e.token) || typeof e.name != "string" || e.name.length > 160 || typeof e.version != "string" || e.version.length > 64 || typeof e.enabled != "boolean" || !dr.includes(e.state)) throw Error("FENNEVIA_LOCAL_EXTENSION_ROW_INVALID");
 			return Object.freeze({
 				token: e.token,
 				name: e.name,
@@ -4149,39 +3915,39 @@ var H = Object.freeze({
 	archive: 67108864,
 	total: 134217728,
 	permissions: 256
-}), Br = "fennevia.localExtensions.enabled", Vr = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u, U = class extends Error {
+}), hr = "fennevia.localExtensions.enabled", gr = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u, U = class extends Error {
 	code;
 	symbol;
 	constructor(e, t) {
 		super("FENNEVIA_LOCAL_EXTENSION_" + e.replaceAll("-", "_").toUpperCase()), this.code = e, this.symbol = t;
 	}
 };
-function Hr(e) {
-	return { status: e instanceof U && Lr.includes(e.code) ? e.code : "failed" };
+function _r(e) {
+	return { status: e instanceof U && fr.includes(e.code) ? e.code : "failed" };
 }
-var Ur = (e) => typeof e == "object" && !!e && !Array.isArray(e);
-function Wr(e, t) {
+var vr = (e) => typeof e == "object" && !!e && !Array.isArray(e);
+function yr(e, t) {
 	if (typeof e != "string" || !e || e.length > t || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(e)) throw new U("invalid");
 	return e;
 }
-function Gr(e) {
+function br(e) {
 	if (!Array.isArray(e) || e.length > H.permissions) throw new U("too-large");
-	return Object.freeze([...new Set(e.map((e) => Wr(e, 512)))].sort());
+	return Object.freeze([...new Set(e.map((e) => yr(e, 512)))].sort());
 }
-function Kr(e) {
-	if (!Ur(e)) throw new U("invalid");
-	let t = Wr(e.id, 255);
+function xr(e) {
+	if (!vr(e)) throw new U("invalid");
+	let t = yr(e.id, 255);
 	if (!/^(?:\{[0-9a-f-]{36}\}|[^\s@]+@[^\s@]+)$/iu.test(t)) throw new U("missing-id");
 	return {
 		id: t,
-		name: Wr(e.name, 160),
-		version: Wr(e.version, 64),
-		required: Gr(e.required),
-		optional: Gr(e.optional)
+		name: yr(e.name, 160),
+		version: yr(e.version, 64),
+		required: br(e.required),
+		optional: br(e.optional)
 	};
 }
-function qr(e) {
-	if (!Ur(e) || typeof e.key != "string" || !Vr.test(e.key) || typeof e.generation != "string" || !Vr.test(e.generation) || ![
+function Sr(e) {
+	if (!vr(e) || typeof e.key != "string" || !gr.test(e.key) || typeof e.generation != "string" || !gr.test(e.generation) || ![
 		"folder",
 		"xpi",
 		"zip"
@@ -4193,7 +3959,7 @@ function qr(e) {
 		digest: e.digest
 	};
 }
-function Jr(e) {
+function Cr(e) {
 	if (e === null) return {
 		version: 1,
 		revision: 0,
@@ -4202,10 +3968,10 @@ function Jr(e) {
 	if (e.length > H.registry) throw new U("corrupt");
 	try {
 		let t = JSON.parse(e);
-		if (!Ur(t) || t.version !== 1 || !Number.isSafeInteger(t.revision) || t.revision < 0 || !Array.isArray(t.entries) || t.entries.length > H.entries) throw new U("corrupt");
+		if (!vr(t) || t.version !== 1 || !Number.isSafeInteger(t.revision) || t.revision < 0 || !Array.isArray(t.entries) || t.entries.length > H.entries) throw new U("corrupt");
 		let n = new Set(), r = new Set(), i = t.entries.map((e) => {
-			if (!Ur(e) || typeof e.enabled != "boolean" || typeof e.interrupted != "boolean") throw new U("corrupt");
-			let t = Kr(e), i = qr(e.payload), a = e.pending === void 0 ? void 0 : qr(e.pending);
+			if (!vr(e) || typeof e.enabled != "boolean" || typeof e.interrupted != "boolean") throw new U("corrupt");
+			let t = xr(e), i = Sr(e.payload), a = e.pending === void 0 ? void 0 : Sr(e.pending);
 			if (a && (a.key !== i.key || a.generation === i.generation || !e.interrupted) || n.has(t.id) || r.has(i.key)) throw new U("corrupt");
 			return n.add(t.id), r.add(i.key), {
 				...t,
@@ -4224,25 +3990,25 @@ function Jr(e) {
 		throw new U("corrupt");
 	}
 }
-function Yr(e) {
-	let t = Wr(e, 1024), n = t.replace(/\/$/u, "").split("/");
+function wr(e) {
+	let t = yr(e, 1024), n = t.replace(/\/$/u, "").split("/");
 	if (n.length > H.depth || n.some((e) => !e || e === "." || e === ".." || /[\\:\p{Cc}]/u.test(e) || /[. ]$/u.test(e))) throw new U("invalid");
 	return t;
 }
-function Xr(e, t) {
+function Tr(e, t) {
 	return e.id === t.id && e.name === t.name && e.version === t.version && JSON.stringify(e.required) === JSON.stringify(t.required) && JSON.stringify(e.optional) === JSON.stringify(t.optional);
 }
 // src/firefox/local-extensions/native.ts
-var Zr = (e) => {
+var Er = (e) => {
 	if (typeof e != "object" || !e) throw new U("unavailable");
 	return e;
 };
-function Qr(e, t) {
-	let n = Zr(e), r = t.find((e) => typeof n[e] != "function");
+function Dr(e, t) {
+	let n = Er(e), r = t.find((e) => typeof n[e] != "function");
 	if (r) throw new U("unavailable", r);
 }
-function $r(e) {
-	let t = Zr(e);
+function Or(e) {
+	let t = Er(e);
 	for (let e of [
 		"Cc",
 		"Ci",
@@ -4250,7 +4016,7 @@ function $r(e) {
 		"PathUtils",
 		"ChromeUtils",
 		"Services"
-	]) Zr(t[e]);
+	]) Er(t[e]);
 	let { Cc: n, Ci: r, IOUtils: i, PathUtils: a, ChromeUtils: o, Services: s } = e, c = {
 		Cc: n,
 		Ci: r,
@@ -4260,7 +4026,7 @@ function $r(e) {
 		Services: s
 	};
 	if (c.Services.appinfo.OS !== "WINNT") throw new U("unavailable");
-	Qr(c.IOUtils, [
+	Dr(c.IOUtils, [
 		"exists",
 		"stat",
 		"readUTF8",
@@ -4270,13 +4036,13 @@ function $r(e) {
 		"getChildren",
 		"remove",
 		"computeHexDigest"
-	]), Qr(c.PathUtils, [
+	]), Dr(c.PathUtils, [
 		"join",
 		"filename",
 		"parent"
-	]), Qr(c.ChromeUtils, ["importESModule"]);
+	]), Dr(c.ChromeUtils, ["importESModule"]);
 	let l = c.ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").AddonManager;
-	Qr(l, [
+	Dr(l, [
 		"getAddonByID",
 		"installTemporaryAddon",
 		"addAddonListener",
@@ -4286,11 +4052,11 @@ function $r(e) {
 	if (typeof u != "function") throw new U("unavailable", "ExtensionData");
 	let d = c.IOUtils, f = c.PathUtils, p = c.Services, m = p.dirsvc.get("ProfD", c.Ci.nsIFile).path, h = f.join(m, "fennevia", "local-extensions"), g = f.join(h, "owner.json"), _ = f.join(h, "registry.json"), v = "{\"owner\":\"fennevia-local-extensions\",\"version\":1}", y = p.env.get("SystemDrive").toLowerCase(), b = () => {
 		let e = p.uuid.generateUUID().toString().replace(/[{}]/gu, "").toLowerCase();
-		if (!Vr.test(e)) throw new U("unavailable");
+		if (!gr.test(e)) throw new U("unavailable");
 		return e;
 	}, x = (e) => {
 		let t = c.Cc["@mozilla.org/file/local;1"].createInstance(c.Ci.nsIFile);
-		return Qr(t, [
+		return Dr(t, [
 			"initWithPath",
 			"normalize",
 			"isDirectory",
@@ -4343,7 +4109,7 @@ function $r(e) {
 				if (n.length > H.files) throw new U("too-large");
 				for (let t of n.sort()) {
 					let n = f.filename(t);
-					if (Yr(n), t !== f.join(e, n)) throw new U("invalid");
+					if (wr(n), t !== f.join(e, n)) throw new U("invalid");
 					await i(t, a ? a + "/" + n : n, o + 1);
 				}
 			} else if (s.type === "regular") {
@@ -4360,7 +4126,7 @@ function $r(e) {
 		return await i(e, "", 0), t;
 	}, O = async (e) => {
 		let t = c.Cc["@mozilla.org/libjar/zip-reader;1"].createInstance(c.Ci.nsIZipReader);
-		Qr(t, [
+		Dr(t, [
 			"open",
 			"close",
 			"findEntries",
@@ -4371,7 +4137,7 @@ function $r(e) {
 			let e = new Set(), n = t.findEntries(null), r = 0, i = 0, a = !1;
 			for (; n.hasMore();) {
 				if (++r > H.files) throw new U("too-large");
-				let o = Yr(n.getNext()), s = o.replace(/\/$/u, "").toLowerCase();
+				let o = wr(n.getNext()), s = o.replace(/\/$/u, "").toLowerCase();
 				if (e.has(s)) throw new U("invalid");
 				e.add(s);
 				let c = t.getEntry(o);
@@ -4392,7 +4158,7 @@ function $r(e) {
 			files: t
 		}), { mode: "create" }), d.computeHexDigest(n, "sha256");
 	}, A = async (e) => {
-		let t = qr(e);
+		let t = Sr(e);
 		await w(!1);
 		let n = T(t);
 		await S(n);
@@ -4400,28 +4166,28 @@ function $r(e) {
 		if (i.owner !== "fennevia" || i.key !== t.key || i.generation !== t.generation || i.kind !== t.kind || await d.computeHexDigest(r, "sha256") !== t.digest) throw new U("corrupt");
 		let a = [r, E(t)].sort();
 		if (JSON.stringify((await d.getChildren(n)).sort()) !== JSON.stringify(a) || JSON.stringify(await D(E(t))) !== JSON.stringify(i.files)) throw new U("corrupt");
-	}, ee = (e) => p.io.newFileURI(x(E(e))).spec, j = (e) => {
-		let t = Zr(e), n = [];
+	}, j = (e) => p.io.newFileURI(x(E(e))).spec, M = (e) => {
+		let t = Er(e), n = [];
 		for (let [e, r] of [
 			["permissions", "permission"],
 			["origins", "site"],
 			["data_collection", "data"]
 		]) {
 			let i = t[e] ?? [];
-			for (let e of Gr(i)) n.push(r + ":" + e);
+			for (let e of br(i)) n.push(r + ":" + e);
 		}
-		return Gr(n);
+		return br(n);
 	};
 	return {
 		uuid: b,
 		verify: A,
-		uri: ee,
+		uri: j,
 		ready: async () => {
 			await l.readyPromise;
 		},
 		allowed: () => !p.appinfo.inSafeMode && !p.prefs.getBoolPref("fennevia.safeStart", !1) && p.prefs.getBoolPref("xpinstall.enabled", !0) && (p.policies?.isAllowed("xpinstall") ?? !0),
-		enabled: () => p.prefs.getBoolPref(Br, !1),
-		setEnabled: (e) => p.prefs.setBoolPref(Br, e),
+		enabled: () => p.prefs.getBoolPref(hr, !1),
+		setEnabled: (e) => p.prefs.setBoolPref(hr, e),
 		async read() {
 			return !await w(!1) || !await d.exists(_) ? null : C(_, H.registry);
 		},
@@ -4440,12 +4206,12 @@ function $r(e) {
 			}
 		},
 		async choose(e, t, n, r) {
-			let i = Zr(e), a = Zr(c.Ci.nsIFilePicker), o = c.Cc["@mozilla.org/filepicker;1"].createInstance(c.Ci.nsIFilePicker);
-			return Qr(o, [
+			let i = Er(e), a = Er(c.Ci.nsIFilePicker), o = c.Cc["@mozilla.org/filepicker;1"].createInstance(c.Ci.nsIFilePicker);
+			return Dr(o, [
 				"init",
 				"appendFilter",
 				"open"
-			]), o.init(i.browsingContext, Wr(n, 120), t === "folder" ? a.modeGetFolder : a.modeOpen), t === "file" && o.appendFilter("Firefox extensions", "*.xpi;*.zip"), new Promise((e, t) => {
+			]), o.init(i.browsingContext, yr(n, 120), t === "folder" ? a.modeGetFolder : a.modeOpen), t === "file" && o.appendFilter("Firefox extensions", "*.xpi;*.zip"), new Promise((e, t) => {
 				let n = !1, i = (t) => {
 					n || (n = !0, r.removeEventListener("abort", s), e(t));
 				}, s = () => i(null);
@@ -4473,7 +4239,7 @@ function $r(e) {
 				kind: t === "folder" ? "folder" : r,
 				digest: "0".repeat(64)
 			};
-			qr(i);
+			Sr(i);
 			let a = await D(e);
 			if (t === "folder") {
 				let e = a.find((e) => e.name === "manifest.json");
@@ -4503,21 +4269,21 @@ function $r(e) {
 		},
 		async inspect(e) {
 			await A(e);
-			let t = ee(e);
+			let t = j(e);
 			e.kind !== "folder" && await O(E(e));
 			let n = p.io.newURI(e.kind === "folder" ? t.replace(/\/?$/u, "/") : `jar:${t}!/`), r = new u(n);
 			if (await r.loadManifest(), r.errors.length || r.type !== "extension") throw new U("incompatible");
 			if (!r.id) throw new U("missing-id");
-			return Kr({
+			return xr({
 				id: r.id,
 				name: r.manifest.name,
 				version: r.manifest.version,
-				required: Gr([...j(r.getRequiredPermissions()), ...j(r.getRequestedPermissions())]),
-				optional: j(r.manifestOptionalPermissions)
+				required: br([...M(r.getRequiredPermissions()), ...M(r.getRequestedPermissions())]),
+				optional: M(r.manifestOptionalPermissions)
 			});
 		},
 		async remove(e) {
-			if (qr(e), await w(!1), !await d.exists(T(e))) return;
+			if (Sr(e), await w(!1), !await d.exists(T(e))) return;
 			await A(e);
 			let t = T(e);
 			await S(t), await d.remove(t, { recursive: !0 });
@@ -4537,13 +4303,13 @@ function $r(e) {
 			return l.addAddonListener(t), () => l.removeAddonListener(t);
 		},
 		open(e, t) {
-			let n = Zr(e);
-			Qr(n, ["openTrustedLinkIn"]), n.openTrustedLinkIn(t === "open-addons" ? "about:addons" : "about:debugging#/runtime/this-firefox", "tab");
+			let n = Er(e);
+			Dr(n, ["openTrustedLinkIn"]), n.openTrustedLinkIn(t === "open-addons" ? "about:addons" : "about:debugging#/runtime/this-firefox", "tab");
 		}
 	};
 }
 // src/firefox/local-extensions/service.ts
-function ei(e, t) {
+function kr(e, t) {
 	let n = {
 		version: 1,
 		revision: 0,
@@ -4563,13 +4329,13 @@ function ei(e, t) {
 			revision: n.revision + 1,
 			entries: t
 		}, a = JSON.stringify(i);
-		Jr(a), await e.write(a, r), n = i, r = a, v();
+		Cr(a), await e.write(a, r), n = i, r = a, v();
 	}, x = async (e) => b(n.entries.some((t) => t.payload.key === e.payload.key) ? n.entries.map((t) => t.payload.key === e.payload.key ? e : t) : [...n.entries, e]), S = (t, n) => {
 		let r = f.get(n);
 		return !!t && !!r && t === r.addon && t.temporarilyInstalled && t.id === n && t.sourceURI?.spec === e.uri(r.payload);
 	}, C = async (t) => {
 		let n = await e.get(t);
-		n && S(n, t) && await n.disable();
+		return n ? S(n, t) ? (await n.disable(), !0) : !1 : !0;
 	}, w = (e) => {
 		let t = n.entries.find((t) => t.id === e);
 		t && p.set(t.payload.key, "conflict"), d?.id === e && (d.conflict = !0);
@@ -4582,7 +4348,10 @@ function ei(e, t) {
 				if (e === "installing" || e === "installed") {
 					if (S(r, r.id)) return;
 					w(r.id);
-				} else if (e === "enabled") return;
+				} else if (e === "enabled") {
+					i && S(r, r.id) && (p.set(i.payload.key, "loaded"), v());
+					return;
+				}
 				i && ((e === "disabled" && S(r, r.id) || e === "removed") && p.set(i.payload.key, "disabled"), v(), y(async () => {
 					if (a) return;
 					let e = _(i.payload.key);
@@ -4596,7 +4365,7 @@ function ei(e, t) {
 		}
 	}, E = async (n, r, i = !1) => {
 		if (!r() || !e.allowed()) throw new U("cancelled");
-		if (await e.verify(n.payload), !Xr(n, await e.inspect(n.payload))) throw new U("changed");
+		if (await e.verify(n.payload), !Tr(n, await e.inspect(n.payload))) throw new U("changed");
 		let s = await e.get(n.id);
 		if (s && !S(s, n.id)) throw new U("conflict");
 		let c = _(n.payload.key), l = c && c.payload.generation !== n.payload.generation ? {
@@ -4635,7 +4404,7 @@ function ei(e, t) {
 				interrupted: !1
 			}), a && await e.remove(a), p.set(n.payload.key, "loaded");
 		} catch (e) {
-			let r = u.conflict || Hr(e).status === "conflict";
+			let r = u.conflict || _r(e).status === "conflict";
 			if (p.set(n.payload.key, r ? "conflict" : "failed"), m && !o && await C(n.id), !a) {
 				let e = _(n.payload.key);
 				if (e) try {
@@ -4656,7 +4425,7 @@ function ei(e, t) {
 		try {
 			await E(e, t, n);
 		} catch (t) {
-			let n = Hr(t).status;
+			let n = _r(t).status;
 			p.set(e.payload.key, n === "conflict" ? "conflict" : n === "changed" || n === "corrupt" ? "corrupt" : "failed");
 			let r = _(e.payload.key);
 			throw !a && r?.enabled && await x({
@@ -4670,8 +4439,8 @@ function ei(e, t) {
 				i = "unavailable";
 				return;
 			}
-			if (await e.ready(), a) return;
-			r = await e.read(), n = Jr(r), u = e.listen(T), i = "ready";
+			if (await e.ready(), a || (r = await e.read(), a)) return;
+			n = Cr(r), u = e.listen(T), i = "ready";
 			for (let e of n.entries) p.set(e.payload.key, e.interrupted ? "interrupted" : e.enabled ? "waiting" : "disabled");
 			if (v(), !e.enabled()) return;
 			s = !0;
@@ -4680,7 +4449,7 @@ function ei(e, t) {
 				if (r.enabled && !r.interrupted) try {
 					await D(r, () => !a && e.enabled());
 				} catch (e) {
-					p.set(r.payload.key, Hr(e).status === "conflict" ? "conflict" : "failed"), t(e);
+					p.set(r.payload.key, _r(e).status === "conflict" ? "conflict" : "failed"), t(e);
 				}
 			}
 		} catch (e) {
@@ -4690,7 +4459,7 @@ function ei(e, t) {
 		}
 	}), c);
 	function k(r, o, c) {
-		let l = !0, u = 0, w = null, T = null, E = new Map(), k = new Map(), A = -1, ee = new Set(), j = () => (A !== n.revision && (E.clear(), k.clear(), A = n.revision), zr({
+		let l = !0, u = 0, w = null, T = null, E = new Map(), k = new Map(), A = -1, j = new Set(), M = () => (A !== n.revision && (E.clear(), k.clear(), A = n.revision), mr({
 			status: l ? o ? "private" : i : "unavailable",
 			enabled: !o && e.enabled(),
 			busy: !o && s,
@@ -4707,43 +4476,43 @@ function ei(e, t) {
 					state: p.get(r) ?? (t.enabled ? "waiting" : "disabled")
 				};
 			})
-		})), M = () => {
+		})), N = () => {
 			if (!l) return;
-			let e = j();
-			for (let n of ee) try {
+			let e = M();
+			for (let n of j) try {
 				n(e);
 			} catch (e) {
-				ee.delete(n), t(e);
+				j.delete(n), t(e);
 			}
-		}, te = async () => {
+		}, ee = async () => {
 			let t = w;
 			w = null, t && (await e.remove(t.payload), g.delete(t.payload.generation));
-		}, N = () => (u++, T?.abort(), T = null, y(te).then(() => ({ status: "cancelled" })).catch((e) => (t(e), Hr(e)))), P = () => {
-			l && (l = !1, c.removeEventListener("abort", P), m.delete(M), h.delete(P), ee.clear(), E.clear(), k.clear(), N());
+		}, P = () => (u++, T?.abort(), T = null, y(ee).then(() => ({ status: "cancelled" })).catch((e) => (t(e), _r(e)))), te = () => {
+			l && (l = !1, c.removeEventListener("abort", te), m.delete(N), h.delete(te), j.clear(), E.clear(), k.clear(), P());
 		};
-		return h.add(P), c.addEventListener("abort", P, { once: !0 }), m.add(M), c.aborted ? P() : o || O(), Object.freeze({
-			snapshot: j,
+		return h.add(te), c.addEventListener("abort", te, { once: !0 }), m.add(N), c.aborted ? te() : o || O(), Object.freeze({
+			snapshot: M,
 			subscribe(e) {
-				return ee.add(e), () => ee.delete(e);
+				return j.add(e), () => j.delete(e);
 			},
 			request: async (c) => {
 				let m;
 				try {
-					m = Rr(c);
+					m = pr(c);
 				} catch (e) {
 					return t(e), { status: "invalid" };
 				}
 				if (!l || o || a) return { status: "unavailable" };
-				if (m.type === "cancel") return N();
+				if (m.type === "cancel") return P();
 				if (m.type === "open-addons" || m.type === "open-debugging") try {
 					return e.open(r, m.type), { status: "done" };
 				} catch (e) {
-					return t(e), Hr(e);
+					return t(e), _r(e);
 				}
 				if (s) return { status: "busy" };
-				let h = "token" in m ? m.token : void 0, O = h ? E.get(h) : void 0, A = ++u, ee = () => l && !a && A === u;
+				let h = "token" in m ? m.token : void 0, O = h ? E.get(h) : void 0, A = ++u, j = () => l && !a && A === u;
 				return y(async () => {
-					if (!ee()) return { status: "cancelled" };
+					if (!j()) return { status: "cancelled" };
 					if (i !== "ready" || !e.allowed()) return { status: "unavailable" };
 					s = !0, v();
 					try {
@@ -4752,15 +4521,15 @@ function ei(e, t) {
 						if (m.type === "prepare") {
 							if (h && !i) throw new U("changed");
 							if (i?.pending) throw new U("interrupted");
-							if (!i && n.entries.length >= H.entries || (await te(), g.size >= H.entries)) throw new U("too-large");
+							if (!i && n.entries.length >= H.entries || (await ee(), g.size >= H.entries)) throw new U("too-large");
 							T = new AbortController();
 							let t = await e.choose(r, m.source, m.title, T.signal);
-							if (T = null, !t || !ee()) return { status: "cancelled" };
+							if (T = null, !t || !j()) return { status: "cancelled" };
 							let a = await e.stage(t, m.source, i?.payload.key);
 							g.add(a.generation);
 							try {
 								let t = await e.inspect(a);
-								if (!ee()) throw new U("cancelled");
+								if (!j()) throw new U("cancelled");
 								if (i && i.id !== t.id) throw new U("conflict");
 								let r = n.entries.find((e) => e.id === t.id && e.payload.key !== a.key), o = await e.get(t.id);
 								if (r || o && !S(o, t.id)) throw new U("conflict");
@@ -4795,7 +4564,7 @@ function ei(e, t) {
 							};
 							e.setEnabled(!0);
 							try {
-								await D(a, ee);
+								await D(a, j);
 							} catch (t) {
 								let n = _(a.payload.key);
 								throw n?.payload.generation !== a.payload.generation && n?.pending?.generation !== a.payload.generation && await e.remove(a.payload), t;
@@ -4812,22 +4581,26 @@ function ei(e, t) {
 								...e,
 								enabled: !1
 							})));
-							for (let t of n.entries) {
-								d = {
-									id: t.id,
-									uri: e.uri(t.payload),
+							let r = !1;
+							for (let i of n.entries) if (p.get(i.payload.key) !== "disabled") try {
+								if (d = {
+									id: i.id,
+									uri: e.uri(i.payload),
 									conflict: !1
-								};
-								try {
-									await C(t.id), p.set(t.payload.key, "disabled");
-								} finally {
-									d = null;
+								}, !await C(i.id) || d.conflict) {
+									p.set(i.payload.key, "conflict"), r = !0;
+									continue;
 								}
+								p.set(i.payload.key, "disabled");
+							} catch (e) {
+								r = !0, t(e);
+							} finally {
+								d = null;
 							}
-							return { status: "done" };
+							return { status: r ? "partial" : "done" };
 						}
 						if (!i) throw new U("changed");
-						if (m.type === "enable" || m.type === "reload") return e.setEnabled(!0), await D(i, ee, m.type === "enable"), { status: "done" };
+						if (m.type === "enable" || m.type === "reload") return e.setEnabled(!0), await D(i, j, m.type === "enable"), { status: "done" };
 						let a = await e.get(i.id);
 						if (a && !S(a, i.id)) throw new U("conflict");
 						d = {
@@ -4848,7 +4621,7 @@ function ei(e, t) {
 						}
 						return { status: "done" };
 					} catch (e) {
-						return t(e), Hr(e);
+						return t(e), _r(e);
 					} finally {
 						s = !1, v();
 					}
@@ -4873,7 +4646,7 @@ function ei(e, t) {
 	};
 }
 // src/firefox/local-extensions.ts
-function ti(e) {
+function Ar(e) {
 	let t = (t) => e(t, t instanceof U ? t.symbol : void 0), n = null, r = !1, i = !1, a = null, o = null, s = (e) => (i = !0, a ??= (n?.stop(e) ?? Promise.resolve()).finally(() => {
 		o?.(), o = null;
 	}), a);
@@ -4881,7 +4654,7 @@ function ti(e) {
 		forWindow(e) {
 			if (!(i || r || e.isPrivate)) try {
 				if (!n) {
-					n = ei($r(globalThis), t);
+					n = kr(Or(globalThis), t);
 					let e = globalThis.IOUtils?.profileBeforeChange;
 					if (!e || typeof e.addBlocker != "function" || typeof e.removeBlocker != "function") throw new U("unavailable", "IOUtils.profileBeforeChange");
 					let r = () => s(!0);
@@ -4897,7 +4670,7 @@ function ti(e) {
 	};
 }
 // src/app/navigation-state.ts
-var ni = 2048, ri = 4096, ii = (e) => {
+var jr = 2048, Mr = 4096, Nr = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaNavigationStateError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -4910,10 +4683,10 @@ var ni = 2048, ri = 4096, ii = (e) => {
 		}
 	}), t;
 };
-function ai(e) {
-	if (!e || typeof e != "object") throw ii("FENNEVIA_NAVIGATION_POINTER_GESTURE_INVALID");
+function Pr(e) {
+	if (!e || typeof e != "object") throw Nr("FENNEVIA_NAVIGATION_POINTER_GESTURE_INVALID");
 	let t = e;
-	if (typeof t.altKey != "boolean" || typeof t.ctrlKey != "boolean" || typeof t.metaKey != "boolean" || typeof t.shiftKey != "boolean" || !Number.isInteger(t.button) || t.button < 0 || t.button > 2) throw ii("FENNEVIA_NAVIGATION_POINTER_GESTURE_INVALID");
+	if (typeof t.altKey != "boolean" || typeof t.ctrlKey != "boolean" || typeof t.metaKey != "boolean" || typeof t.shiftKey != "boolean" || !Number.isInteger(t.button) || t.button < 0 || t.button > 2) throw Nr("FENNEVIA_NAVIGATION_POINTER_GESTURE_INVALID");
 	return Object.freeze({
 		altKey: t.altKey,
 		button: t.button,
@@ -4923,7 +4696,7 @@ function ai(e) {
 	});
 }
 // src/firefox/navigation/support.ts
-var oi = Object.freeze({
+var Fr = Object.freeze({
 	back: Object.freeze({
 		id: "Browser:Back",
 		method: "back"
@@ -4944,29 +4717,29 @@ var oi = Object.freeze({
 		id: "Browser:Stop",
 		method: "stop"
 	})
-}), si = Object.freeze(["TabSelect", "TabAttrModified"]), ci = new Set([
+}), Ir = Object.freeze(["TabSelect", "TabAttrModified"]), Lr = new Set([
 	"busy",
 	"label",
 	"selected"
-]), li = "Browser:OpenLocation", ui = Object.freeze({
+]), Rr = "Browser:OpenLocation", zr = Object.freeze({
 	selectAll: !0,
 	source: "ctrl-l",
 	type: "address-popup-open"
-}), di = Object.freeze({ status: "accepted" }), fi = Object.freeze({
+}), Br = Object.freeze({ status: "accepted" }), Vr = Object.freeze({
 	reason: "empty",
 	status: "rejected"
-}), pi = Object.freeze({
+}), Hr = Object.freeze({
 	reason: "too-long",
 	status: "rejected"
-}), mi = Object.freeze({
+}), Ur = Object.freeze({
 	reason: "unsafe-scheme",
 	status: "rejected"
-}), hi = /^\s*(?:data|javascript|vbscript)\s*:/iu, gi = new Set([
+}), Wr = /^\s*(?:data|javascript|vbscript)\s*:/iu, Gr = new Set([
 	"about:blank",
 	"about:home",
 	"about:newtab",
 	"about:privatebrowsing"
-]), _i = Object.freeze({
+]), Kr = Object.freeze({
 	associated: "associated",
 	"cert-error-page": "certificate-error",
 	chrome: "internal",
@@ -4979,59 +4752,59 @@ var oi = Object.freeze({
 	"secure-cert-user-overridden": "secure-certificate-override",
 	"secure-etsi": "secure-qualified-certificate",
 	"secure-ev": "secure-verified-organization"
-}), vi = (e) => `document.commands[${e.replaceAll(":", "-")}]`, W = (e) => typeof e == "object" && !!e, G = (e) => typeof e == "function", yi = (e) => W(e) && G(e.addEventListener) && G(e.removeEventListener), bi = (e) => e.gBrowser, xi = (e, t) => {
-	let n = bi(e);
+}), qr = (e) => `document.commands[${e.replaceAll(":", "-")}]`, W = (e) => typeof e == "object" && !!e, G = (e) => typeof e == "function", Jr = (e) => W(e) && G(e.addEventListener) && G(e.removeEventListener), Yr = (e) => e.gBrowser, Xr = (e, t) => {
+	let n = Yr(e);
 	return W(n) ? n[t] : void 0;
-}, Si = (e, t) => {
-	let n = xi(e, "selectedBrowser");
+}, Zr = (e, t) => {
+	let n = Xr(e, "selectedBrowser");
 	return W(n) ? n[t] : void 0;
-}, Ci = (e, t) => {
+}, Qr = (e, t) => {
 	let n = e.BrowserCommands;
 	return W(n) ? n[t] : void 0;
-}, wi = (e, t) => {
+}, $r = (e, t) => {
 	let n = e.gURLBar;
 	return W(n) ? n[t] : void 0;
-}, Ti = (e, t) => e[t], Ei = (e) => {
+}, ei = (e, t) => e[t], ti = (e) => {
 	let t = e.document;
 	return W(t) ? t.documentElement : void 0;
-}, Di = (e, t) => {
+}, ni = (e, t) => {
 	let n = e.document;
 	if (W(n) && G(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
-}, Oi = (e) => W(e) && G(e.hasAttribute), ki = (e) => yi(e) && typeof e.untrimmedValue == "string" && typeof e.value == "string" && G(e.getAttribute) && G(e.handleCommand), Ai = (e) => W(e) && G(e.getConnectionSecurityInformation), ji = (e) => W(e) && G(e.onContentBlockingEvent), Mi = (e) => W(e) && G(e.canHandle), Ni = (e) => W(e) && typeof e.canGoBack == "boolean" && typeof e.canGoForward == "boolean", Pi = (e) => W(e) && (typeof e.displaySpec == "string" || typeof e.spec == "string"), Fi = Object.freeze([
+}, ri = (e) => W(e) && G(e.hasAttribute), ii = (e) => Jr(e) && typeof e.untrimmedValue == "string" && typeof e.value == "string" && G(e.getAttribute) && G(e.handleCommand), ai = (e) => W(e) && G(e.getConnectionSecurityInformation), oi = (e) => W(e) && G(e.onContentBlockingEvent), si = (e) => W(e) && G(e.canHandle), ci = (e) => W(e) && typeof e.canGoBack == "boolean" && typeof e.canGoForward == "boolean", li = (e) => W(e) && (typeof e.displaySpec == "string" || typeof e.spec == "string"), ui = Object.freeze([
 	Object.freeze({
-		isAvailable: Ni,
+		isAvailable: ci,
 		name: "firefox.navigation-selected-browser",
-		read: (e) => xi(e, "selectedBrowser"),
+		read: (e) => Xr(e, "selectedBrowser"),
 		symbol: "window.gBrowser.selectedBrowser.canGoBack"
 	}),
 	Object.freeze({
-		isAvailable: Pi,
+		isAvailable: li,
 		name: "firefox.navigation-current-uri",
-		read: (e) => Si(e, "currentURI"),
+		read: (e) => Zr(e, "currentURI"),
 		symbol: "window.gBrowser.selectedBrowser.currentURI.displaySpec"
 	}),
 	Object.freeze({
 		isAvailable: G,
 		name: "firefox.navigation-selected-browser-focus",
-		read: (e) => Si(e, "focus"),
+		read: (e) => Zr(e, "focus"),
 		symbol: "window.gBrowser.selectedBrowser.focus"
 	}),
 	Object.freeze({
 		isAvailable: (e) => W(e) && G(e.getAttribute),
 		name: "firefox.navigation-selected-tab",
-		read: (e) => xi(e, "selectedTab"),
+		read: (e) => Xr(e, "selectedTab"),
 		symbol: "window.gBrowser.selectedTab.getAttribute"
 	}),
 	Object.freeze({
-		isAvailable: yi,
+		isAvailable: Jr,
 		name: "firefox.navigation-tab-events",
-		read: (e) => xi(e, "tabContainer"),
+		read: (e) => Xr(e, "tabContainer"),
 		symbol: "window.gBrowser.tabContainer"
 	}),
 	...[["add-progress-listener", "addTabsProgressListener"], ["remove-progress-listener", "removeTabsProgressListener"]].map(([e, t]) => Object.freeze({
 		isAvailable: G,
 		name: `firefox.navigation-${e}`,
-		read: (e) => xi(e, t),
+		read: (e) => Xr(e, t),
 		symbol: `window.gBrowser.${t}`
 	})),
 	Object.freeze({
@@ -5043,81 +4816,81 @@ var oi = Object.freeze({
 	Object.freeze({
 		isAvailable: (e) => typeof e == "string",
 		name: "firefox.navigation-urlbar-value",
-		read: (e) => wi(e, "value"),
+		read: (e) => $r(e, "value"),
 		symbol: "window.gURLBar.value"
 	}),
 	Object.freeze({
 		isAvailable: (e) => typeof e == "string",
 		name: "firefox.navigation-urlbar-untrimmed-value",
-		read: (e) => wi(e, "untrimmedValue"),
+		read: (e) => $r(e, "untrimmedValue"),
 		symbol: "window.gURLBar.untrimmedValue"
 	}),
 	Object.freeze({
 		isAvailable: G,
 		name: "firefox.navigation-urlbar-submission",
-		read: (e) => wi(e, "handleCommand"),
+		read: (e) => $r(e, "handleCommand"),
 		symbol: "window.gURLBar.handleCommand"
 	}),
 	Object.freeze({
 		isAvailable: G,
 		name: "firefox.navigation-urlbar-proxy-state",
-		read: (e) => wi(e, "getAttribute"),
+		read: (e) => $r(e, "getAttribute"),
 		symbol: "window.gURLBar.getAttribute"
 	}),
 	Object.freeze({
-		isAvailable: Ai,
+		isAvailable: ai,
 		name: "firefox.navigation-connection-security",
-		read: (e) => Ti(e, "gIdentityHandler"),
+		read: (e) => ei(e, "gIdentityHandler"),
 		symbol: "window.gIdentityHandler.getConnectionSecurityInformation"
 	}),
 	Object.freeze({
-		isAvailable: ji,
+		isAvailable: oi,
 		name: "firefox.navigation-tracking-protection",
-		read: (e) => Ti(e, "gProtectionsHandler"),
+		read: (e) => ei(e, "gProtectionsHandler"),
 		symbol: "window.gProtectionsHandler.onContentBlockingEvent"
 	}),
 	Object.freeze({
-		isAvailable: Mi,
+		isAvailable: si,
 		name: "firefox.navigation-tracking-protection-availability",
-		read: (e) => Ti(e, "ContentBlockingAllowList"),
+		read: (e) => ei(e, "ContentBlockingAllowList"),
 		symbol: "window.ContentBlockingAllowList.canHandle"
 	}),
 	Object.freeze({
-		isAvailable: (e) => Oi(e) && yi(e),
+		isAvailable: (e) => ri(e) && Jr(e),
 		name: "firefox.navigation-open-location-command",
-		read: (e) => Di(e, li),
-		symbol: vi(li)
+		read: (e) => ni(e, Rr),
+		symbol: qr(Rr)
 	}),
 	Object.freeze({
 		isAvailable: (e) => W(e) && G(e.hasAttribute),
 		name: "firefox.navigation-shell-health-gate",
-		read: Ei,
+		read: ti,
 		symbol: "document.documentElement.hasAttribute"
 	}),
-	...Object.values(oi).flatMap(({ id: e, method: t }) => [Object.freeze({
-		isAvailable: Oi,
+	...Object.values(Fr).flatMap(({ id: e, method: t }) => [Object.freeze({
+		isAvailable: ri,
 		name: `firefox.navigation-command-${t}`,
-		read: (t) => Di(t, e),
-		symbol: vi(e)
+		read: (t) => ni(t, e),
+		symbol: qr(e)
 	}), Object.freeze({
 		isAvailable: G,
 		name: `firefox.navigation-action-${t}`,
-		read: (e) => Ci(e, t),
+		read: (e) => Qr(e, t),
 		symbol: `window.BrowserCommands.${t}`
 	})]),
 	Object.freeze({
 		isAvailable: G,
 		name: "firefox.navigation-action-home",
-		read: (e) => Ci(e, "home"),
+		read: (e) => Qr(e, "home"),
 		symbol: "window.BrowserCommands.home"
 	}),
 	Object.freeze({
 		isAvailable: G,
 		name: "firefox.navigation-action-reloadOrDuplicate",
-		read: (e) => Ci(e, "reloadOrDuplicate"),
+		read: (e) => Qr(e, "reloadOrDuplicate"),
 		symbol: "window.BrowserCommands.reloadOrDuplicate"
 	})
-]), Ii = (e) => Object.freeze(Fi.map((t) => {
+]), di = (e) => Object.freeze(ui.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -5133,7 +4906,7 @@ var oi = Object.freeze({
 			symbol: t.symbol
 		})
 	});
-})), Li = (e) => {
+})), fi = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
@@ -5143,16 +4916,16 @@ var oi = Object.freeze({
 }, K = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: Li(e),
+	context: fi(e),
 	phase: n,
 	symbol: r
-}), Ri = (e, t) => e.addressValue === t.addressValue && e.canGoBack === t.canGoBack && e.canGoForward === t.canGoForward && e.connectionSecurity === t.connectionSecurity && e.displayUri === t.displayUri && e.editableAddressValue === t.editableAddressValue && e.loading === t.loading && e.title === t.title && e.trackingProtection === t.trackingProtection, zi = (e) => {
+}), pi = (e, t) => e.addressValue === t.addressValue && e.canGoBack === t.canGoBack && e.canGoForward === t.canGoForward && e.connectionSecurity === t.connectionSecurity && e.displayUri === t.displayUri && e.editableAddressValue === t.editableAddressValue && e.loading === t.loading && e.title === t.title && e.trackingProtection === t.trackingProtection, mi = (e) => {
 	if (!W(e) || !W(e.detail)) return !0;
 	let t = e.detail.changed;
-	return !Array.isArray(t) || t.some((e) => typeof e != "string") ? !0 : t.some((e) => ci.has(e));
+	return !Array.isArray(t) || t.some((e) => typeof e != "string") ? !0 : t.some((e) => Lr.has(e));
 };
 // src/firefox/navigation/controller.ts
-function Bi({ boundary: e, onError: t, window: n }) {
+function hi({ boundary: e, onError: t, window: n }) {
 	if (e.assertOwnsWindow(n), !W(n) || typeof t != "function") throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_OPTIONS_INVALID", "firefox-navigation-create", "window");
 	let r = n, i = !1, a = null, o = 0, s = Object.freeze({
 		addressValue: "",
@@ -5174,34 +4947,34 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		return t;
 	}, h = () => {
 		let t = m().selectedBrowser;
-		if (!Ni(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gBrowser.selectedBrowser.canGoBack");
+		if (!ci(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gBrowser.selectedBrowser.canGoBack");
 		return t;
 	}, g = () => {
 		let t = m().selectedTab;
 		if (!W(t) || !G(t.getAttribute)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gBrowser.selectedTab.getAttribute");
 		return t;
 	}, v = (t) => {
-		let n = Di(p(), t);
-		if (!Oi(n)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-command", vi(t));
+		let n = ni(p(), t);
+		if (!ri(n)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-command", qr(t));
 		return n;
 	}, y = () => {
 		let t = p().gURLBar;
-		if (!ki(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-capability", "window.gURLBar.handleCommand");
+		if (!ii(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-capability", "window.gURLBar.handleCommand");
 		return t;
 	}, x = () => {
 		let t = p().gIdentityHandler;
-		if (!Ai(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gIdentityHandler.getConnectionSecurityInformation");
+		if (!ai(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gIdentityHandler.getConnectionSecurityInformation");
 		return t;
 	}, S = () => {
 		let t = p().gProtectionsHandler;
-		if (!ji(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gProtectionsHandler.onContentBlockingEvent");
+		if (!oi(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gProtectionsHandler.onContentBlockingEvent");
 		return t;
 	}, C = () => {
 		let t = p().ContentBlockingAllowList;
-		if (!Mi(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.ContentBlockingAllowList.canHandle");
+		if (!si(t)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.ContentBlockingAllowList.canHandle");
 		return t;
 	}, w = () => {
-		let t = Ii(p()), n = t.find((e) => !e.snapshot.available);
+		let t = di(p()), n = t.find((e) => !e.snapshot.available);
 		if (n) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
 	}, T = (e) => {
@@ -5209,22 +4982,22 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		return !Reflect.apply(t.hasAttribute, t, ["disabled"]);
 	}, E = (t) => {
 		let n = t.currentURI;
-		if (!Pi(n)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gBrowser.selectedBrowser.currentURI.displaySpec");
+		if (!li(n)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-snapshot", "window.gBrowser.selectedBrowser.currentURI.displaySpec");
 		let r = typeof n.displaySpec == "string" ? n.displaySpec : n.spec;
-		return String(r ?? "").slice(0, ni);
+		return String(r ?? "").slice(0, jr);
 	}, D = (e) => {
-		if (gi.has(e)) return Object.freeze({
+		if (Gr.has(e)) return Object.freeze({
 			addressValue: "",
 			editableAddressValue: ""
 		});
 		let t = y(), n = Reflect.apply(t.getAttribute, t, ["pageproxystate"]), r = n === "valid" ? t.value : e, i = n === "valid" ? t.untrimmedValue : e;
 		return Object.freeze({
-			addressValue: r.slice(0, ri),
-			editableAddressValue: i.slice(0, ri)
+			addressValue: r.slice(0, Mr),
+			editableAddressValue: i.slice(0, Mr)
 		});
 	}, O = () => {
 		let e = x(), t = Reflect.apply(e.getConnectionSecurityInformation, e, []);
-		return typeof t == "string" ? _i[t] ?? "unavailable" : "unavailable";
+		return typeof t == "string" ? Kr[t] ?? "unavailable" : "unavailable";
 	}, k = (e) => {
 		let t = C();
 		if (Reflect.apply(t.canHandle, t, [e]) !== !0) return "unavailable";
@@ -5234,16 +5007,16 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		let e = h(), t = g(), n = E(e), r = D(n);
 		return Object.freeze({
 			addressValue: r.addressValue,
-			canGoBack: T(oi.back.id),
-			canGoForward: T(oi.forward.id),
+			canGoBack: T(Fr.back.id),
+			canGoForward: T(Fr.forward.id),
 			connectionSecurity: O(),
 			displayUri: n,
 			editableAddressValue: r.editableAddressValue,
-			loading: T(oi.stop.id),
+			loading: T(Fr.stop.id),
 			title: String(Reflect.apply(t.getAttribute, t, ["label"]) ?? "").slice(0, 256),
 			trackingProtection: k(e)
 		});
-	}, ee = () => {
+	}, j = () => {
 		let n = Object.freeze({
 			revision: o,
 			snapshot: s,
@@ -5254,35 +5027,35 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		} catch (n) {
 			t(K(e, "FENNEVIA_FIREFOX_NAVIGATION_SUBSCRIBER_FAILED", "firefox-navigation-notify", "navigation.subscribe", n));
 		}
-	}, j = (e) => {
+	}, M = (e) => {
 		let t = A();
-		return Ri(s, t) && o > 0 ? !1 : (s = t, o += 1, e && ee(), !0);
-	}, M = (n, r) => {
+		return pi(s, t) && o > 0 ? !1 : (s = t, o += 1, e && j(), !0);
+	}, N = (n, r) => {
 		a = _(n) ? n : K(e, "FENNEVIA_FIREFOX_NAVIGATION_EVENT_FAILED", "firefox-navigation-event", r, n), t(a);
-	}, te = (e) => {
+	}, ee = (e) => {
 		if (!(i || a)) try {
-			j(!0);
+			M(!0);
 		} catch (t) {
-			M(t, e);
+			N(t, e);
 		}
-	}, N = (e, t, n) => {
+	}, P = (e, t, n) => {
 		if (!(i || a)) try {
-			e === m().selectedBrowser && W(t) && t.isTopLevel === !0 && j(!0);
+			e === m().selectedBrowser && W(t) && t.isTopLevel === !0 && M(!0);
 		} catch (e) {
-			M(e, n);
+			N(e, n);
 		}
-	}, P = Object.freeze({
+	}, te = Object.freeze({
 		onLocationChange(e, t) {
-			N(e, t, "window.gBrowser.onLocationChange");
+			P(e, t, "window.gBrowser.onLocationChange");
 		},
 		onStateChange(e, t) {
-			N(e, t, "window.gBrowser.onStateChange");
+			P(e, t, "window.gBrowser.onStateChange");
 		},
 		onSecurityChange(e, t) {
-			N(e, t, "window.gBrowser.onSecurityChange");
+			P(e, t, "window.gBrowser.onSecurityChange");
 		},
 		onContentBlockingEvent(e, t) {
-			N(e, t, "window.gBrowser.onContentBlockingEvent");
+			P(e, t, "window.gBrowser.onContentBlockingEvent");
 		}
 	}), ne = (e) => ({
 		altKey: e.altKey,
@@ -5300,24 +5073,24 @@ function Bi({ boundary: e, onError: t, window: n }) {
 			throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_ACTION_FAILED", "firefox-navigation-action", `window.BrowserCommands.${t}`, n);
 		}
 	}, re = (e, t = !0, n) => {
-		let r = oi[e];
+		let r = Fr[e];
 		h();
 		let i = v(r.id);
 		return t && Reflect.apply(i.hasAttribute, i, ["disabled"]) ? !1 : F(r.method, n);
 	}, ie = (t) => {
-		if (typeof t != "string") return fi;
-		if (t.length > 4096) return pi;
-		if (t.trim().length === 0) return fi;
-		if (hi.test(t)) return mi;
+		if (typeof t != "string") return Vr;
+		if (t.length > 4096) return Hr;
+		if (t.trim().length === 0) return Vr;
+		if (Wr.test(t)) return Ur;
 		h();
 		let n = y();
 		try {
-			return n.value = t, Reflect.apply(n.handleCommand, n, []), di;
+			return n.value = t, Reflect.apply(n.handleCommand, n, []), Br;
 		} catch (t) {
 			throw K(e, "FENNEVIA_FIREFOX_ADDRESS_SUBMISSION_FAILED", "firefox-address-submit", "window.gURLBar.handleCommand", t);
 		}
 	}, I = () => {
-		let e = Ei(p());
+		let e = ti(p());
 		return W(e) && G(e.hasAttribute) && !!Reflect.apply(e.hasAttribute, e, ["data-fennevia-healthy"]);
 	}, ae = (e) => {
 		if (!W(e) || !W(e.sourceEvent)) return !1;
@@ -5326,16 +5099,16 @@ function Bi({ boundary: e, onError: t, window: n }) {
 	}, oe = (e) => {
 		if (!(i || a)) try {
 			if (!I() || !ae(e) || f.size === 0) return;
-			j(!0);
+			M(!0);
 			let t = !1;
-			for (let e of Array.from(f)) t = e(ui) === !0 || t;
+			for (let e of Array.from(f)) t = e(zr) === !0 || t;
 			if (!t || !W(e)) return;
 			G(e.preventDefault) && Reflect.apply(e.preventDefault, e, []), G(e.stopPropagation) && Reflect.apply(e.stopPropagation, e, []);
 		} catch (e) {
-			M(e, vi(li));
+			N(e, qr(Rr));
 		}
 	}, se = Object.freeze({
-		back: (e) => re("back", !0, e === void 0 ? void 0 : ai(e)),
+		back: (e) => re("back", !0, e === void 0 ? void 0 : Pr(e)),
 		focusContent() {
 			let t = h(), n = t.focus;
 			if (!G(n)) throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING", "firefox-navigation-focus", "window.gBrowser.selectedBrowser.focus");
@@ -5345,16 +5118,16 @@ function Bi({ boundary: e, onError: t, window: n }) {
 				throw K(e, "FENNEVIA_FIREFOX_NAVIGATION_FOCUS_FAILED", "firefox-navigation-focus", "window.gBrowser.selectedBrowser.focus", t);
 			}
 		},
-		forward: (e) => re("forward", !0, e === void 0 ? void 0 : ai(e)),
+		forward: (e) => re("forward", !0, e === void 0 ? void 0 : Pr(e)),
 		home(e) {
-			return h(), F("home", e === void 0 ? void 0 : ai(e));
+			return h(), F("home", e === void 0 ? void 0 : Pr(e));
 		},
 		newTab: () => re("newTab", !1),
 		reload(e) {
-			return e === void 0 ? re("reload") : (h(), F("reloadOrDuplicate", ai(e)));
+			return e === void 0 ? re("reload") : (h(), F("reloadOrDuplicate", Pr(e)));
 		},
 		reloadOrStop() {
-			let e = T(oi.stop.id) ? "stop" : "reload";
+			let e = T(Fr.stop.id) ? "stop" : "reload";
 			return re(e), e;
 		},
 		snapshot() {
@@ -5376,24 +5149,24 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		}
 	});
 	try {
-		e.assertRequiredCapabilities(), w(), j(!1);
+		e.assertRequiredCapabilities(), w(), M(!1);
 		let t = m().tabContainer;
-		for (let n of si) u.push(e.subscribe(t, n, (e) => {
+		for (let n of Ir) u.push(e.subscribe(t, n, (e) => {
 			if (!(i || a)) try {
-				if (n === "TabAttrModified" && (W(e) && e.target !== m().selectedTab || !zi(e))) return;
-				j(!0);
+				if (n === "TabAttrModified" && (W(e) && e.target !== m().selectedTab || !mi(e))) return;
+				M(!0);
 			} catch (e) {
-				M(e, `window.gBrowser.tabContainer.${n}`);
+				N(e, `window.gBrowser.tabContainer.${n}`);
 			}
 		}));
-		u.push(e.subscribe(v(li), "command", oe));
+		u.push(e.subscribe(v(Rr), "command", oe));
 		let n = m();
-		Reflect.apply(n.addTabsProgressListener, n, [P]), l = !0;
+		Reflect.apply(n.addTabsProgressListener, n, [te]), l = !0;
 		let r = p().MutationObserver;
 		c = new r(() => {
-			te("document.command.disabled");
+			ee("document.command.disabled");
 		});
-		for (let { id: e } of Object.values(oi)) c.observe(v(e), {
+		for (let { id: e } of Object.values(Fr)) c.observe(v(e), {
 			attributeFilter: ["disabled"],
 			attributes: !0
 		});
@@ -5407,7 +5180,7 @@ function Bi({ boundary: e, onError: t, window: n }) {
 		}
 		if (c = null, l && r) try {
 			let e = W(r.gBrowser) ? r.gBrowser : null;
-			e && G(e.removeTabsProgressListener) && Reflect.apply(e.removeTabsProgressListener, e, [P]);
+			e && G(e.removeTabsProgressListener) && Reflect.apply(e.removeTabsProgressListener, e, [te]);
 		} catch (e) {
 			a ??= e;
 		}
@@ -5433,7 +5206,7 @@ function Bi({ boundary: e, onError: t, window: n }) {
 			if (c = null, l && r) try {
 				let e = W(r.gBrowser) ? r.gBrowser : null;
 				if (!e || !G(e.removeTabsProgressListener)) throw TypeError("FENNEVIA_FIREFOX_NAVIGATION_PROGRESS_DISPOSER_INVALID");
-				Reflect.apply(e.removeTabsProgressListener, e, [P]);
+				Reflect.apply(e.removeTabsProgressListener, e, [te]);
 			} catch (e) {
 				t ??= e;
 			}
@@ -5459,15 +5232,15 @@ function Bi({ boundary: e, onError: t, window: n }) {
 	});
 }
 // src/app/tab-state.ts
-var Vi = Object.freeze([
+var gi = Object.freeze([
 	"playing",
 	"muted",
 	"blocked"
-]), Hi = Object.freeze([
+]), _i = Object.freeze([
 	"camera",
 	"microphone",
 	"screen"
-]), Ui = Object.freeze([
+]), vi = Object.freeze([
 	"blue",
 	"cyan",
 	"gray",
@@ -5479,23 +5252,23 @@ var Vi = Object.freeze([
 	"violet",
 	"yellow"
 ]);
-new Set(Vi);
-var Wi = new Set(Ui), Gi = new Set(Hi), Ki = Object.freeze([
+new Set(gi);
+var yi = new Set(vi), bi = new Set(_i), xi = Object.freeze([
 	"blocked",
 	"cancelled",
 	"consumed",
 	"detached",
 	"unchanged"
 ]);
-new Set(Ki);
-function qi(e) {
-	return typeof e == "string" && Wi.has(e);
+new Set(xi);
+function Si(e) {
+	return typeof e == "string" && yi.has(e);
 }
-function Ji(e) {
-	return typeof e == "string" && Gi.has(e);
+function Ci(e) {
+	return typeof e == "string" && bi.has(e);
 }
 // src/firefox/tabs/support.ts
-var Yi = Object.freeze([
+var wi = Object.freeze([
 	"TabOpen",
 	"TabClose",
 	"TabSelect",
@@ -5504,11 +5277,11 @@ var Yi = Object.freeze([
 	"TabUnpinned",
 	"TabRemotenessChange",
 	"TabAttrModified"
-]), Xi = Object.freeze([
+]), Ti = Object.freeze([
 	"oop-browser-crashed",
 	"oop-browser-buildid-mismatch",
 	"TabMultiSelect"
-]), Zi = new Set([
+]), Ei = new Set([
 	"activemedia-blocked",
 	"attention",
 	"busy",
@@ -5522,32 +5295,32 @@ var Yi = Object.freeze([
 	"sharing",
 	"soundplaying",
 	"usercontextid"
-]), Qi = "resource://gre/modules/ContextualIdentityService.sys.mjs", $i = /[\s"'<>\\]/u, ea = /^data:image\/(?:avif|gif|jpeg|png|vnd\.microsoft\.icon|webp|x-icon);base64,[a-z0-9+/]+={0,2}$/iu, ta = Object.freeze({
+]), Di = "resource://gre/modules/ContextualIdentityService.sys.mjs", Oi = /[\s"'<>\\]/u, ki = /^data:image\/(?:avif|gif|jpeg|png|vnd\.microsoft\.icon|webp|x-icon);base64,[a-z0-9+/]+={0,2}$/iu, Ai = Object.freeze({
 	toolbar: "gray",
 	turquoise: "cyan"
-}), na = (e) => typeof e == "object" && !!e || typeof e == "function", q = (e) => typeof e == "object" && !!e, ra = (e) => typeof e == "function", ia = (e) => e.gBrowser, aa = (e, t) => {
-	let n = ia(e);
+}), ji = (e) => typeof e == "object" && !!e || typeof e == "function", q = (e) => typeof e == "object" && !!e, Mi = (e) => typeof e == "function", Ni = (e) => e.gBrowser, Pi = (e, t) => {
+	let n = Ni(e);
 	return q(n) ? n[t] : void 0;
-}, oa = (e, t) => {
+}, Fi = (e, t) => {
 	let n = e.document;
-	if (q(n) && ra(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
-}, sa = (e) => q(e) && ra(e.openPopup) && ra(e.moveTo) && ra(e.addEventListener) && ra(e.removeEventListener), ca = Object.freeze([
+	if (q(n) && Mi(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
+}, Ii = (e) => q(e) && Mi(e.openPopup) && Mi(e.moveTo) && Mi(e.addEventListener) && Mi(e.removeEventListener), Li = Object.freeze([
 	Object.freeze({
 		isAvailable: Array.isArray,
 		name: "firefox.open-tabs",
-		read: (e) => aa(e, "openTabs"),
+		read: (e) => Pi(e, "openTabs"),
 		symbol: "window.gBrowser.openTabs"
 	}),
 	Object.freeze({
-		isAvailable: na,
+		isAvailable: ji,
 		name: "firefox.selected-tab",
-		read: (e) => aa(e, "selectedTab"),
+		read: (e) => Pi(e, "selectedTab"),
 		symbol: "window.gBrowser.selectedTab"
 	}),
 	Object.freeze({
-		isAvailable: (e) => q(e) && ra(e.addEventListener) && ra(e.removeEventListener),
+		isAvailable: (e) => q(e) && Mi(e.addEventListener) && Mi(e.removeEventListener),
 		name: "firefox.tab-crash-events",
-		read: ia,
+		read: Ni,
 		symbol: "window.gBrowser.addEventListener.removeEventListener"
 	}),
 	...[
@@ -5571,21 +5344,21 @@ var Yi = Object.freeze([
 		["unpin-multi-selected-tabs", "unpinMultiSelectedTabs"],
 		["detach-tabs", "replaceTabsWithWindow"]
 	].map(([e, t]) => Object.freeze({
-		isAvailable: ra,
+		isAvailable: Mi,
 		name: `firefox.${e}`,
-		read: (e) => aa(e, t),
+		read: (e) => Pi(e, t),
 		symbol: `window.gBrowser.${t}`
 	})),
 	Object.freeze({
 		isAvailable: Array.isArray,
 		name: "firefox.selected-tabs",
-		read: (e) => aa(e, "selectedTabs"),
+		read: (e) => Pi(e, "selectedTabs"),
 		symbol: "window.gBrowser.selectedTabs"
 	}),
 	Object.freeze({
-		isAvailable: na,
+		isAvailable: ji,
 		name: "firefox.last-multi-selected-tab",
-		read: (e) => aa(e, "lastMultiSelectedTab"),
+		read: (e) => Pi(e, "lastMultiSelectedTab"),
 		symbol: "window.gBrowser.lastMultiSelectedTab"
 	}),
 	Object.freeze({
@@ -5595,12 +5368,12 @@ var Yi = Object.freeze([
 		symbol: "window.BROWSER_NEW_TAB_URL"
 	}),
 	Object.freeze({
-		isAvailable: sa,
+		isAvailable: Ii,
 		name: "firefox.tab-context-menu",
-		read: (e) => oa(e, "tabContextMenu"),
+		read: (e) => Fi(e, "tabContextMenu"),
 		symbol: "document.tabContextMenu.openPopup.moveTo"
 	})
-]), la = (e) => Object.freeze(ca.map((t) => {
+]), Ri = (e) => Object.freeze(Li.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -5616,7 +5389,7 @@ var Yi = Object.freeze([
 			symbol: t.symbol
 		})
 	});
-})), ua = (e) => {
+})), zi = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
@@ -5626,26 +5399,26 @@ var Yi = Object.freeze([
 }, J = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: ua(e),
+	context: zi(e),
 	phase: n,
 	symbol: r
-}), da = (e, t) => {
+}), Bi = (e, t) => {
 	if (!q(t) || typeof t.getAttribute != "function" || typeof t.hasAttribute != "function") throw J(e, "FENNEVIA_FIREFOX_TAB_SHAPE_INVALID", "firefox-tabs-snapshot", "MozTabbrowserTab.getAttribute");
 	return t;
-}, fa = (e) => {
-	if (typeof e == "string" && e.length !== 0 && (e.length <= 2048 && (e.startsWith("chrome://") || e.startsWith("resource://") || e.startsWith("moz-remote-image:")) && !$i.test(e) || e.length <= 262144 && ea.test(e))) return e;
-}, pa = (e, t) => e.length === t.length && e.every((e, n) => {
+}, Vi = (e) => {
+	if (typeof e == "string" && e.length !== 0 && (e.length <= 2048 && (e.startsWith("chrome://") || e.startsWith("resource://") || e.startsWith("moz-remote-image:")) && !Oi.test(e) || e.length <= 262144 && ki.test(e))) return e;
+}, Hi = (e, t) => e.length === t.length && e.every((e, n) => {
 	let r = t[n];
 	return r !== void 0 && e.id === r.id && e.title === r.title && e.selected === r.selected && e.multiselected === r.multiselected && e.pinned === r.pinned && e.loading === r.loading && e.faviconUrl === r.faviconUrl && e.audio === r.audio && e.attention === r.attention && e.crashed === r.crashed && e.pictureInPicture === r.pictureInPicture && e.sharing === r.sharing && e.container?.color === r.container?.color && e.container?.label === r.container?.label;
-}), ma = (e) => {
+}), Ui = (e) => {
 	if (!q(e) || !q(e.detail)) return !0;
 	let t = e.detail.changed;
-	return !Array.isArray(t) || t.some((e) => typeof e != "string") ? !0 : t.some((e) => Zi.has(e));
-}, ha = (e) => {
+	return !Array.isArray(t) || t.some((e) => typeof e != "string") ? !0 : t.some((e) => Ei.has(e));
+}, Wi = (e) => {
 	if (typeof e != "string" || e.length === 0) return;
-	let t = ta[e] ?? e;
-	return qi(t) ? t : void 0;
-}, ga = (e) => Ji(e) ? e : void 0, _a = (e, t) => !q(e) || e.target === void 0 || e.target === t || q(e.target) && e.target.id === "tabContextMenu", va = /^tab-transfer-[A-Za-z0-9-]{8,128}$/u, ya = (e) => {
+	let t = Ai[e] ?? e;
+	return Si(t) ? t : void 0;
+}, Gi = (e) => Ci(e) ? e : void 0, Ki = (e, t) => !q(e) || e.target === void 0 || e.target === t || q(e.target) && e.target.id === "tabContextMenu", qi = /^tab-transfer-[A-Za-z0-9-]{8,128}$/u, Ji = (e) => {
 	let t = Error(e);
 	return t.name = "FenneviaTabDragCoordinatorError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -5658,8 +5431,8 @@ var Yi = Object.freeze([
 		}
 	}), t;
 };
-function ba({ createToken: e }) {
-	if (typeof e != "function") throw ya("FENNEVIA_TAB_DRAG_TOKEN_FACTORY_INVALID");
+function Yi({ createToken: e }) {
+	if (typeof e != "function") throw Ji("FENNEVIA_TAB_DRAG_TOKEN_FACTORY_INVALID");
 	let t = null, n = null, r = (e, r) => {
 		t = null, n = Object.freeze({
 			id: e.id,
@@ -5680,10 +5453,10 @@ function ba({ createToken: e }) {
 	};
 	return Object.freeze({
 		begin(r) {
-			if (!r || typeof r != "object" || typeof r.sourceContextId != "string" || r.sourceContextId.length === 0 || r.sourceWindowKind !== "normal" && r.sourceWindowKind !== "private" || typeof r.pinned != "boolean" || typeof r.isActive != "function" || !r.tab || typeof r.tab != "object" || r.movingTabs !== void 0 && (!Array.isArray(r.movingTabs) || r.movingTabs.length === 0 || r.movingTabs.length > 1e3 || r.movingTabs.some((e) => !e || typeof e != "object"))) throw ya("FENNEVIA_TAB_DRAG_SOURCE_INVALID");
-			if (i()) throw ya("FENNEVIA_TAB_DRAG_ALREADY_ACTIVE");
+			if (!r || typeof r != "object" || typeof r.sourceContextId != "string" || r.sourceContextId.length === 0 || r.sourceWindowKind !== "normal" && r.sourceWindowKind !== "private" || typeof r.pinned != "boolean" || typeof r.isActive != "function" || !r.tab || typeof r.tab != "object" || r.movingTabs !== void 0 && (!Array.isArray(r.movingTabs) || r.movingTabs.length === 0 || r.movingTabs.length > 1e3 || r.movingTabs.some((e) => !e || typeof e != "object"))) throw Ji("FENNEVIA_TAB_DRAG_SOURCE_INVALID");
+			if (i()) throw Ji("FENNEVIA_TAB_DRAG_ALREADY_ACTIVE");
 			let a = e();
-			if (typeof a != "string" || !va.test(a)) throw ya("FENNEVIA_TAB_DRAG_TOKEN_INVALID");
+			if (typeof a != "string" || !qi.test(a)) throw Ji("FENNEVIA_TAB_DRAG_TOKEN_INVALID");
 			n = null;
 			let o = Object.freeze(Array.isArray(r.movingTabs) && r.movingTabs.length > 0 ? r.movingTabs.slice() : [r.tab]);
 			return t = Object.freeze({
@@ -5733,13 +5506,13 @@ function ba({ createToken: e }) {
 	});
 }
 // src/firefox/tabs/controller.ts
-var xa = "tabContextMenu";
-function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n, dragCoordinator: r, isTabDetachAllowed: i, moduleLoader: a, onError: o, window: s }) {
+var Xi = "tabContextMenu";
+function Zi({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n, dragCoordinator: r, isTabDetachAllowed: i, moduleLoader: a, onError: o, window: s }) {
 	if (t.assertOwnsWindow(s), !q(s) || typeof e != "function" || typeof n != "function" || !r || typeof r.begin != "function" || typeof r.cancel != "function" || typeof r.cancelContext != "function" || typeof r.consume != "function" || typeof r.inspect != "function" || typeof r.resolve != "function" || typeof r.resolveForEnd != "function" || typeof r.snapshot != "function" || typeof i != "function" || typeof o != "function") throw J(t, "FENNEVIA_FIREFOX_TABS_OPTIONS_INVALID", "firefox-tabs-create", "window");
 	let c = s, l = !1, u = null, d = 0, f = Object.freeze([]), p = new Set(), m = new Set(), h = [], g = t.createHandleRegistry("tab"), v = null, y = null, x = !1, S = t.snapshot(), C = S.contextId, w = S.windowKind;
 	if (typeof a == "function") try {
-		let e = a(Qi), t = q(e) ? e.ContextualIdentityService : void 0;
-		q(t) && ra(t.getPublicIdentityFromId) && (v = t);
+		let e = a(Di), t = q(e) ? e.ContextualIdentityService : void 0;
+		q(t) && Mi(t.getPublicIdentityFromId) && (v = t);
 	} catch {
 		v = null;
 	}
@@ -5752,20 +5525,20 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		if (!q(e)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-capability", "window.gBrowser");
 		return e;
 	}, D = () => {
-		let e = la(T()), n = e.find((e) => !e.snapshot.available);
+		let e = Ri(T()), n = e.find((e) => !e.snapshot.available);
 		if (n) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(e.map((e) => e.snapshot));
 	}, O = () => {
 		let e = E().openTabs;
 		if (!Array.isArray(e)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-snapshot", "window.gBrowser.openTabs");
-		let n = e.map((e) => da(t, e));
+		let n = e.map((e) => Bi(t, e));
 		if (new Set(n).size !== n.length) throw J(t, "FENNEVIA_FIREFOX_TAB_ORDER_INVALID", "firefox-tabs-snapshot", "window.gBrowser.openTabs");
 		return n;
-	}, k = (e, t) => Reflect.apply(e.getAttribute, e, [t]), A = (e, t) => !!Reflect.apply(e.hasAttribute, e, [t]), ee = (e) => {
+	}, k = (e, t) => Reflect.apply(e.getAttribute, e, [t]), A = (e, t) => !!Reflect.apply(e.hasAttribute, e, [t]), j = (e) => {
 		if (A(e, "activemedia-blocked")) return "blocked";
 		if (A(e, "muted")) return "muted";
 		if (A(e, "soundplaying")) return "playing";
-	}, j = (e) => {
+	}, M = (e) => {
 		let t;
 		try {
 			t = e.userContextId;
@@ -5776,17 +5549,17 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			let e = Number(n);
 			if (Number.isSafeInteger(e) && e > 0) return e;
 		}
-	}, M = (e) => {
+	}, N = (e) => {
 		let t = e.classList;
 		if (!q(t)) return;
 		let n = t.contains;
-		if (ra(n)) try {
-			return Ui.find((e) => !!Reflect.apply(n, t, [`identity-color-${e}`]));
+		if (Mi(n)) try {
+			return vi.find((e) => !!Reflect.apply(n, t, [`identity-color-${e}`]));
 		} catch {
 			return;
 		}
-	}, te = (e) => {
-		let t = j(e);
+	}, ee = (e) => {
+		let t = M(e);
 		if (t === void 0) return;
 		let n;
 		if (v) try {
@@ -5794,10 +5567,10 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		} catch {
 			n = void 0;
 		}
-		let r = (q(n) ? ha(n.color) : void 0) ?? M(e);
+		let r = (q(n) ? Wi(n.color) : void 0) ?? N(e);
 		if (!r) return;
 		let i = "";
-		if (q(n) && typeof n.name == "string" && (i = n.name), i.trim().length === 0 && v && ra(v.getUserContextLabel)) try {
+		if (q(n) && typeof n.name == "string" && (i = n.name), i.trim().length === 0 && v && Mi(v.getUserContextLabel)) try {
 			let e = Reflect.apply(v.getUserContextLabel, v, [t]);
 			typeof e == "string" && (i = e);
 		} catch {
@@ -5808,8 +5581,8 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			color: r,
 			label: (a.length === 0 ? "Container" : a).slice(0, 80)
 		});
-	}, N = (e, t) => {
-		let n = String(k(e, "label") ?? "").slice(0, 256), r = fa(k(e, "image")), i = ee(e), a = te(e), o = ga(k(e, "sharing"));
+	}, P = (e, t) => {
+		let n = String(k(e, "label") ?? "").slice(0, 256), r = Vi(k(e, "image")), i = j(e), a = ee(e), o = Gi(k(e, "sharing"));
 		return Object.freeze({
 			...A(e, "attention") ? { attention: !0 } : {},
 			...i === void 0 ? {} : { audio: i },
@@ -5825,24 +5598,24 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			...o === void 0 ? {} : { sharing: o },
 			title: n
 		});
-	}, P = (e) => {
+	}, te = (e) => {
 		for (let n of Array.from(m)) try {
 			n(e);
 		} catch (e) {
 			o(J(t, "FENNEVIA_FIREFOX_TABS_SUBSCRIBER_FAILED", "firefox-tabs-notify", "tabs.subscribe", e));
 		}
 	}, ne = () => {
-		P(Object.freeze({
+		te(Object.freeze({
 			revision: d,
 			tabs: f,
 			type: "snapshot"
 		}));
 	}, F = (e) => {
-		let t = E(), n = O().map((e) => N(e, t.selectedTab)), r = new Set(n.map((e) => e.id));
+		let t = E(), n = O().map((e) => P(e, t.selectedTab)), r = new Set(n.map((e) => e.id));
 		for (let e of Array.from(p)) r.has(e) || (g.release(e), p.delete(e));
 		for (let e of r) p.add(e);
 		let i = Object.freeze(n);
-		return !pa(f, i) && (f = i, d += 1, e && ne(), !0);
+		return !Hi(f, i) && (f = i, d += 1, e && ne(), !0);
 	}, re = (e, n) => {
 		u = _(e) ? e : J(t, "FENNEVIA_FIREFOX_TABS_EVENT_FAILED", "firefox-tabs-event", `window.gBrowser.tabContainer.${n}`, e), o(u);
 	}, ie = (e) => {
@@ -5882,10 +5655,10 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 	}, le = () => {
 		let e = E();
 		try {
-			let n = da(t, e.lastMultiSelectedTab);
+			let n = Bi(t, e.lastMultiSelectedTab);
 			if (O().includes(n)) return n;
 		} catch {}
-		return da(t, e.selectedTab);
+		return Bi(t, e.selectedTab);
 	}, ue = (e, t) => {
 		let n = (e.movingTabs ?? [e.tab]).filter((n) => !q(n) || A(n, "pinned") !== e.pinned ? !1 : !t || t.includes(n));
 		if (t) {
@@ -5920,13 +5693,13 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		if (!Number.isSafeInteger(e) || e < 0 || e > n) throw J(t, "FENNEVIA_FIREFOX_TAB_DRAG_DROP_INDEX_INVALID", "firefox-tabs-drag", "tabs.dropDrag.index");
 		return e;
 	}, he = () => {
-		if (T(), !y || !sa(y)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "document.tabContextMenu.openPopup.moveTo");
+		if (T(), !y || !Ii(y)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "document.tabContextMenu.openPopup.moveTo");
 		return y;
 	}, ge = () => {
 		if (x) return;
 		let n;
 		try {
-			n = e(xa) === !0;
+			n = e(Xi) === !0;
 		} catch (e) {
 			throw J(t, "FENNEVIA_FIREFOX_TAB_CONTEXT_MENU_HANDOFF_FAILED", "firefox-tabs-context-menu-handoff", "nativeUi.beginPopupHandoff", e);
 		}
@@ -5936,7 +5709,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		if (!x) return null;
 		x = !1;
 		try {
-			return n(xa), null;
+			return n(Xi), null;
 		} catch (e) {
 			return J(t, "FENNEVIA_FIREFOX_TAB_CONTEXT_MENU_HANDOFF_RELEASE_FAILED", "firefox-tabs-context-menu-handoff", "nativeUi.endPopupHandoff", e);
 		}
@@ -6013,7 +5786,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 				} catch (e) {
 					throw J(t, "FENNEVIA_FIREFOX_TAB_ADOPT_REJECTED", "firefox-tabs-drag", "window.gBrowser.adoptTab", e);
 				}
-				return da(t, i);
+				return Bi(t, i);
 			};
 			for (let e of c) {
 				if (A(e, "selected") && u === void 0) {
@@ -6086,7 +5859,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			if (typeof r != "string" || r.length === 0) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "window.BROWSER_NEW_TAB_URL");
 			let i = { inBackground: !n.selected };
 			n.relatedToCurrent && (i.relatedToCurrent = !0);
-			let a = da(t, I("addTrustedTab", [r, i]));
+			let a = Bi(t, I("addTrustedTab", [r, i]));
 			if (!O().includes(a)) throw J(t, "FENNEVIA_FIREFOX_TAB_OPEN_REJECTED", "firefox-tabs-action", "window.gBrowser.addTrustedTab");
 			let o = g.register(a);
 			if (F(!0), n.selected && E().selectedTab !== a) throw J(t, "FENNEVIA_FIREFOX_TAB_SELECT_REJECTED", "firefox-tabs-action", "window.gBrowser.selectedTab");
@@ -6094,7 +5867,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 		},
 		openContextMenu(e, n) {
 			let r = ie(e), i = fe(n), a = he(), s = a.openPopup, c = a.moveTo;
-			if (!ra(s) || !ra(c)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "document.tabContextMenu.openPopup.moveTo");
+			if (!Mi(s) || !Mi(c)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "document.tabContextMenu.openPopup.moveTo");
 			try {
 				I("translateTabContextMenu", []);
 			} catch (e) {
@@ -6162,7 +5935,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 				return;
 			}
 			let r = n.toggleMuteAudio;
-			if (!ra(r)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "MozTabbrowserTab.toggleMuteAudio");
+			if (!Mi(r)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-action", "MozTabbrowserTab.toggleMuteAudio");
 			Reflect.apply(r, n, []), F(!0);
 		},
 		unpin(e) {
@@ -6177,32 +5950,32 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 	try {
 		t.assertRequiredCapabilities(), D(), F(!1);
 		let e = E(), n = e.tabContainer;
-		for (let e of Yi) h.push(t.subscribe(n, e, (t) => {
+		for (let e of wi) h.push(t.subscribe(n, e, (t) => {
 			if (!(l || u)) try {
-				if (e === "TabAttrModified" && !ma(t)) return;
+				if (e === "TabAttrModified" && !Ui(t)) return;
 				F(!0);
 			} catch (t) {
 				re(t, e);
 			}
 		}));
-		for (let n of Xi) h.push(t.subscribe(e, n, () => {
+		for (let n of Ti) h.push(t.subscribe(e, n, () => {
 			if (!(l || u)) try {
 				F(!0);
 			} catch (e) {
 				re(e, n);
 			}
 		}));
-		let r = oa(T(), "tabContextMenu");
-		if (!sa(r)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-capability", "document.tabContextMenu.openPopup.moveTo");
+		let r = Fi(T(), "tabContextMenu");
+		if (!Ii(r)) throw J(t, "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING", "firefox-tabs-capability", "document.tabContextMenu.openPopup.moveTo");
 		y = r, h.push(t.subscribe(r, "popupshown", (e) => {
-			l || u || !_a(e, r) || P(Object.freeze({
+			l || u || !Ki(e, r) || te(Object.freeze({
 				open: !0,
 				type: "context-menu"
 			}));
 		})), h.push(t.subscribe(r, "popuphidden", (e) => {
-			if (!_a(e, r)) return;
+			if (!Ki(e, r)) return;
 			let t = _e();
-			t && o(t), l || P(Object.freeze({
+			t && o(t), l || te(Object.freeze({
 				open: !1,
 				type: "context-menu"
 			}));
@@ -6240,7 +6013,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 			}
 			c = null;
 			let n = y?.hidePopup;
-			if (y && ra(n)) try {
+			if (y && Mi(n)) try {
 				Reflect.apply(n, y, []);
 			} catch (t) {
 				e ??= t;
@@ -6274,7 +6047,7 @@ function Sa({ beginNativePopupHandoff: e, boundary: t, endNativePopupHandoff: n,
 	});
 }
 // src/firefox/toolbar-widgets/native-support.ts
-var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.layout", Ea = "fennevia.customize.style", Da = "fennevia.customize.panels", Oa = "fennevia.customize.", ka = "after_start", Aa = Object.freeze({ capture: !0 }), ja = /^rgba?\([0-9\s.,%]{1,48}\)$/u, Ma = /url\(\s*"((?:[^"\\]|\\.){1,512})"\s*\)/u, Na = /url\(\s*'((?:[^'\\]|\\.){1,512})'\s*\)/u, Pa = /url\(\s*((?:[^"')\\]|\\.){1,512})\s*\)/u, Fa = "moz-extension://", Ia = "-browser-action", La = /["'\\<>\s]/u, Ra = /#([A-Za-z_][\w-]*)/gu, za = /^(?:branding|browser|toolkit|preview)\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.ftl$/u, Ba = /^(?:[A-Za-z][\w-]*\.)?(?:label|tooltiptext\d*)$/u, Va = /%[0-9$]*[Ssd]/u, Ha = Object.freeze([
+var Qi = "nav-bar", $i = "unified-extensions-area", ea = "fennevia.customize.layout", ta = "fennevia.customize.style", na = "fennevia.customize.panels", ra = "fennevia.customize.", ia = "after_start", aa = Object.freeze({ capture: !0 }), oa = /^rgba?\([0-9\s.,%]{1,48}\)$/u, sa = /url\(\s*"((?:[^"\\]|\\.){1,512})"\s*\)/u, ca = /url\(\s*'((?:[^'\\]|\\.){1,512})'\s*\)/u, la = /url\(\s*((?:[^"')\\]|\\.){1,512})\s*\)/u, ua = "moz-extension://", da = "-browser-action", fa = /["'\\<>\s]/u, pa = /#([A-Za-z_][\w-]*)/gu, ma = /^(?:branding|browser|toolkit|preview)\/(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.ftl$/u, ha = /^(?:[A-Za-z][\w-]*\.)?(?:label|tooltiptext\d*)$/u, ga = /%[0-9$]*[Ssd]/u, _a = Object.freeze([
 	"back-button",
 	"forward-button",
 	"stop-reload-button",
@@ -6287,7 +6060,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	"personal-bookmarks",
 	"menubar-items",
 	"tabbrowser-tabs"
-]), Ua = new Set(Ha), Wa = new Map([
+]), va = new Set(_a), ya = new Map([
 	["zoom-controls", Object.freeze([
 		Object.freeze({
 			fallbackLabel: "Zoom out",
@@ -6332,7 +6105,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 		icon: "arrow-down",
 		nodeId: "profiler-button-dropmarker"
 	})])]
-]), Ga = new Map([
+]), ba = new Map([
 	["bookmarks-menu-button", "bookmark"],
 	["developer-button", "developer"],
 	["edit-controls", "edit"],
@@ -6350,12 +6123,12 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	["screenshot-button", "screenshot"],
 	["sidebar-button", "sidebar"],
 	["zoom-controls", "zoom"]
-]), Ka = Object.freeze([
+]), xa = Object.freeze([
 	"browser/browser.ftl",
 	"browser/sidebar.ftl",
 	"browser/appmenu.ftl",
 	"browser/screenshots.ftl"
-]), qa = new Map([
+]), Sa = new Map([
 	["bookmarks-menu-button", "bookmarks-menu-button"],
 	["characterencoding-button", "repair-text-encoding-button"],
 	["developer-button", "toolbar-button-developer"],
@@ -6385,7 +6158,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	["sync-button", "toolbar-button-synced-tabs"],
 	["tab-groups-button", "toolbar-button-tab-groups"],
 	["zoom-controls", "toolbar-zoom-controls"]
-]), Ja = new Map([
+]), Ca = new Map([
 	["bookmarks-menu-button", "chrome://browser/skin/bookmark-star-on-tray.svg"],
 	["characterencoding-button", "chrome://browser/skin/characterEncoding.svg"],
 	["copy-button", "chrome://global/skin/icons/edit-copy.svg"],
@@ -6418,74 +6191,58 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	["tab-groups-button", "chrome://browser/skin/tabbrowser/tab-groups.svg"],
 	["zoom-in-button", "chrome://global/skin/icons/plus.svg"],
 	["zoom-out-button", "chrome://global/skin/icons/minus.svg"]
-]), Ya = (e, t) => e === "send-tab-button" ? Number.parseInt(t.split(".", 1)[0] ?? "", 10) >= 154 ? "chrome://browser/skin/send-tab.svg" : "chrome://browser/skin/send-tab-20.svg" : Ja.get(e) ?? "", Xa = new Map([
-	["show-bookmarks", Object.freeze({
-		icon: "bookmark",
-		label: "Show bookmarks panel",
-		tooltip: "Reveal the Fennevia bookmarks panel"
-	})],
-	["show-downloads", Object.freeze({
-		icon: "download",
-		label: "Open Firefox downloads",
-		tooltip: "Open the Firefox downloads panel"
-	})],
-	["show-translate", Object.freeze({
-		icon: "translate",
-		label: "Translate this page",
-		tooltip: "Open Firefox built-in translations"
-	})]
-]), Y = (e) => typeof e == "object" && !!e, X = (e) => typeof e == "function", Za = (e) => Y(e) && X(e.getAttribute), Qa = (e) => Y(e) && X(e.hidePopup) && X(e.moveToAnchor), $a = (e) => Qa(e) && X(e.openPopup), eo = (e, t) => typeof e == "string" ? e.slice(0, t) : "", to = (e) => {
+]), wa = (e, t) => e === "send-tab-button" ? Number.parseInt(t.split(".", 1)[0] ?? "", 10) >= 154 ? "chrome://browser/skin/send-tab.svg" : "chrome://browser/skin/send-tab-20.svg" : Ca.get(e) ?? "", Y = (e) => typeof e == "object" && !!e, X = (e) => typeof e == "function", Ta = (e) => Y(e) && X(e.getAttribute), Ea = (e) => Y(e) && X(e.hidePopup) && X(e.moveToAnchor), Da = (e) => Ea(e) && X(e.openPopup), Oa = (e, t) => typeof e == "string" ? e.slice(0, t) : "", ka = (e) => {
 	let t = e.trim();
-	return ja.test(t) ? t : "";
-}, no = (e) => {
+	return oa.test(t) ? t : "";
+}, Aa = (e) => {
 	let t = e.CustomizableUI;
 	return !Y(t) || !X(t.getWidgetIdsInArea) || !X(t.getWidget) || !X(t.addListener) || !X(t.removeListener) ? null : t;
-}, ro = (e) => {
+}, ja = (e) => {
 	let t = e.Services;
 	if (!Y(t)) return null;
 	let n = t.prefs;
 	return !Y(n) || !X(n.addObserver) || !X(n.clearUserPref) || !X(n.getStringPref) || !X(n.removeObserver) || !X(n.setStringPref) ? null : n;
-}, io = (e, t) => {
+}, Ma = (e, t) => {
 	try {
 		let n = Reflect.apply(e.getStringPref, e, [t, ""]);
 		return typeof n == "string" && n.length <= 16384 ? n : "";
 	} catch {
 		return "";
 	}
-}, ao = (e) => {
+}, Na = (e) => {
 	try {
 		let t = e.AREA_ADDONS;
-		return typeof t == "string" && t !== "" ? t : wa;
+		return typeof t == "string" && t !== "" ? t : $i;
 	} catch {
-		return wa;
+		return $i;
 	}
-}, oo = (e, t) => {
+}, Pa = (e, t) => {
 	if (X(e.isWebExtensionWidget)) try {
 		return Reflect.apply(e.isWebExtensionWidget, e, [t]) === !0;
 	} catch {}
-	return t.endsWith(Ia);
-}, so = (e) => {
+	return t.endsWith(da);
+}, Fa = (e) => {
 	let t = e.PanelUI;
 	return !Y(t) || !X(t.showSubView) ? null : t.showSubView;
-}, co = Object.freeze([
+}, Ia = Object.freeze([
 	Object.freeze({
 		isAvailable: (e) => e !== null,
 		name: "toolbar-widgets.customizable-ui",
-		read: (e) => no(e),
+		read: (e) => Aa(e),
 		requirement: "optional",
 		symbol: "window.CustomizableUI.getWidgetIdsInArea.getWidget.addListener.removeListener"
 	}),
 	Object.freeze({
 		isAvailable: (e) => e !== null,
 		name: "toolbar-widgets.panel-ui-sub-view",
-		read: (e) => so(e),
+		read: (e) => Fa(e),
 		requirement: "optional",
 		symbol: "window.PanelUI.showSubView"
 	}),
 	Object.freeze({
 		isAvailable: (e) => e !== null,
 		name: "toolbar-widgets.prefs",
-		read: (e) => ro(e),
+		read: (e) => ja(e),
 		requirement: "optional",
 		symbol: "window.Services.prefs.getStringPref.setStringPref.clearUserPref.addObserver.removeObserver"
 	}),
@@ -6496,7 +6253,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 		requirement: "required",
 		symbol: "document.addEventListener.removeEventListener.getElementById"
 	})
-]), lo = (e) => Object.freeze(co.map((t) => {
+]), La = (e) => Object.freeze(Ia.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -6512,7 +6269,7 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 			symbol: t.symbol
 		})
 	});
-})), uo = (e) => {
+})), Ra = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
@@ -6522,16 +6279,16 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 }, Z = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: uo(e),
+	context: Ra(e),
 	phase: n,
 	symbol: r
-}), fo = (e) => {
+}), za = (e) => {
 	if (e.startsWith("customizableui-special-")) {
 		let t = /^customizableui-special-(spring|spacer|separator)/u.exec(e);
 		return t ? t[1] : null;
 	}
 	return e === "spring" || e === "spacer" || e === "separator" ? e : e === "vertical-spacer" ? "spacer" : null;
-}, po = (e, t) => {
+}, Ba = (e, t) => {
 	if (!e) return "";
 	try {
 		let n = e[t];
@@ -6539,78 +6296,78 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	} catch {
 		return "";
 	}
-}, mo = (e, t) => {
+}, Va = (e, t) => {
 	let n = e.document;
 	if (Y(n) && X(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
-}, ho = (e, t) => {
+}, Ha = (e, t) => {
 	if (X(e.querySelector)) try {
 		return Reflect.apply(e.querySelector, e, [t]);
 	} catch {
 		return;
 	}
-}, go = (e, t) => {
+}, Ua = (e, t) => {
 	try {
 		let n = Reflect.apply(e.getAttribute, e, [t]);
 		return typeof n == "string" ? n : "";
 	} catch {
 		return "";
 	}
-}, _o = (e) => {
+}, Wa = (e) => {
 	if (e === "" || e === "none") return "";
-	let t = Ma.exec(e);
+	let t = sa.exec(e);
 	if (t) return t[1].replace(/\\(.)/gu, "$1");
-	let n = Na.exec(e);
+	let n = ca.exec(e);
 	if (n) return n[1].replace(/\\(.)/gu, "$1");
-	let r = Pa.exec(e);
+	let r = la.exec(e);
 	return r ? r[1].replace(/\\(.)/gu, "$1") : "";
-}, vo = (e, t) => e === "" || e.length > 512 || La.test(e) ? !1 : t === "extension" ? e.startsWith(Fa) : e.startsWith("chrome://") || e.startsWith("resource://"), yo = (e) => {
-	if (Za(e)) return e;
+}, Ga = (e, t) => e === "" || e.length > 512 || fa.test(e) ? !1 : t === "extension" ? e.startsWith(ua) : e.startsWith("chrome://") || e.startsWith("resource://"), Ka = (e) => {
+	if (Ta(e)) return e;
 	if (Array.isArray(e)) {
 		let t = e[0];
-		return Za(t) ? t : null;
+		return Ta(t) ? t : null;
 	}
 	if (!Y(e)) return null;
 	let t = e[0];
-	if (Za(t)) return t;
+	if (Ta(t)) return t;
 	if (X(e.item)) try {
 		let t = Reflect.apply(e.item, e, [0]);
-		return Za(t) ? t : null;
+		return Ta(t) ? t : null;
 	} catch {
 		return null;
 	}
 	return null;
-}, bo = (e) => {
+}, qa = (e) => {
 	if (!Y(e)) return "";
 	try {
 		let t = e.listStyleImage;
 		if (typeof t == "string" && t !== "") {
-			let e = _o(t);
+			let e = Wa(t);
 			if (e) return e;
 		}
 	} catch {}
 	if (X(e.getPropertyValue)) try {
 		let t = Reflect.apply(e.getPropertyValue, e, ["list-style-image"]);
-		if (typeof t == "string") return _o(t);
+		if (typeof t == "string") return Wa(t);
 	} catch {
 		return "";
 	}
 	return "";
-}, xo = (e) => {
+}, Ja = (e) => {
 	try {
-		let t = e.style, n = bo(t);
+		let t = e.style, n = qa(t);
 		if (n) return n;
 	} catch {}
 	return "";
-}, So = (e) => {
+}, Ya = (e) => {
 	if (typeof e != "string" || e === "") return [];
 	let t = [];
-	Ra.lastIndex = 0;
-	for (let n of e.matchAll(Ra)) {
+	pa.lastIndex = 0;
+	for (let n of e.matchAll(pa)) {
 		let e = n[1];
 		e && t.push(e);
 	}
 	return t;
-}, Co = (e, t, n = []) => {
+}, Xa = (e, t, n = []) => {
 	if (!Y(e)) return;
 	let r;
 	try {
@@ -6618,8 +6375,8 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	} catch {
 		r = void 0;
 	}
-	let i = So(r), a = i.length > 0 ? i : n, o = xo(e);
-	if (o && vo(o, "builtin")) for (let e of a) t.set(e, o);
+	let i = Ya(r), a = i.length > 0 ? i : n, o = Ja(e);
+	if (o && Ga(o, "builtin")) for (let e of a) t.set(e, o);
 	let s;
 	try {
 		s = e.cssRules;
@@ -6628,11 +6385,11 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	}
 	if (Y(s) && typeof s.length == "number") {
 		let e = s.length;
-		for (let n = 0; n < e; n += 1) Co(s[n], t, a);
+		for (let n = 0; n < e; n += 1) Xa(s[n], t, a);
 	}
-}, wo = (e, t) => {
+}, Za = (e, t) => {
 	if (Array.isArray(e) || Y(e)) return e[t];
-}, To = (e, t) => {
+}, Qa = (e, t) => {
 	if (Array.isArray(e)) {
 		for (let n of e) if (Y(n) && n.name === t && typeof n.value == "string") return n.value;
 		return "";
@@ -6647,42 +6404,42 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	}
 	let n = e[t];
 	return typeof n == "string" ? n : "";
-}, Eo = (e, t) => {
-	let n = wo(e, 0);
+}, $a = (e, t) => {
+	let n = Za(e, 0);
 	if (!Y(n)) return "";
-	let r = To(n.attributes, "label") || To(n.attributes, "tooltiptext"), i = typeof n.value == "string" ? n.value : "", a = r || i;
-	return !a || a === t ? "" : eo(a, 200);
-}, Do = (e, t) => {
+	let r = Qa(n.attributes, "label") || Qa(n.attributes, "tooltiptext"), i = typeof n.value == "string" ? n.value : "", a = r || i;
+	return !a || a === t ? "" : Oa(a, 200);
+}, eo = (e, t) => {
 	if (X(e.formatMessagesSync)) try {
-		let n = Eo(Reflect.apply(e.formatMessagesSync, e, [[{ id: t }]]), t);
+		let n = $a(Reflect.apply(e.formatMessagesSync, e, [[{ id: t }]]), t);
 		if (n) return n;
 	} catch {}
 	if (!X(e.formatValueSync)) return "";
 	try {
 		let n = Reflect.apply(e.formatValueSync, e, [t]);
-		return typeof n != "string" || n === "" || n === t ? "" : eo(n, 200);
+		return typeof n != "string" || n === "" || n === t ? "" : Oa(n, 200);
 	} catch {
 		return "";
 	}
-}, Oo = (e) => e.length > 0 && e.length <= 128 && !e.includes("..") && za.test(e), ko = (e) => {
+}, to = (e) => e.length > 0 && e.length <= 128 && !e.includes("..") && ma.test(e), no = (e) => {
 	let t = [], n = new Set(), r = (e) => {
 		let r = e.trim();
-		n.has(r) || !Oo(r) || t.length >= 48 || (n.add(r), t.push(r));
+		n.has(r) || !to(r) || t.length >= 48 || (n.add(r), t.push(r));
 	};
-	for (let e of Ka) r(e);
+	for (let e of xa) r(e);
 	if (!X(e.querySelectorAll)) return t;
 	try {
 		let t = Reflect.apply(e.querySelectorAll, e, ["link[rel=\"localization\"]"]), n = Array.isArray(t) || Y(t) && typeof t.length == "number" ? t.length : 0;
 		for (let e = 0; e < n; e += 1) {
-			let n = wo(t, e);
-			Za(n) && r(go(n, "href"));
+			let n = Za(t, e);
+			Ta(n) && r(Ua(n, "href"));
 		}
 	} catch {}
 	return t;
-}, Ao = (e, t = "") => t && (e === t || e.startsWith(`${t}.`)) ? !0 : Ba.test(e), jo = (e, t, n = "") => !e || Ao(e, n) || Va.test(e) ? "" : eo(e, t), Mo = (e) => e.isConnected === !0, No = (e) => {
-	let t = ho(e, ".unified-extensions-item-action-button");
-	return Za(t) ? t : null;
-}, Po = (e) => {
+}, ro = (e, t = "") => t && (e === t || e.startsWith(`${t}.`)) ? !0 : ha.test(e), io = (e, t, n = "") => !e || ro(e, n) || ga.test(e) ? "" : Oa(e, t), ao = (e) => e.isConnected === !0, oo = (e) => {
+	let t = Ha(e, ".unified-extensions-item-action-button");
+	return Ta(t) ? t : null;
+}, so = (e) => {
 	let t = "", n = e.style;
 	if (Y(n) && X(n.getPropertyValue)) try {
 		let e = Reflect.apply(n.getPropertyValue, n, ["--webextension-toolbar-image"]);
@@ -6690,33 +6447,34 @@ var Ca = "nav-bar", wa = "unified-extensions-area", Ta = "fennevia.customize.lay
 	} catch {
 		t = "";
 	}
-	t ||= go(e, "style");
-	let r = _o(t);
-	return vo(r, "extension") ? r : "";
-}, Fo = (e) => {
-	let t = eo(go(e, "badge"), 8), n = "", r = "", i = go(e, "badgeStyle"), a = /background-color:\s*([^;]{1,64})/u.exec(i);
-	a && (n = to(a[1]));
+	t ||= Ua(e, "style");
+	let r = Wa(t);
+	return Ga(r, "extension") ? r : "";
+}, co = (e) => {
+	let t = Oa(Ua(e, "badge"), 8), n = "", r = "", i = Ua(e, "badgeStyle"), a = /background-color:\s*([^;]{1,64})/u.exec(i);
+	a && (n = ka(a[1]));
 	let o = /(?:^|;)\s*color:\s*([^;]{1,64})/u.exec(i);
-	return o && (r = to(o[1])), Object.freeze({
+	return o && (r = ka(o[1])), Object.freeze({
 		background: n,
 		text: t,
 		textColor: r
 	});
-}, Io = (e) => {
-	let t = ho(e, ".unified-extensions-item-name");
+}, lo = (e) => {
+	let t = Ha(e, ".unified-extensions-item-name");
 	if (Y(t) && typeof t.textContent == "string") {
 		let e = t.textContent.trim();
-		if (e) return eo(e, 200);
+		if (e) return Oa(e, 200);
 	}
 	return "";
-}, Lo = (e) => e.disabled === !0 || go(e, "disabled") === "true", Ro = "fxa-toolbar-menu-button", zo = "PanelUI-fxa", Bo = "alltabs-button", Vo = "alltabs-button", Ho = "library-button", Uo = "appMenu-libraryView";
-function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, popupListeners: i, registry: a, requireProjectHost: o, requireWindow: s }) {
-	let c = null, l = "", u = null, d = "", f = null, p = (e) => {
-		let t = Object.freeze({
-			open: e,
+}, uo = (e) => e.disabled === !0 || Ua(e, "disabled") === "true", fo = "fxa-toolbar-menu-button", po = "PanelUI-fxa", mo = "alltabs-button", ho = "alltabs-button", go = "library-button", _o = "appMenu-libraryView";
+function vo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, popupListeners: i, registry: a, requireProjectHost: o, requireWindow: s }) {
+	let c = null, l = "", u = null, d = "", f = null, p = (e, t) => {
+		let n = Object.freeze({
+			handle: e,
+			open: t,
 			type: "widget-popup"
 		});
-		for (let e of Array.from(i)) e(t);
+		for (let e of Array.from(i)) e(n);
 	}, m = (e) => {
 		let n = u;
 		if (!n) return;
@@ -6735,10 +6493,12 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 			Reflect.apply(r.clearTimeout, r, [n.timeoutHandle]);
 		} catch {}
 		n.resolve(e);
-	}, g = (e, t) => {
-		c = e, l = t, p(!0);
-	}, v = () => {
-		c && (c = null, l = "", p(!1));
+	}, g = () => {
+		if (!c) return;
+		let e = l;
+		c = null, l = "", p(e, !1);
+	}, v = (e, t) => {
+		g(), c = e, l = t, p(t, !0);
 	}, y = (e) => Y(e) ? Y(e.originalTarget) ? e.originalTarget : Y(e.target) ? e.target : null : null, b = (e, t) => {
 		if (t === e) return !0;
 		if (!X(e.contains)) return !1;
@@ -6750,11 +6510,11 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 	}, x = (e) => {
 		if (n()) return;
 		let t = y(e);
-		if (!t || !Qa(t)) return;
+		if (!t || !Ea(t)) return;
 		let r = typeof t.id == "string" ? t.id : "";
 		if (u && r === "customizationui-widget-panel") {
 			let e = d;
-			m(!0), d = "", g(t, e);
+			m(!0), d = "", v(t, e);
 		} else if (f) {
 			let e = t.anchorNode;
 			if (b(f.anchor, e)) {
@@ -6762,12 +6522,12 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 				if (r) try {
 					Reflect.apply(t.moveToAnchor, t, [
 						n,
-						ka,
+						ia,
 						0,
 						0
 					]);
 				} catch {}
-				g(t, e), h(!0);
+				v(t, e), h(!0);
 			}
 		}
 	}, S = (e) => {
@@ -6775,7 +6535,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		let t = y(e);
 		if (!t) return;
 		if (c && t === c) {
-			v();
+			g();
 			return;
 		}
 		let r = typeof t.id == "string" ? t.id : "";
@@ -6815,7 +6575,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		if (e) try {
 			Reflect.apply(e.hidePopup, e, []);
 		} catch {
-			v();
+			g();
 		}
 	}, E = (e) => {
 		try {
@@ -6841,7 +6601,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 			view: n
 		});
 	}, O = async (t, n, r, i, a = "window.PanelUI.showSubView") => {
-		let o = s(), c = so(o);
+		let o = s(), c = Fa(o);
 		if (!c || !Y(o.PanelUI)) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CAPABILITY_MISSING", "firefox-toolbar-widgets-action", a);
 		let l = C(t);
 		try {
@@ -6856,26 +6616,26 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		}
 		return await l;
 	}, k = (e) => {
-		if (go(e, "type") !== "menu") return null;
-		let t = ho(e, "menupopup");
-		return $a(t) ? t : null;
+		if (Ua(e, "type") !== "menu") return null;
+		let t = Ha(e, "menupopup");
+		return Da(t) ? t : null;
 	}, A = async (t, n, r, i) => {
 		let a = w(t, n, n, !1);
 		try {
 			Reflect.apply(r.openPopup, r, [n, Object.freeze({
-				position: ka,
+				position: ia,
 				triggerEvent: i
 			})]);
 		} catch (t) {
 			throw h(!1), Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_ACTION_FAILED", "firefox-toolbar-widgets-action", "XULPopupElement.openPopup", t);
 		}
 		return await a;
-	}, ee = async (t, n, r, i) => {
-		let a = s(), o = a.gSync, c = a.PanelUI, l = so(a);
+	}, j = async (t, n, r, i) => {
+		let a = s(), o = a.gSync, c = a.PanelUI, l = Fa(a);
 		if (!Y(o) || !X(o.toggleAccountPanel) || !Y(c) || !l) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CAPABILITY_MISSING", "firefox-toolbar-widgets-action", "window.gSync.toggleAccountPanel.PanelUI.showSubView");
 		let u = (...e) => {
 			let t = [...e];
-			return t[0] === zo && t[1] === r && (t[1] = n), Reflect.apply(l, c, t);
+			return t[0] === po && t[1] === r && (t[1] = n), Reflect.apply(l, c, t);
 		};
 		try {
 			c.showSubView = u;
@@ -6892,7 +6652,7 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 			c.showSubView === u && (c.showSubView = l);
 		}
 		return await f;
-	}, j = async (t, n, r) => {
+	}, M = async (t, n, r) => {
 		let i = s().gTabsPanel;
 		if (!Y(i) || !X(i.init) || !X(i.showAllTabsPanel)) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CAPABILITY_MISSING", "firefox-toolbar-widgets-action", "window.gTabsPanel.init.showAllTabsPanel");
 		let a;
@@ -6903,14 +6663,14 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		}
 		let o = C(t);
 		try {
-			Reflect.apply(i.showAllTabsPanel, i, [r, Vo]);
+			Reflect.apply(i.showAllTabsPanel, i, [r, ho]);
 		} catch (t) {
 			throw m(!1), d = "", Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_ACTION_FAILED", "firefox-toolbar-widgets-action", "window.gTabsPanel.showAllTabsPanel", t);
 		} finally {
 			i.allTabsButton = a;
 		}
 		return await o;
-	}, M = (t) => {
+	}, N = (t) => {
 		if (X(t.doCommand)) try {
 			Reflect.apply(t.doCommand, t, []);
 			return;
@@ -6922,8 +6682,8 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 			cancelable: !0
 		})]);
 		Reflect.apply(t.dispatchEvent, t, [r]);
-	}, te = (e) => {
-		let t = no(s()), n = typeof e.id == "string" ? e.id : "";
+	}, ee = (e) => {
+		let t = Aa(s()), n = typeof e.id == "string" ? e.id : "";
 		if (!t || !n) return "";
 		try {
 			let r = Reflect.apply(t.getWidget, t, [n]);
@@ -6948,23 +6708,23 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		invoke: async (t, n, i) => {
 			if (typeof t != "string" || t === "") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_HANDLE_INVALID", "firefox-toolbar-widgets-action", "toolbar-widgets.handle");
 			let s = o(n), u = a.resolve(t);
-			if (!Mo(u)) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_HANDLE_STALE", "firefox-toolbar-widgets-action", "toolbar-widgets.native-node");
+			if (!ao(u)) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_HANDLE_STALE", "firefox-toolbar-widgets-action", "toolbar-widgets.native-node");
 			let d = D(i, s);
 			r(1);
 			try {
 				if (c && l === t) return T(), !0;
 				T(), E(s);
 				let n = typeof u.id == "string" ? u.id : "";
-				if (n === Ro) return await ee(t, s, u, d);
-				if (n === Ho) return await O(t, s, Uo, d);
-				if (n === Bo) return await j(t, s, d);
-				let r = te(u);
+				if (n === fo) return await j(t, s, u, d);
+				if (n === go) return await O(t, s, _o, d);
+				if (n === mo) return await M(t, s, d);
+				let r = ee(u);
 				if (r) return await O(t, s, r, d);
 				let i = k(u);
 				if (i) return await A(t, s, i, d);
 				let a = w(t, s, u);
 				try {
-					M(u);
+					N(u);
 				} catch (t) {
 					throw h(!1), _(t) ? t : Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_ACTION_FAILED", "firefox-toolbar-widgets-action", "toolbar-widgets.node-command", t);
 				}
@@ -6977,16 +6737,243 @@ function Wo({ boundary: e, getWindowOrNull: t, isDisposed: n, onActionDelta: r, 
 		onPopupShown: x
 	});
 }
+// src/firefox/toolbar-widgets/native-widget-reader.ts
+function yo(e, t, n, r) {
+	let i = null, a, o = (e, t, n) => r && (n ? n.showInPrivateBrowsing === !1 : t.endsWith("-browser-action") || Pa(e, t)), s = (e, t) => {
+		try {
+			let n = Reflect.apply(e.getWidget, e, [t]);
+			return Y(n) ? n : null;
+		} catch {
+			return null;
+		}
+	}, c = (t) => {
+		let n = e().gNavToolbox;
+		if (!Y(n)) return null;
+		let r = n.palette;
+		if (!Y(r) || !X(r.getElementsByAttribute)) return null;
+		try {
+			return Ka(Reflect.apply(r.getElementsByAttribute, r, ["id", t]));
+		} catch {
+			return null;
+		}
+	}, l = (t) => {
+		let n = Va(e(), t);
+		return Ta(n) ? n : c(t);
+	}, u = () => {
+		if (a !== void 0) return a;
+		a = null;
+		let t = e();
+		if (!X(t.Localization)) return null;
+		let n = t.document, r = Y(n) ? no(n) : [...xa];
+		try {
+			let e = Reflect.construct(t.Localization, [r, !0]);
+			return !Y(e) || !X(e.formatMessagesSync) && !X(e.formatValueSync) ? null : (a = e, e);
+		} catch {
+			return null;
+		}
+	}, d = (t) => {
+		if (!t) return "";
+		let n = u();
+		if (n) {
+			let e = eo(n, t);
+			if (e) return e;
+		}
+		let r = e().document;
+		if (!Y(r)) return "";
+		let i = r.l10n;
+		return Y(i) ? eo(i, t) : "";
+	}, f = (e, t, n) => {
+		if (!X(e.getLocalizedProperty)) return "";
+		try {
+			let r = Reflect.apply(e.getLocalizedProperty, e, [t, n]);
+			return typeof r != "string" || r === "" ? "" : io(r, 200, t);
+		} catch {
+			return "";
+		}
+	}, p = (e, t, n, r, i) => {
+		let a = r ? io(Ua(r, "label") || Ba(r, "label"), 200, t) : "", o = r ? io(Ua(r, "title") || Ba(r, "title"), 200, t) : "", s = r ? io(Ua(r, "tooltiptext") || Ba(r, "tooltiptext"), 200, t) : "", c = io(Ba(n, "label"), 200, t), l = io(Ba(n, "tooltiptext"), 200, t), u = r ? d(Ua(r, "data-l10n-id")) : "", p = d(Sa.get(t) ?? "");
+		return a || o || c || u || p || f(e, t, "label") || s || l || f(e, t, "tooltiptext") || (i ? "Extension" : "Toolbar item");
+	}, m = (e, t, n, r) => {
+		let i = n ? io(Ua(n, "tooltiptext") || Ba(n, "tooltiptext"), 300, e) : "", a = n ? io(Ua(n, "title") || Ba(n, "title"), 300, e) : "", o = io(Ba(t, "tooltiptext"), 300, e);
+		return i || a || o || r;
+	}, h = () => {
+		let t = new Map(), n = e().document;
+		if (!Y(n)) return t;
+		let r = n.styleSheets;
+		if (!Y(r) || typeof r.length != "number") return t;
+		let i = r.length;
+		for (let e = 0; e < i; e += 1) {
+			let n;
+			try {
+				n = r[e];
+			} catch {
+				continue;
+			}
+			if (!Y(n)) continue;
+			let i;
+			try {
+				i = n.cssRules;
+			} catch {
+				continue;
+			}
+			if (!Y(i) || typeof i.length != "number") continue;
+			let a = i.length;
+			for (let e = 0; e < a; e += 1) Xa(i[e], t);
+		}
+		return t;
+	}, g = (e) => (i ||= h(), i.get(e) ?? ""), _ = (t) => {
+		let n = e();
+		if (!X(n.getComputedStyle)) return "";
+		let r = [t], i = Ha(t, "toolbarbutton");
+		Ta(i) && r.unshift(i);
+		for (let e of r) try {
+			let t = qa(Reflect.apply(n.getComputedStyle, n, [e]));
+			if (Ga(t, "builtin")) return t;
+		} catch {}
+		return "";
+	}, v = (e, t) => {
+		if (t) {
+			let e = _(t);
+			if (e) return e;
+		}
+		let r = g(e);
+		if (r) return r;
+		let i = wa(e, n);
+		return Ga(i, "builtin") ? i : "";
+	}, y = (e, t, n, r = !0) => {
+		let i = n?.webExtension === !0 || Pa(e, t), a = r ? l(t) : null, o = r ? p(e, t, n, a, i) : i ? "Extension" : "Toolbar item", s = "";
+		if (i && a) {
+			let e = oo(a);
+			s = e ? so(e) : "";
+		} else !i && r && (s = v(t, a));
+		return Object.freeze({
+			badgeBackground: "",
+			badgeText: "",
+			badgeTextColor: "",
+			disabled: !0,
+			handle: "",
+			icon: i ? "extension" : ba.get(t) ?? "generic",
+			iconUrl: s,
+			kind: i ? "extension-action" : "built-in",
+			label: o,
+			missing: !0,
+			parts: Object.freeze([]),
+			tooltip: m(t, n, a, o)
+		});
+	}, b = (e, n, r) => {
+		let i = ya.get(n);
+		if (!i) return Object.freeze([]);
+		let a = [];
+		for (let e of i) {
+			let t = Ha(r, `#${e.nodeId}`);
+			if (!Ta(t) || !ao(t)) return null;
+			a.push(Object.freeze({
+				node: t,
+				specification: e
+			}));
+		}
+		return Object.freeze(a.map(({ node: n, specification: i }) => {
+			let a = io(Ua(n, "label") || Ba(n, "label"), 200, i.nodeId), o = p(e, i.nodeId, null, n, !1) || i.fallbackLabel;
+			return Object.freeze({
+				disabled: uo(r) || uo(n),
+				handle: t(n),
+				icon: i.icon,
+				iconUrl: v(i.nodeId, n),
+				kind: "built-in",
+				label: o,
+				tooltip: m(i.nodeId, null, n, o),
+				valueText: i.displayLabel ? a : ""
+			});
+		}));
+	};
+	return {
+		readWidgetEntryForId: (n, r, i) => {
+			let a = n.has(i), c = a ? s(r, i) : null;
+			if (!a || o(r, i, c)) return Object.freeze({
+				node: null,
+				widget: y(r, i, null, !1)
+			});
+			let l = Va(e(), i);
+			if (!Ta(l) || !ao(l)) return Object.freeze({
+				node: null,
+				widget: y(r, i, c)
+			});
+			let u = c?.webExtension === !0 || Pa(r, i), d = u ? Object.freeze([]) : b(r, i, l);
+			if (d === null) return Object.freeze({
+				node: l,
+				widget: y(r, i, c)
+			});
+			let f = t(l);
+			if (u) {
+				let e = oo(l), t = e ? co(e) : Object.freeze({
+					background: "",
+					text: "",
+					textColor: ""
+				}), n = lo(l) || p(r, i, c, l, !0);
+				return Object.freeze({
+					node: l,
+					widget: Object.freeze({
+						badgeBackground: t.background,
+						badgeText: t.text,
+						badgeTextColor: t.textColor,
+						disabled: uo(e || l),
+						handle: f,
+						icon: "extension",
+						iconUrl: e ? so(e) : "",
+						kind: "extension-action",
+						label: n,
+						missing: !1,
+						parts: Object.freeze([]),
+						tooltip: m(i, c, l, n)
+					})
+				});
+			}
+			let h = p(r, i, c, l, !1);
+			return Object.freeze({
+				node: l,
+				widget: Object.freeze({
+					badgeBackground: "",
+					badgeText: "",
+					badgeTextColor: "",
+					disabled: uo(l),
+					handle: f,
+					icon: ba.get(i) ?? "generic",
+					iconUrl: v(i, l),
+					kind: "built-in",
+					label: h,
+					missing: !1,
+					parts: d,
+					tooltip: m(i, c, l, h)
+				})
+			});
+		},
+		paletteEntryForWidgetId: (e, t) => {
+			let n = s(e, t);
+			if (o(e, t, n)) return null;
+			let r = n?.webExtension === !0 || Pa(e, t), i = l(t), a = r && i ? oo(i) : null, c = r ? a ? so(a) : "" : v(t, i), u = (r && i && ao(i) ? lo(i) : "") || p(e, t, n, i, r);
+			return Object.freeze({
+				featureGroup: "",
+				icon: r ? "extension" : ba.get(t) ?? "generic",
+				iconUrl: c,
+				kind: r ? "extension-action" : "built-in",
+				label: u
+			});
+		},
+		dispose() {
+			i = null, a = null;
+		}
+	};
+}
 // src/firefox/customize-layout/contracts.ts
-var Go = Object.freeze(["row", "column"]), Ko = Object.freeze(["none", "standard"]), qo = Object.freeze([
+var bo = Object.freeze(["row", "column"]), xo = Object.freeze(["none", "standard"]), So = Object.freeze([
 	"center",
 	"expanded",
 	"padding"
-]), Jo = Object.freeze([
+]), Co = Object.freeze([
 	"separator",
 	"spacer",
 	"spring"
-]), Yo = Object.freeze({
+]), wo = Object.freeze({
 	adoptedMaxEntries: 64,
 	containerMaxDepth: 3,
 	directMaxEntries: 48,
@@ -6994,33 +6981,33 @@ var Go = Object.freeze(["row", "column"]), Ko = Object.freeze(["none", "standard
 	serializedMaxLength: 16384,
 	totalMaxNodes: 128,
 	widgetIdMaxLength: 128
-}), Xo = /^[A-Za-z0-9_.-]{1,128}$/u, Zo = /^layout-([1-9][0-9]{0,5})$/u, Qo = new Set(Go), $o = new Set(Ko), es = new Set(qo), ts = new Set(Jo), ns = new Set([
+}), To = /^[A-Za-z0-9_.-]{1,128}$/u, Eo = /^layout-([1-9][0-9]{0,5})$/u, Do = new Set(bo), Oo = new Set(xo), ko = new Set(So), Ao = new Set(Co), jo = new Set([
 	"id",
 	"kind",
 	"source"
-]), rs = new Set([
+]), Mo = new Set([
 	"instanceId",
 	"style",
 	"target",
 	"type"
-]), is = new Set([
+]), No = new Set([
 	"children",
 	"direction",
 	"instanceId",
 	"padding",
 	"type"
-]), as = new Set([
+]), Po = new Set([
 	"children",
 	"instanceId",
 	"kind",
 	"type"
-]), os = new Set([
+]), Fo = new Set([
 	"adopted",
 	"allowMultiplePlacements",
 	"nextInstance",
 	"version",
 	"zones"
-]), ss = new Set(Ze);
+]), Io = new Set(Ze);
 function Q(e) {
 	let t = Error(e);
 	return t.name = "FenneviaComposableLayoutError", Object.defineProperties(t, {
@@ -7034,109 +7021,109 @@ function Q(e) {
 		}
 	}), t;
 }
-function cs(e) {
+function Lo(e) {
 	return typeof e == "object" && !!e;
 }
-function ls(e, t) {
+function Ro(e, t) {
 	return Object.keys(e).every((e) => t.has(e));
 }
-function us(e) {
-	return typeof e == "string" && Qo.has(e);
+function zo(e) {
+	return typeof e == "string" && Do.has(e);
 }
-function ds(e) {
-	return typeof e == "string" && $o.has(e);
+function Bo(e) {
+	return typeof e == "string" && Oo.has(e);
 }
-function fs(e) {
-	return typeof e == "string" && ts.has(e);
+function Vo(e) {
+	return typeof e == "string" && Ao.has(e);
 }
-function ps(e) {
-	return typeof e == "string" && es.has(e);
+function Ho(e) {
+	return typeof e == "string" && ko.has(e);
 }
-function ms(e) {
-	return typeof e == "string" && Xo.test(e);
+function Uo(e) {
+	return typeof e == "string" && To.test(e);
 }
-function hs(e) {
+function Wo(e) {
 	if (typeof e != "string") return !1;
-	let t = Zo.exec(e);
+	let t = Eo.exec(e);
 	if (!t) return !1;
 	let n = Number(t[1]);
-	return Number.isSafeInteger(n) && n > 0 && n <= Yo.instanceMax;
+	return Number.isSafeInteger(n) && n > 0 && n <= wo.instanceMax;
 }
-function gs(e) {
-	let t = Zo.exec(e);
+function Go(e) {
+	let t = Eo.exec(e);
 	return t ? Number(t[1]) : 0;
 }
-function _s(e) {
-	if (!cs(e) || !ls(e, ns)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID");
-	if (e.source === "firefox" && ms(e.id) && e.kind === void 0) return Object.freeze({
+function Ko(e) {
+	if (!Lo(e) || !Ro(e, jo)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID");
+	if (e.source === "firefox" && Uo(e.id) && e.kind === void 0) return Object.freeze({
 		id: e.id,
 		source: "firefox"
 	});
-	if (e.source === "project" && typeof e.id == "string" && et.has(e.id) && e.kind === void 0) return Object.freeze({
+	if (e.source === "project" && typeof e.id == "string" && $e.has(e.id) && e.kind === void 0) return Object.freeze({
 		id: e.id,
 		source: "project"
 	});
-	if (e.source === "special" && fs(e.kind) && e.id === void 0) return Object.freeze({
+	if (e.source === "special" && Vo(e.kind) && e.id === void 0) return Object.freeze({
 		kind: e.kind,
 		source: "special"
 	});
 	throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID");
 }
-function vs(e) {
+function qo(e) {
 	return e.source === "special" ? null : `${e.source}:${e.id}`;
 }
-function ys(e, t) {
+function Jo(e, t) {
 	if (t !== void 0) {
-		if (e.source !== "project" || !It(e.id, t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_STYLE_INVALID");
-		return t === Ft(e.id) ? void 0 : t;
+		if (e.source !== "project" || !kt(e.id, t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_STYLE_INVALID");
+		return t === Ot(e.id) ? void 0 : t;
 	}
 }
-function bs(e) {
+function Yo(e) {
 	if (e !== void 0 && e !== "none") {
 		if (e === "standard") return e;
 		throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PADDING_INVALID");
 	}
 }
-function xs(e) {
+function Xo(e) {
 	return e.source === "project" && e.id === "customize-shell";
 }
-function Ss(e) {
-	return e.source === "project" && ut.has(e.id);
+function Zo(e) {
+	return e.source === "project" && lt.has(e.id);
 }
-function Cs(e) {
-	if (!Array.isArray(e) || e.length > Yo.containerMaxDepth + 1 || e.some((e) => !Number.isSafeInteger(e) || e < 0)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
+function Qo(e) {
+	if (!Array.isArray(e) || e.length > wo.containerMaxDepth + 1 || e.some((e) => !Number.isSafeInteger(e) || e < 0)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
 	return e;
 }
-function ws(e, t, n, r = Yo.directMaxEntries) {
+function $o(e, t, n, r = wo.directMaxEntries) {
 	if (!Array.isArray(e) || e.length > r) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODES_INVALID");
 	let i = [];
 	for (let r of e) {
-		if (!cs(r)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
-		if (n.totalNodes += 1, n.totalNodes > Yo.totalMaxNodes) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
-		if (!hs(r.instanceId) || n.instanceIds.has(r.instanceId)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INSTANCE_INVALID");
-		if (n.instanceIds.add(r.instanceId), n.maxInstance = Math.max(n.maxInstance, gs(r.instanceId)), r.type === "item" && ls(r, rs)) {
-			let e = _s(r.target), t = ys(e, r.style), a = vs(e);
-			a && n.targetCounts.set(a, (n.targetCounts.get(a) ?? 0) + 1), xs(e) && (n.customizeCount += 1), i.push(Object.freeze({
+		if (!Lo(r)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
+		if (n.totalNodes += 1, n.totalNodes > wo.totalMaxNodes) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
+		if (!Wo(r.instanceId) || n.instanceIds.has(r.instanceId)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INSTANCE_INVALID");
+		if (n.instanceIds.add(r.instanceId), n.maxInstance = Math.max(n.maxInstance, Go(r.instanceId)), r.type === "item" && Ro(r, Mo)) {
+			let e = Ko(r.target), t = Jo(e, r.style), a = qo(e);
+			a && n.targetCounts.set(a, (n.targetCounts.get(a) ?? 0) + 1), Xo(e) && (n.customizeCount += 1), i.push(Object.freeze({
 				instanceId: r.instanceId,
 				...t ? { style: t } : {},
 				target: e,
 				type: "item"
 			}));
-		} else if (r.type === "container" && ls(r, is) && us(r.direction)) {
-			let e = bs(r.padding), a = t + 1;
-			if (a > Yo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
+		} else if (r.type === "container" && Ro(r, No) && zo(r.direction)) {
+			let e = Yo(r.padding), a = t + 1;
+			if (a > wo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
 			i.push(Object.freeze({
-				children: ws(r.children, a, n),
+				children: $o(r.children, a, n),
 				direction: r.direction,
 				instanceId: r.instanceId,
 				...e ? { padding: e } : {},
 				type: "container"
 			}));
-		} else if (r.type === "wrapper" && ls(r, as) && ps(r.kind)) {
+		} else if (r.type === "wrapper" && Ro(r, Po) && Ho(r.kind)) {
 			let e = t + 1;
-			if (e > Yo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
+			if (e > wo.containerMaxDepth) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DEPTH_INVALID");
 			i.push(Object.freeze({
-				children: ws(r.children, e, n, 1),
+				children: $o(r.children, e, n, 1),
 				instanceId: r.instanceId,
 				kind: r.kind,
 				type: "wrapper"
@@ -7145,15 +7132,15 @@ function ws(e, t, n, r = Yo.directMaxEntries) {
 	}
 	return Object.freeze(i);
 }
-function Ts(e, t) {
+function es(e, t) {
 	for (let [n, r] of t) {
 		if (r <= 1) continue;
 		let [t, i] = n.split(":", 2);
-		if (!e || t === "project" && ut.has(i)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DUPLICATE_INVALID");
+		if (!e || t === "project" && lt.has(i)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_DUPLICATE_INVALID");
 	}
 }
-function Es(e) {
-	if (!cs(e) || !ls(e, os) || e.version !== 2 || typeof e.allowMultiplePlacements != "boolean" || !Number.isSafeInteger(e.nextInstance) || e.nextInstance < 1 || e.nextInstance > Yo.instanceMax || !Array.isArray(e.adopted) || e.adopted.length > Yo.adoptedMaxEntries || e.adopted.some((e) => !ms(e)) || new Set(e.adopted).size !== e.adopted.length || !cs(e.zones) || !ls(e.zones, ss) || Ze.some((t) => !Array.isArray(e.zones?.[t]))) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INVALID");
+function ts(e) {
+	if (!Lo(e) || !Ro(e, Fo) || e.version !== 2 || typeof e.allowMultiplePlacements != "boolean" || !Number.isSafeInteger(e.nextInstance) || e.nextInstance < 1 || e.nextInstance > wo.instanceMax || !Array.isArray(e.adopted) || e.adopted.length > wo.adoptedMaxEntries || e.adopted.some((e) => !Uo(e)) || new Set(e.adopted).size !== e.adopted.length || !Lo(e.zones) || !Ro(e.zones, Io) || Ze.some((t) => !Array.isArray(e.zones?.[t]))) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INVALID");
 	let t = {
 		customizeCount: 0,
 		instanceIds: new Set(),
@@ -7161,9 +7148,9 @@ function Es(e) {
 		targetCounts: new Map(),
 		totalNodes: 0
 	}, n = [];
-	for (let r of Ze) n.push([r, ws(e.zones[r], 0, t)]);
+	for (let r of Ze) n.push([r, $o(e.zones[r], 0, t)]);
 	if (t.customizeCount < 1) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_CUSTOMIZE_REQUIRED");
-	if (Ts(e.allowMultiplePlacements, t.targetCounts), e.nextInstance <= t.maxInstance) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INSTANCE_INVALID");
+	if (es(e.allowMultiplePlacements, t.targetCounts), e.nextInstance <= t.maxInstance) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INSTANCE_INVALID");
 	return Object.freeze({
 		adopted: Object.freeze([...e.adopted]),
 		allowMultiplePlacements: e.allowMultiplePlacements,
@@ -7172,10 +7159,10 @@ function Es(e) {
 		zones: Object.freeze(Object.fromEntries(n))
 	});
 }
-function Ds(e, t) {
+function ns(e, t) {
 	let n = `layout-${t.value++}`;
 	if (e.type === "item") {
-		let t = _s(e.target), r = ys(t, e.style);
+		let t = Ko(e.target), r = Jo(t, e.style);
 		return Object.freeze({
 			instanceId: n,
 			...r ? { style: r } : {},
@@ -7183,31 +7170,31 @@ function Ds(e, t) {
 			type: "item"
 		});
 	}
-	if (e.type === "container" && us(e.direction) && Array.isArray(e.children)) {
-		let r = bs(e.padding);
+	if (e.type === "container" && zo(e.direction) && Array.isArray(e.children)) {
+		let r = Yo(e.padding);
 		return Object.freeze({
-			children: Object.freeze(e.children.map((e) => Ds(e, t))),
+			children: Object.freeze(e.children.map((e) => ns(e, t))),
 			direction: e.direction,
 			instanceId: n,
 			...r ? { padding: r } : {},
 			type: "container"
 		});
 	}
-	if (e.type === "wrapper" && ps(e.kind) && Array.isArray(e.children)) return Object.freeze({
-		children: Object.freeze(e.children.map((e) => Ds(e, t))),
+	if (e.type === "wrapper" && Ho(e.kind) && Array.isArray(e.children)) return Object.freeze({
+		children: Object.freeze(e.children.map((e) => ns(e, t))),
 		instanceId: n,
 		kind: e.kind,
 		type: "wrapper"
 	});
 	throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
 }
-function Os(e, t = {}) {
+function rs(e, t = {}) {
 	let n = { value: 1 }, r = [];
 	for (let t of Ze) {
 		let i = e[t] ?? [];
-		r.push([t, Object.freeze(i.map((e) => Ds(e, n)))]);
+		r.push([t, Object.freeze(i.map((e) => ns(e, n)))]);
 	}
-	return Es({
+	return ts({
 		adopted: t.adopted ?? [],
 		allowMultiplePlacements: t.allowMultiplePlacements ?? !1,
 		nextInstance: n.value,
@@ -7215,100 +7202,91 @@ function Os(e, t = {}) {
 		zones: Object.fromEntries(r)
 	});
 }
-function ks(e) {
-	if (typeof e != "string" || e === "" || e.length > Yo.serializedMaxLength) return null;
+function is(e) {
+	if (typeof e != "string" || e === "" || e.length > wo.serializedMaxLength) return null;
 	try {
-		return Es(JSON.parse(e));
+		return ts(JSON.parse(e));
 	} catch {
 		return null;
 	}
 }
-function As(e) {
-	let t = JSON.stringify(Es(e));
-	if (t.length > Yo.serializedMaxLength) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
+function as(e) {
+	let t = JSON.stringify(ts(e));
+	if (t.length > wo.serializedMaxLength) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
 	return t;
 }
-function js(e) {
+function os(e) {
 	return e.type === "item" ? {
 		instanceId: e.instanceId,
 		...e.style ? { style: e.style } : {},
 		target: e.target,
 		type: "item"
 	} : e.type === "container" ? {
-		children: e.children.map(js),
+		children: e.children.map(os),
 		direction: e.direction,
 		instanceId: e.instanceId,
 		...e.padding ? { padding: e.padding } : {},
 		type: "container"
 	} : {
-		children: e.children.map(js),
+		children: e.children.map(os),
 		instanceId: e.instanceId,
 		kind: e.kind,
 		type: "wrapper"
 	};
 }
-function Ms(e) {
+function ss(e) {
 	return {
 		adopted: [...e.adopted],
 		allowMultiplePlacements: e.allowMultiplePlacements,
 		nextInstance: e.nextInstance,
 		version: 2,
-		zones: Object.fromEntries(Ze.map((t) => [t, e.zones[t].map(js)]))
+		zones: Object.fromEntries(Ze.map((t) => [t, e.zones[t].map(os)]))
 	};
 }
-function Ns(e) {
+function cs(e) {
 	if (typeof e != "string" || !Ze.includes(e)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_ZONE_INVALID");
 	return e;
 }
-function Ps(e, t, n) {
-	Cs(n);
-	let r = e.zones[Ns(t)], i = Yo.directMaxEntries;
+function ls(e, t, n) {
+	Qo(n);
+	let r = e.zones[cs(t)], i = wo.directMaxEntries;
 	for (let e of n) {
 		if (e >= r.length) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
 		let t = r[e];
 		if (t.type === "item") throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PARENT_INVALID");
-		r = t.children, i = t.type === "wrapper" ? 1 : Yo.directMaxEntries;
+		r = t.children, i = t.type === "wrapper" ? 1 : wo.directMaxEntries;
 	}
 	return Object.freeze({
 		children: r,
 		maxEntries: i
 	});
 }
-function Fs(e, t, n) {
-	return Ps(e, t, n).children;
+function us(e, t, n) {
+	return ls(e, t, n).children;
 }
-function Is(e, t, n = !1) {
+function ds(e, t, n = !1) {
 	if (!Number.isSafeInteger(e) || e < 0 || e > (n ? t : t - 1)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_INDEX_INVALID");
 	return e;
 }
-function Ls(e, t) {
-	let n = Cs(t.path);
+function fs(e, t) {
+	let n = Qo(t.path);
 	if (n.length === 0) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
-	let r = Fs(e, Ns(t.zone), n.slice(0, -1));
-	return r[Is(n.at(-1), r.length)];
+	let r = us(e, cs(t.zone), n.slice(0, -1));
+	return r[ds(n.at(-1), r.length)];
 }
-function Rs(e, t) {
-	return ws([Ls(Ms(Es(e)), t)], 0, {
-		customizeCount: 0,
-		instanceIds: new Set(),
-		maxInstance: 0,
-		targetCounts: new Map(),
-		totalNodes: 0
-	})[0];
+function ps(e) {
+	return ts(e);
 }
-function zs(e) {
-	return Es(e);
-}
-function Bs(e, t) {
-	if (e.nextInstance > Yo.instanceMax) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
+function ms(e, t) {
+	if (e.nextInstance > wo.instanceMax) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
 	return {
 		instanceId: `layout-${e.nextInstance++}`,
-		target: _s(t),
+		target: Ko(t),
 		type: "item"
 	};
 }
-function Vs(e, t) {
-	if (e.nextInstance > Yo.instanceMax || !us(t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
+function hs(e, t) {
+	if (e.nextInstance > wo.instanceMax || !zo(t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
 	return {
 		children: [],
 		direction: t,
@@ -7316,8 +7294,8 @@ function Vs(e, t) {
 		type: "container"
 	};
 }
-function Hs(e, t) {
-	if (e.nextInstance > Yo.instanceMax || !ps(t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
+function gs(e, t) {
+	if (e.nextInstance > wo.instanceMax || !Ho(t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
 	return {
 		children: [],
 		instanceId: `layout-${e.nextInstance++}`,
@@ -7325,33 +7303,33 @@ function Hs(e, t) {
 		type: "wrapper"
 	};
 }
-function Us(e) {
+function _s(e) {
 	if (e.children.length >= e.maxEntries) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_CONTAINER_FULL");
 }
-function Ws(e, t, n) {
-	let r = Ms(Es(e)), i = Ps(r, Ns(n.zone), n.parentPath), { children: a } = i;
-	return Is(n.index, a.length, !0), Us(i), a.splice(n.index, 0, Bs(r, _s(t))), zs(r);
+function vs(e, t, n) {
+	let r = ss(ts(e)), i = ls(r, cs(n.zone), n.parentPath), { children: a } = i;
+	return ds(n.index, a.length, !0), _s(i), a.splice(n.index, 0, ms(r, Ko(t))), ps(r);
 }
-function Gs(e, t, n) {
-	let r = Ms(Es(e)), i = Ps(r, Ns(n.zone), n.parentPath), { children: a } = i;
-	return Is(n.index, a.length, !0), Us(i), a.splice(n.index, 0, Vs(r, t)), zs(r);
+function ys(e, t, n) {
+	let r = ss(ts(e)), i = ls(r, cs(n.zone), n.parentPath), { children: a } = i;
+	return ds(n.index, a.length, !0), _s(i), a.splice(n.index, 0, hs(r, t)), ps(r);
 }
-function Ks(e, t, n) {
-	let r = Ms(Es(e)), i = Ps(r, Ns(n.zone), n.parentPath), { children: a } = i;
-	return Is(n.index, a.length, !0), Us(i), a.splice(n.index, 0, Hs(r, t)), zs(r);
+function bs(e, t, n) {
+	let r = ss(ts(e)), i = ls(r, cs(n.zone), n.parentPath), { children: a } = i;
+	return ds(n.index, a.length, !0), _s(i), a.splice(n.index, 0, gs(r, t)), ps(r);
 }
-function qs(e, t) {
-	let n = Ms(Es(e)), r = Cs(t.path);
+function xs(e, t) {
+	let n = ss(ts(e)), r = Qo(t.path);
 	if (r.length === 0) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
-	let i = Fs(n, Ns(t.zone), r.slice(0, -1));
-	return i.splice(Is(r.at(-1), i.length), 1), zs(n);
+	let i = us(n, cs(t.zone), r.slice(0, -1));
+	return i.splice(ds(r.at(-1), i.length), 1), ps(n);
 }
-function Js(e, t) {
+function Ss(e, t) {
 	return e.length <= t.length && e.every((e, n) => e === t[n]);
 }
-function Ys(e, t) {
+function Cs(e, t) {
 	let n = t.slice(0, -1);
-	if (Js(n, e) && e.length > n.length) {
+	if (Ss(n, e) && e.length > n.length) {
 		let r = n.length;
 		if (e[r] > t.at(-1)) {
 			let t = [...e];
@@ -7360,54 +7338,47 @@ function Ys(e, t) {
 	}
 	return e;
 }
-function Xs(e, t, n) {
-	let r = Es(e), i = Cs(t.path), a = Cs(n.parentPath);
+function ws(e, t, n) {
+	let r = ts(e), i = Qo(t.path), a = Qo(n.parentPath);
 	if (i.length === 0) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PATH_INVALID");
-	if (t.zone === n.zone && Js(i, a)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_CYCLE_INVALID");
-	let o = Ms(r);
-	Ls(o, t), Fs(o, Ns(n.zone), a);
-	let s = i.slice(0, -1), c = Fs(o, Ns(t.zone), s), l = Is(i.at(-1), c.length), [u] = c.splice(l, 1), d = t.zone === n.zone ? Ys(a, i) : a, f = Ps(o, Ns(n.zone), d), { children: p } = f, m = n.index;
-	return t.zone === n.zone && s.length === a.length && s.every((e, t) => e === a[t]) && l < m && --m, Is(m, p.length, !0), Us(f), p.splice(m, 0, u), zs(o);
+	if (t.zone === n.zone && Ss(i, a)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_CYCLE_INVALID");
+	let o = ss(r);
+	fs(o, t), us(o, cs(n.zone), a);
+	let s = i.slice(0, -1), c = us(o, cs(t.zone), s), l = ds(i.at(-1), c.length), [u] = c.splice(l, 1), d = t.zone === n.zone ? Cs(a, i) : a, f = ls(o, cs(n.zone), d), { children: p } = f, m = n.index;
+	return t.zone === n.zone && s.length === a.length && s.every((e, t) => e === a[t]) && l < m && --m, ds(m, p.length, !0), _s(f), p.splice(m, 0, u), ps(o);
 }
-function Zs(e, t) {
+function Ts(e, t) {
 	if (typeof t != "boolean") throw Q("FENNEVIA_COMPOSABLE_LAYOUT_MULTIPLE_INVALID");
-	return Es({
+	return ts({
 		...e,
 		allowMultiplePlacements: t
 	});
 }
-function Qs(e, t, n) {
-	if (!us(n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
-	let r = Ms(Es(e)), i = Ls(r, t);
+function Es(e, t, n) {
+	if (!zo(n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_NODE_INVALID");
+	let r = ss(ts(e)), i = fs(r, t);
 	if (i.type !== "container") throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PARENT_INVALID");
-	return i.direction = n, zs(r);
+	return i.direction = n, ps(r);
 }
-function $s(e, t, n) {
-	if (!ds(n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PADDING_INVALID");
-	let r = Ms(Es(e)), i = Ls(r, t);
+function Ds(e, t, n) {
+	if (!Bo(n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PADDING_INVALID");
+	let r = ss(ts(e)), i = fs(r, t);
 	if (i.type !== "container") throw Q("FENNEVIA_COMPOSABLE_LAYOUT_PARENT_INVALID");
-	return n === "none" ? delete i.padding : i.padding = n, zs(r);
+	return n === "none" ? delete i.padding : i.padding = n, ps(r);
 }
-function ec(e, t, n) {
-	let r = Ms(Es(e)), i = Ls(r, t);
-	if (i.type !== "item" || i.target.source !== "project" || !It(i.target.id, n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_STYLE_INVALID");
-	return n === Ft(i.target.id) ? delete i.style : i.style = n, zs(r);
+function Os(e, t, n) {
+	let r = ss(ts(e)), i = fs(r, t);
+	if (i.type !== "item" || i.target.source !== "project" || !kt(i.target.id, n)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_STYLE_INVALID");
+	return n === Ot(i.target.id) ? delete i.style : i.style = n, ps(r);
 }
-function tc(e, t) {
-	for (let n of e) t(n), n.type !== "item" && tc(n.children, t);
+function ks(e, t) {
+	for (let n of e) t(n), n.type !== "item" && ks(n.children, t);
 }
-function nc(e, t) {
-	let n = _s(t), r = vs(n), i = 0;
-	for (let t of Ze) tc(e.zones[t], (e) => {
-		e.type === "item" && (r === null ? e.target.source === "special" && n.source === "special" && e.target.kind === n.kind : vs(e.target) === r) && (i += 1);
-	});
-	return i;
-}
-function rc(e, t) {
-	let n = _s(t), r = vs(n), i = (e, t, a) => {
+function As(e, t) {
+	let n = Ko(t), r = qo(n), i = (e, t, a) => {
 		for (let [o, s] of e.entries()) {
 			let e = [...a, o];
-			if (s.type === "item" && (r === null ? s.target.source === "special" && n.source === "special" && s.target.kind === n.kind : vs(s.target) === r)) return Object.freeze({
+			if (s.type === "item" && (r === null ? s.target.source === "special" && n.source === "special" && s.target.kind === n.kind : qo(s.target) === r)) return Object.freeze({
 				path: Object.freeze(e),
 				zone: t
 			});
@@ -7424,36 +7395,15 @@ function rc(e, t) {
 	}
 	return null;
 }
-function ic(e, t) {
-	if (!ms(t)) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TARGET_INVALID");
-	if (e.adopted.includes(t)) return e;
-	if (e.adopted.length >= Yo.adoptedMaxEntries) throw Q("FENNEVIA_COMPOSABLE_LAYOUT_TOO_LARGE");
-	return Es({
-		...e,
-		adopted: [...e.adopted, t]
-	});
+function js(e) {
+	return Zo(Ko(e));
 }
-function ac(e, t) {
-	return e.adopted.includes(t) ? Es({
-		...e,
-		adopted: e.adopted.filter((e) => e !== t)
-	}) : e;
-}
-function oc(e, t) {
-	return nc(e, {
-		id: t,
-		source: "firefox"
-	}) > 0;
-}
-function sc(e) {
-	return Ss(_s(e));
-}
-function cc(e, t) {
-	let n = Es(e);
+function Ms(e, t) {
+	let n = ts(e);
 	for (let e of Ze) {
 		if (!t[e]) continue;
 		let r = !1;
-		if (tc(n.zones[e], (e) => {
+		if (ks(n.zones[e], (e) => {
 			e.type === "item" && e.target.source === "project" && e.target.id === "customize-shell" && (r = !0);
 		}), r) return !0;
 	}
@@ -7467,22 +7417,22 @@ var $ = (e, t) => Object.freeze({
 		source: "project"
 	}),
 	type: "item"
-}), lc = (e, t) => Object.freeze({
+}), Ns = (e, t) => Object.freeze({
 	children: Object.freeze(t ? [t] : []),
 	kind: e,
 	type: "wrapper"
-}), uc = (e, t, ...n) => Object.freeze({
+}), Ps = (e, t, ...n) => Object.freeze({
 	children: Object.freeze(n),
 	direction: e,
 	padding: t,
 	type: "container"
-}), dc = (e) => Object.freeze({
+}), Fs = (e) => Object.freeze({
 	target: Object.freeze({
 		kind: e,
 		source: "special"
 	}),
 	type: "item"
-}), fc = (e) => e.type === "widget" ? Object.freeze({
+}), Is = (e) => e.type === "widget" ? Object.freeze({
 	id: e.id,
 	source: "firefox"
 }) : e.type === "fennevia" ? Object.freeze({
@@ -7491,21 +7441,33 @@ var $ = (e, t) => Object.freeze({
 }) : Object.freeze({
 	kind: e.kind,
 	source: "special"
-}), pc = (e) => Object.freeze(e.map((e) => Object.freeze({
-	target: fc(e),
-	type: "item"
-})));
-function mc(e = "tabs-left") {
+});
+function Ls(e, t, n, r = []) {
+	let i = n.map((e) => ({
+		target: Is(e),
+		type: "item"
+	}));
+	return t.length + i.length + r.length > wo.directMaxEntries ? [
+		...t,
+		Ps(e, "none", ...i),
+		...r
+	] : [
+		...t,
+		...i,
+		...r
+	];
+}
+function Rs(e = "tabs-left") {
 	let t = e === "tabs-left" ? "left" : "right", n = t === "left" ? "right" : "left", r = {
 		left: Object.freeze([]),
 		right: Object.freeze([])
 	};
 	return r[t] = Object.freeze([
-		uc("row", "standard", lc("expanded", $("address-launcher", "with-site-status"))),
-		lc("expanded", $("tabs", "with-new-tab")),
-		dc("separator")
-	]), r[n] = Object.freeze([lc("expanded", $("bookmarks"))]), Os({
-		bottom: [lc("expanded", lc("center", $("downloads-status")))],
+		Ps("row", "standard", Ns("expanded", $("address-launcher", "with-site-status"))),
+		Ns("expanded", $("tabs", "with-new-tab")),
+		Fs("separator")
+	]), r[n] = Object.freeze([Ns("expanded", $("bookmarks"))]), rs({
+		bottom: [Ns("expanded", Ns("center", $("downloads-status")))],
 		left: r.left,
 		right: r.right,
 		top: [
@@ -7514,7 +7476,7 @@ function mc(e = "tabs-left") {
 			$("reload-stop"),
 			$("home"),
 			$("trust"),
-			lc("expanded"),
+			Ns("expanded"),
 			$("show-downloads"),
 			$("extensions"),
 			$("settings"),
@@ -7527,26 +7489,22 @@ function mc(e = "tabs-left") {
 		]
 	});
 }
-function hc(e, t) {
-	let n = t === "tabs-left" ? "left" : "right", r = n === "left" ? "right" : "left", i = {
-		left: pc(e.zones.left),
-		right: pc(e.zones.right)
-	};
-	return i[n] = Object.freeze([
+function zs(e, t) {
+	let n = t === "tabs-left" ? "left" : "right", r = n === "left" ? "right" : "left", i = Ls("column", [
 		$("trust"),
 		$("address-launcher"),
-		lc("expanded", $("tabs")),
-		...i[n]
-	]), i[r] = Object.freeze([lc("expanded", $("bookmarks")), ...i[r]]), Os({
-		bottom: [$("downloads-status"), ...pc(e.zones.bottom)],
-		left: i.left,
-		right: i.right,
-		top: [
+		Ns("expanded", $("tabs"))
+	], e.zones[n]), a = Ls("column", [Ns("expanded", $("bookmarks"))], e.zones[r]);
+	return rs({
+		bottom: Ls("row", [$("downloads-status")], e.zones.bottom),
+		left: n === "left" ? i : a,
+		right: n === "right" ? i : a,
+		top: Ls("row", [
 			$("back"),
 			$("forward"),
 			$("reload-stop"),
-			$("home"),
-			...pc(e.zones.top),
+			$("home")
+		], e.zones.top, [
 			$("extensions"),
 			$("settings"),
 			$("customize-shell"),
@@ -7555,342 +7513,11 @@ function hc(e, t) {
 			$("minimize-window"),
 			$("toggle-maximize-window"),
 			$("close-window")
-		]
+		])
 	}, { adopted: e.adopted });
 }
-// src/firefox/settings/model.ts
-var gc = 65536, _c = class extends Error {
-	status;
-	constructor(e) {
-		super("FENNEVIA_SETTINGS_FILE_" + e.toUpperCase().replaceAll("-", "_")), this.name = "FenneviaSettingsFileError", this.status = e;
-	}
-};
-function vc(e) {
-	if (Sc(e.layout).some((e) => Ua.has(e) || fo(e) !== null)) throw new _c("invalid");
-	let t = e.panels;
-	if (!cc(e.layout, {
-		top: !0,
-		left: t.leftPanelEnabled,
-		right: t.rightPanelEnabled,
-		bottom: t.bottomPanelEnabled
-	})) throw new _c("invalid");
-	return Object.freeze(e);
-}
-function yc(e) {
-	if (typeof e != "string") throw new _c("invalid");
-	if (e.length > 65536 || new TextEncoder().encode(e).byteLength > 65536) throw new _c("too-large");
-	let t;
-	try {
-		t = JSON.parse(e.replace(/^\uFEFF/u, ""));
-	} catch {
-		throw new _c("invalid");
-	}
-	if (!t || typeof t != "object" || Array.isArray(t) || t.format !== "fennevia-settings") throw new _c("invalid");
-	if (t.version !== 1) throw new _c("unsupported");
-	if (!Object.keys(t).every((e) => [
-		"format",
-		"version",
-		"layout",
-		"style",
-		"panels"
-	].includes(e))) throw new _c("invalid");
-	let n = ks(JSON.stringify(t.layout)), r = Mn(JSON.stringify(t.style)), i = Ln(JSON.stringify(t.panels));
-	if (!n || !r || !i) throw new _c("invalid");
-	return vc({
-		layout: Object.freeze({
-			...n,
-			adopted: Object.freeze([])
-		}),
-		style: r,
-		panels: i
-	});
-}
-function bc(e) {
-	vc(e);
-	let t = JSON.stringify({
-		format: "fennevia-settings",
-		version: 1,
-		layout: JSON.parse(As({
-			...e.layout,
-			adopted: []
-		})),
-		style: JSON.parse(Nn(e.style)),
-		panels: JSON.parse(Rn(e.panels))
-	}, null, 2) + "\n";
-	return yc(t), t;
-}
-function xc(e) {
-	let t = (e) => e.flatMap((e) => e.type === "item" ? [e] : t(e.children));
-	return Object.freeze(Object.values(e.zones).flatMap(t));
-}
-function Sc(e) {
-	return Object.freeze([...new Set(xc(e).flatMap((e) => e.target.source === "firefox" ? [e.target.id] : []))]);
-}
-// src/firefox/settings/native.ts
-var Cc = class extends Error {
-	constructor() {
-		super("FENNEVIA_SETTINGS_NATIVE_UNAVAILABLE");
-	}
-};
-function wc(e, t, n) {
-	let r = e[t];
-	if (!X(r)) throw new Cc();
-	return Reflect.apply(r, e, n);
-}
-function Tc(e) {
-	let t = ro(e), n = no(e);
-	if (!t || !n || !X(t.prefHasUserValue) || !X(n.getPlacementOfWidget) || !X(n.addWidgetToArea) || !X(n.removeWidgetFromArea)) throw new Cc();
-	return Object.freeze({
-		read(e) {
-			if (!wc(t, "prefHasUserValue", [e])) return null;
-			let n = wc(t, "getStringPref", [e]);
-			if (typeof n != "string") throw new Cc();
-			return n;
-		},
-		write(e, n) {
-			n === null ? wc(t, "clearUserPref", [e]) : wc(t, "setStringPref", [e, n]);
-		},
-		exists(t) {
-			if (Ua.has(t) || fo(t) !== null) return !1;
-			let r = n.areas;
-			if (!Array.isArray(r)) throw new Cc();
-			for (let e of r) {
-				if (typeof e != "string") throw new Cc();
-				let r = wc(n, "getWidgetIdsInArea", [e]);
-				if (!Array.isArray(r)) throw new Cc();
-				if (r.includes(t)) return !0;
-			}
-			let i = e.gNavToolbox;
-			if (!Y(i) || !Y(i.palette)) throw new Cc();
-			let a = wc(n, "getUnusedWidgets", [i.palette]);
-			if (!Array.isArray(a)) throw new Cc();
-			return a.some((e) => Y(e) && e.id === t);
-		},
-		placement(e) {
-			let t = wc(n, "getPlacementOfWidget", [e]);
-			if (t == null) return null;
-			if (!Y(t) || typeof t.area != "string" || t.area === "" || !Number.isInteger(t.position) || t.position < 0) throw new Cc();
-			return Object.freeze({
-				area: t.area,
-				position: t.position
-			});
-		},
-		place(e, t) {
-			t === null ? wc(n, "removeWidgetFromArea", [e]) : wc(n, "addWidgetToArea", [
-				e,
-				t.area,
-				t.position
-			]);
-		},
-		isExtension(e) {
-			return oo(n, e);
-		},
-		addonsArea: ao(n)
-	});
-}
-// src/firefox/settings/transaction.ts
-var Ec = [
-	"fennevia.customize.layout",
-	"fennevia.customize.style",
-	"fennevia.customize.panels"
-];
-function Dc(e) {
-	return Object.freeze(Object.fromEntries(Ec.map((t) => [t, e.read(t)])));
-}
-function Oc(e, t) {
-	return Ec.every((n) => e.read(n) === t[n]);
-}
-function kc(e, t, n, r) {
-	if (!Oc(e, r)) return "changed";
-	let i = Sc(t.layout), a = new Set(n.adopted.filter((e) => i.includes(e))), o = [];
-	for (let t of n.adopted) !i.includes(t) && e.exists(t) && o.push({
-		id: t,
-		before: e.placement(t),
-		after: e.isExtension(t) ? {
-			area: e.addonsArea,
-			position: 0
-		} : null
-	});
-	for (let t of i) {
-		if (!e.exists(t) || a.has(t)) continue;
-		let n = e.placement(t);
-		(n === null || n.area === e.addonsArea) && (o.push({
-			id: t,
-			before: n,
-			after: {
-				area: "nav-bar",
-				position: 0
-			}
-		}), a.add(t));
-	}
-	let s = {
-		"fennevia.customize.layout": As({
-			...t.layout,
-			adopted: [...a]
-		}),
-		"fennevia.customize.style": Nn(t.style),
-		"fennevia.customize.panels": Rn(t.panels)
-	}, c = [], l = [];
-	try {
-		for (let t of o) c.push(t), e.place(t.id, t.after);
-		for (let t of Ec) l.push(t), e.write(t, s[t]);
-		return "imported";
-	} catch {
-		let t = !1;
-		for (let n of l.reverse()) try {
-			e.write(n, r[n]);
-		} catch {
-			t = !0;
-		}
-		for (let n of c) try {
-			e.place(n.id, null);
-		} catch {
-			t = !0;
-		}
-		for (let n of c.filter((e) => e.before !== null).sort((e, t) => e.before.area.localeCompare(t.before.area) || e.before.position - t.before.position)) try {
-			e.place(n.id, n.before);
-		} catch {
-			t = !0;
-		}
-		if (t) {
-			let e = Error("FENNEVIA_SETTINGS_ROLLBACK_FAILED");
-			throw Object.defineProperty(e, "fenneviaPhase", { value: "settings-import-rollback" }), e;
-		}
-		return "failed";
-	}
-}
-// src/firefox/settings/transfer.ts
-function Ac(e) {
-	let t = !1, n = !1, r = 0, i = null, a = null, o = (e) => {
-		if (!Y(e.crypto)) throw new Cc();
-		let t = wc(e.crypto, "randomUUID", []);
-		if (typeof t != "string" || !/^[0-9a-f-]{36}$/u.test(t)) throw new Cc();
-		return t;
-	}, s = (e, t, n) => {
-		if (!Y(e.Cc) || !Y(e.Ci)) throw new Cc();
-		let r = e.Cc["@mozilla.org/filepicker;1"], i = e.Ci.nsIFilePicker;
-		if (!Y(r) || !Y(i)) throw new Cc();
-		let o = wc(r, "createInstance", [i]);
-		if (!Y(o)) throw new Cc();
-		return wc(o, "init", [
-			e.browsingContext,
-			t,
-			n ? i.modeSave : i.modeOpen
-		]), wc(o, "appendFilter", ["JSON", "*.json"]), o.defaultExtension = "json", n && (o.defaultString = "fennevia-settings.json"), new Promise((e, t) => {
-			let r = !1, s = (t) => {
-				r || (r = !0, a = null, e(t));
-			};
-			a = () => s(null);
-			let c = (e) => {
-				r || (r = !0, a = null, t(e));
-			};
-			try {
-				wc(o, "open", [(e) => {
-					if (!r) try {
-						if (e !== i.returnOK && !(n && e === i.returnReplace)) {
-							s(null);
-							return;
-						}
-						let t = o.file;
-						if (!Y(t) || typeof t.path != "string" || t.path === "") throw new Cc();
-						s({
-							path: t.path,
-							replace: e === i.returnReplace
-						});
-					} catch (e) {
-						c(e);
-					}
-				}]);
-			} catch (e) {
-				c(e);
-			}
-		});
-	}, c = () => (r += 1, i = null, a?.(), { status: "cancelled" });
-	return Object.freeze({
-		transfer: async (a) => {
-			let l = _n(a);
-			if (l.type === "cancel") return c();
-			if (t) return { status: "cancelled" };
-			if (n) return { status: "busy" };
-			n = !0;
-			let u = ++r, d = () => !t && r === u, f = !1;
-			try {
-				let t = e.getWindow(), n = Tc(t);
-				if (l.type === "apply-import") {
-					let t = i;
-					if (i = null, !t || t.token !== l.token) return { status: "changed" };
-					let r = kc(n, t.settings, e.getSettings().layout, t.expected);
-					return f = !0, e.onChanged(), { status: r };
-				}
-				i = null;
-				let r = t.IOUtils;
-				if (!Y(r)) throw new Cc();
-				let a = Dc(n), c = l.type === "export" ? bc(e.getSettings()) : null, u = await s(t, l.title, l.type === "export");
-				if (!u || !d()) return { status: "cancelled" };
-				if (c !== null) {
-					let e = u.path + ".fennevia-" + o(t) + ".tmp";
-					await wc(r, "writeUTF8", [
-						e,
-						"",
-						{ mode: "create" }
-					]);
-					try {
-						return !d() || (await wc(r, "writeUTF8", [
-							e,
-							c,
-							{
-								mode: "overwrite",
-								flush: !0
-							}
-						]), !d()) ? { status: "cancelled" } : (await wc(r, "move", [
-							e,
-							u.path,
-							{ noOverwrite: !u.replace }
-						]), { status: "exported" });
-					} finally {
-						await wc(r, "remove", [e, { ignoreAbsent: !0 }]);
-					}
-				}
-				let p = await wc(r, "read", [u.path, { maxBytes: gc + 1 }]);
-				if (!d()) return { status: "cancelled" };
-				if (!ArrayBuffer.isView(p)) throw new _c("invalid");
-				if (p.byteLength > 65536) throw new _c("too-large");
-				let m;
-				try {
-					m = new TextDecoder("utf-8", { fatal: !0 }).decode(p);
-				} catch {
-					throw new _c("invalid");
-				}
-				let h = yc(m);
-				if (!Oc(n, a)) return { status: "changed" };
-				let g = "settings-import-" + o(t);
-				return i = {
-					token: g,
-					settings: h,
-					expected: a
-				}, {
-					status: "ready",
-					token: g,
-					widgetCount: xc(h.layout).length,
-					missingCount: Sc(h.layout).filter((e) => !n.exists(e)).length
-				};
-			} catch (e) {
-				if (f || e instanceof Error && e.message === "FENNEVIA_SETTINGS_ROLLBACK_FAILED") throw e;
-				return d() ? e instanceof _c ? { status: e.status } : e instanceof Cc ? { status: "unavailable" } : { status: "failed" } : { status: "cancelled" };
-			} finally {
-				n = !1;
-			}
-		},
-		dispose() {
-			t = !0, c();
-		}
-	});
-}
-// src/firefox/toolbar-widgets/controller.ts
-function jc(e) {
-	return !(e instanceof Error) || e.name !== "FenneviaComposableLayoutError" ? !1 : Reflect.get(e, "fenneviaPhase") === "customize-layout" && typeof Reflect.get(e, "fenneviaCode") == "string";
-}
-var Mc = new Map([
+// src/firefox/toolbar-widgets/palette.ts
+var Bs = new Map([
 	["address-launcher", {
 		icon: "search",
 		label: "Address launcher",
@@ -7996,896 +7623,927 @@ var Mc = new Map([
 		label: "Site trust",
 		tooltip: "Open site information and protections"
 	}]
-]);
-function Nc({ boundary: e, frame: t, window: n }) {
-	if (e.assertOwnsWindow(n), !Y(n) || !Y(t) || typeof t.contains != "function") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_OPTIONS_INVALID", "firefox-toolbar-widgets-create", "window");
-	let r = (e) => Reflect.apply(t.contains, t, [e]) === !0, i = n, a = !1, o = 0, s = 0, c = !1, l = !1, u = !1, d = "", f = dn(), p = null, m = null, h = null, g = Qt(), v = 0, y = new Map(), b = new Map(), x = null, S = null, C, w = new Set(), T = [], E = new Set(), D = new Set(), O = e.createHandleRegistry("toolbar-widget"), k = () => {
-		if (a || !i) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_DISPOSED", "firefox-toolbar-widgets-access", "window");
-		return i;
-	}, A = () => {
-		let t = lo(k()), n = t.find((e) => e.snapshot.requirement === "required" && !e.snapshot.available);
-		if (n) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CAPABILITY_MISSING", "firefox-toolbar-widgets-capability", n.snapshot.symbol, n.cause);
-		return Object.freeze(t.map((e) => e.snapshot));
-	}, ee = Wo({
-		boundary: e,
-		getWindowOrNull: () => i,
-		isDisposed: () => a,
-		onActionDelta(e) {
-			o += e;
-		},
-		popupListeners: D,
-		registry: O,
-		requireProjectHost: (t) => {
-			let n = k();
-			if (!Y(t) || !X(t.getBoundingClientRect) || t.ownerDocument !== n.document || r(t) !== !0) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_HOST_INVALID", "firefox-toolbar-widgets-action", "toolbar-widgets.host");
-			return t;
-		},
-		requireWindow: k
-	}), { invoke: j, onPopupHidden: M, onPopupShown: te } = ee, N = e.snapshot().windowKind === "private", P = (e, t) => {
+]), Vs = [
+	[{
+		source: "special",
+		kind: "separator"
+	}, "Separator"],
+	[{
+		source: "special",
+		kind: "spacer"
+	}, "Space"],
+	[{
+		source: "special",
+		kind: "spring"
+	}, "Flexible space"],
+	[{
+		source: "container",
+		direction: "row"
+	}, "Row"],
+	[{
+		source: "container",
+		direction: "column"
+	}, "Column"],
+	[{
+		source: "wrapper",
+		kind: "center"
+	}, "Center"],
+	[{
+		source: "wrapper",
+		kind: "expanded"
+	}, "Expanded"],
+	[{
+		source: "wrapper",
+		kind: "padding"
+	}, "Padding"]
+];
+function Hs(e, t) {
+	let n = new Set(), r;
+	try {
+		r = t.areas;
+	} catch {
+		r = void 0;
+	}
+	let i = Array.isArray(r) ? r : [Qi];
+	for (let e of i) {
+		if (typeof e != "string") continue;
+		let r;
 		try {
-			let n = Reflect.apply(e.getWidget, e, [t]);
-			return Y(n) ? n : null;
+			r = Reflect.apply(t.getWidgetIdsInArea, t, [e]);
 		} catch {
-			return null;
+			continue;
 		}
-	}, ne = (e) => {
-		let t = i;
-		if (!t) return null;
-		let n = t.gNavToolbox;
-		if (!Y(n)) return null;
-		let r = n.palette;
-		if (!Y(r) || !X(r.getElementsByAttribute)) return null;
-		try {
-			return yo(Reflect.apply(r.getElementsByAttribute, r, ["id", e]));
-		} catch {
-			return null;
+		if (Array.isArray(r)) for (let e of r) typeof e == "string" && n.add(e);
+	}
+	if (!X(t.getUnusedWidgets)) return n;
+	let a = e.gNavToolbox, o = Y(a) ? a.palette : void 0;
+	if (!Y(o)) return n;
+	try {
+		let e = Reflect.apply(t.getUnusedWidgets, t, [o]);
+		if (!Array.isArray(e)) return n;
+		for (let t of e) Y(t) && typeof t.id == "string" && n.add(t.id);
+		return n;
+	} catch {
+		return n;
+	}
+}
+var Us = [...at, ...Qe.filter((e) => !ot.has(e))];
+function Ws() {
+	let e = 0, t = new Map(), n = new Map();
+	function r(r) {
+		let i = "id" in r ? r.id : r.source === "container" ? r.direction : r.kind, a = r.source + ":" + i, o = t.get(a) ?? "palette-" + ++e;
+		return t.set(a, o), n.set(o, Object.freeze(r)), o;
+	}
+	function i(e, i, a, o, s) {
+		n.clear();
+		let c = [], l = Us.filter((t) => !i.has(t) || e && !js({
+			source: "project",
+			id: t
+		})), u = new Set(l.filter((e) => nt.has(e)).map((e) => st[e]));
+		for (let e of l) {
+			let t = Bs.get(e), n = r({
+				id: e,
+				source: "project"
+			}), i = st[e] ?? "", a = nt.has(e), o = it.has(e) && i !== "" && u.has(i);
+			c.push(Object.freeze({
+				featureGroup: a || o ? i : "",
+				icon: t?.icon ?? "generic",
+				iconUrl: "",
+				kind: a ? "feature" : o ? "feature-companion" : "project",
+				label: t?.label ?? "Fennevia widget",
+				token: n
+			}));
 		}
-	}, F = (e) => {
-		let t = i;
-		if (!t) return null;
-		let n = mo(t, e);
-		return Za(n) ? n : ne(e);
-	}, re = () => {
-		if (C !== void 0) return C;
-		C = null;
-		let e = i;
-		if (!e || !X(e.Localization)) return null;
-		let t = e.document, n = Y(t) ? ko(t) : [...Ka];
-		try {
-			let t = Reflect.construct(e.Localization, [n, !0]);
-			return !Y(t) || !X(t.formatMessagesSync) && !X(t.formatValueSync) ? null : (C = t, t);
-		} catch {
-			return null;
+		for (let t of o) {
+			if (c.length >= 256 - Vs.length) break;
+			if (!e && a.has(t) || va.has(t) || za(t) !== null || !pn(t)) continue;
+			let n = s(t);
+			n && c.push(Object.freeze({
+				...n,
+				token: r({
+					id: t,
+					source: "firefox"
+				})
+			}));
 		}
-	}, ie = (e) => {
-		if (!e) return "";
-		let t = re();
-		if (t) {
-			let n = Do(t, e);
-			if (n) return n;
+		for (let [e, t] of Vs) {
+			let n = e.source === "container" ? e.direction : e.kind, i = r(e);
+			c.push(Object.freeze({
+				featureGroup: "",
+				icon: e.source === "special" ? "" : n,
+				iconUrl: "",
+				kind: e.source,
+				label: t,
+				token: i
+			}));
 		}
-		let n = i;
-		if (!n) return "";
-		let r = n.document;
-		if (!Y(r)) return "";
-		let a = r.l10n;
-		return Y(a) ? Do(a, e) : "";
-	}, I = (e, t, n) => {
-		if (!X(e.getLocalizedProperty)) return "";
-		try {
-			let r = Reflect.apply(e.getLocalizedProperty, e, [t, n]);
-			return typeof r != "string" || r === "" ? "" : jo(r, 200, t);
-		} catch {
-			return "";
+		for (let [e, r] of t) n.has(r) || t.delete(e);
+		return Object.freeze(c);
+	}
+	return {
+		build: i,
+		targets: n,
+		clear() {
+			n.clear(), t.clear();
 		}
-	}, ae = (e, t, n, r, i) => {
-		let a = r ? jo(go(r, "label") || po(r, "label"), 200, t) : "", o = r ? jo(go(r, "title") || po(r, "title"), 200, t) : "", s = r ? jo(go(r, "tooltiptext") || po(r, "tooltiptext"), 200, t) : "", c = jo(po(n, "label"), 200, t), l = jo(po(n, "tooltiptext"), 200, t), u = r ? ie(go(r, "data-l10n-id")) : "", d = ie(qa.get(t) ?? "");
-		return a || o || c || u || d || I(e, t, "label") || s || l || I(e, t, "tooltiptext") || (i ? "Extension" : "Toolbar item");
-	}, oe = (e, t, n, r) => {
-		let i = n ? jo(go(n, "tooltiptext") || po(n, "tooltiptext"), 300, e) : "", a = n ? jo(go(n, "title") || po(n, "title"), 300, e) : "", o = jo(po(t, "tooltiptext"), 300, e);
-		return i || a || o || r;
-	}, se = () => {
-		let e = new Map(), t = i;
-		if (!t) return e;
-		let n = t.document;
-		if (!Y(n)) return e;
-		let r = n.styleSheets;
-		if (!Y(r) || typeof r.length != "number") return e;
-		let a = r.length;
-		for (let t = 0; t < a; t += 1) {
-			let n;
-			try {
-				n = r[t];
-			} catch {
-				continue;
-			}
-			if (!Y(n)) continue;
-			let i;
-			try {
-				i = n.cssRules;
-			} catch {
-				continue;
-			}
-			if (!Y(i) || typeof i.length != "number") continue;
-			let a = i.length;
-			for (let t = 0; t < a; t += 1) Co(i[t], e);
-		}
-		return e;
-	}, ce = (e) => (S ||= se(), S.get(e) ?? ""), le = (e) => {
-		let t = i;
-		if (!t || !X(t.getComputedStyle)) return "";
-		let n = [e], r = ho(e, "toolbarbutton");
-		Za(r) && n.unshift(r);
-		for (let e of n) try {
-			let n = bo(Reflect.apply(t.getComputedStyle, t, [e]));
-			if (vo(n, "builtin")) return n;
-		} catch {}
-		return "";
-	}, ue = (t, n) => {
-		if (n) {
-			let e = le(n);
-			if (e) return e;
-		}
-		let r = ce(t);
-		if (r) return r;
-		let i = Ya(t, e.snapshot().firefoxVersion);
-		return vo(i, "builtin") ? i : "";
-	}, de = (e) => Object.freeze({
+	};
+}
+// src/firefox/toolbar-widgets/snapshots.ts
+var Gs = Object.freeze({
+	attributeFilter: Object.freeze([
+		"badge",
+		"badgeStyle",
+		"disabled",
+		"label",
+		"style",
+		"tooltiptext"
+	]),
+	attributes: !0,
+	subtree: !0
+}), Ks = (e) => Object.freeze({
+	badgeBackground: "",
+	badgeText: "",
+	badgeTextColor: "",
+	disabled: !1,
+	handle: "",
+	icon: "",
+	iconUrl: "",
+	kind: e,
+	label: "",
+	missing: !1,
+	parts: Object.freeze([]),
+	tooltip: ""
+}), qs = (e) => {
+	let t = Bs.get(e);
+	return Object.freeze({
 		badgeBackground: "",
 		badgeText: "",
 		badgeTextColor: "",
 		disabled: !1,
-		fenneviaAction: "",
 		handle: "",
-		icon: "",
+		icon: t?.icon ?? "generic",
 		iconUrl: "",
-		kind: e,
-		label: "",
+		kind: "project",
+		label: t?.label ?? "Fennevia widget",
 		missing: !1,
 		parts: Object.freeze([]),
-		tooltip: ""
-	}), fe = (e) => {
-		let t = Xa.get(e);
-		return Object.freeze({
-			badgeBackground: "",
-			badgeText: "",
-			badgeTextColor: "",
-			disabled: !1,
-			fenneviaAction: e,
-			handle: "",
-			icon: t?.icon ?? "generic",
-			iconUrl: "",
-			kind: "fennevia",
-			label: t?.label ?? "Fennevia control",
-			missing: !1,
-			parts: Object.freeze([]),
-			tooltip: t?.tooltip ?? t?.label ?? ""
-		});
-	}, pe = (e) => {
-		let t = Mc.get(e);
-		return Object.freeze({
-			badgeBackground: "",
-			badgeText: "",
-			badgeTextColor: "",
-			disabled: !1,
-			fenneviaAction: "",
-			handle: "",
-			icon: t?.icon ?? "generic",
-			iconUrl: "",
-			kind: "project",
-			label: t?.label ?? "Fennevia widget",
-			missing: !1,
-			parts: Object.freeze([]),
-			tooltip: t?.tooltip ?? t?.label ?? ""
-		});
-	}, me = (e, t, n = !0) => {
-		let r = n ? P(e, t) : null, i = r?.webExtension === !0 || oo(e, t), a = n ? F(t) : null, o = ae(e, t, r, a, i), s = "";
-		if (i && a) {
-			let e = No(a);
-			s = e ? Po(e) : "";
-		} else i || (s = ue(t, a));
-		return Object.freeze({
-			badgeBackground: "",
-			badgeText: "",
-			badgeTextColor: "",
-			disabled: !0,
-			fenneviaAction: "",
-			handle: "",
-			icon: i ? "extension" : Ga.get(t) ?? "generic",
-			iconUrl: s,
-			kind: i ? "extension-action" : "built-in",
-			label: o,
-			missing: !0,
-			parts: Object.freeze([]),
-			tooltip: oe(t, r, a, o)
-		});
-	}, he = (e, t, n) => {
-		let r = Wa.get(t);
-		if (!r) return Object.freeze([]);
-		let i = [];
-		for (let e of r) {
-			let t = ho(n, `#${e.nodeId}`);
-			if (!Za(t) || !Mo(t)) return null;
-			i.push(Object.freeze({
-				node: t,
-				specification: e
-			}));
-		}
-		return Object.freeze(i.map(({ node: t, specification: r }) => {
-			let i = jo(go(t, "label") || po(t, "label"), 200, r.nodeId), a = ae(e, r.nodeId, null, t, !1) || r.fallbackLabel;
-			return Object.freeze({
-				disabled: Lo(n) || Lo(t),
-				handle: O.register(t),
-				icon: r.icon,
-				iconUrl: ue(r.nodeId, t),
-				kind: "built-in",
-				label: a,
-				tooltip: oe(r.nodeId, null, t, a),
-				valueText: r.displayLabel ? i : ""
-			});
-		}));
-	}, ge = (e, t) => {
-		if (!ye(e).includes(t) && !be(e).includes(t)) return Object.freeze({
-			node: null,
-			widget: me(e, t, !1)
-		});
-		let n = mo(k(), t);
-		if (!Za(n) || !Mo(n)) return Object.freeze({
-			node: null,
-			widget: me(e, t)
-		});
-		let r = P(e, t), i = r?.webExtension === !0 || oo(e, t), a = i ? Object.freeze([]) : he(e, t, n);
-		if (a === null) return Object.freeze({
-			node: n,
-			widget: me(e, t)
-		});
-		let o = O.register(n);
-		if (i) {
-			let i = No(n), a = i ? Fo(i) : Object.freeze({
-				background: "",
-				text: "",
-				textColor: ""
-			}), s = Io(n) || ae(e, t, r, n, !0);
-			return Object.freeze({
-				node: n,
-				widget: Object.freeze({
-					badgeBackground: a.background,
-					badgeText: a.text,
-					badgeTextColor: a.textColor,
-					disabled: Lo(i || n),
-					fenneviaAction: "",
-					handle: o,
-					icon: "extension",
-					iconUrl: i ? Po(i) : "",
-					kind: "extension-action",
-					label: s,
-					missing: !1,
-					parts: Object.freeze([]),
-					tooltip: oe(t, r, n, s)
-				})
-			});
-		}
-		let s = ae(e, t, r, n, !1);
-		return Object.freeze({
-			node: n,
-			widget: Object.freeze({
-				badgeBackground: "",
-				badgeText: "",
-				badgeTextColor: "",
-				disabled: Lo(n),
-				fenneviaAction: "",
-				handle: o,
-				icon: Ga.get(t) ?? "generic",
-				iconUrl: ue(t, n),
-				kind: "built-in",
-				label: s,
-				missing: !1,
-				parts: a,
-				tooltip: oe(t, r, n, s)
-			})
-		});
-	}, _e = () => {
-		if (p) return p;
-		let e = (h ?? Yt()).sidePanelLayout;
-		return m ? hc(m, e) : mc(e);
-	}, ve = (e, t, n, r) => {
-		if (t.type === "container") return Object.freeze({
-			children: Object.freeze(t.children.map((t) => ve(e, t, n, r))),
-			direction: t.direction,
-			instanceId: t.instanceId,
-			padding: t.padding ?? "none",
-			type: "container"
-		});
-		if (t.type === "wrapper") return Object.freeze({
-			children: Object.freeze(t.children.map((t) => ve(e, t, n, r))),
-			instanceId: t.instanceId,
-			kind: t.kind,
-			type: "wrapper"
-		});
-		let i, a = "";
-		t.target.source === "project" ? (a = t.target.id, i = Object.freeze({
-			node: null,
-			widget: pe(t.target.id)
-		})) : i = t.target.source === "special" ? Object.freeze({
-			node: null,
-			widget: de(t.target.kind)
-		}) : ge(e, t.target.id), n.push(i.node), i.widget.handle !== "" && r.add(i.widget.handle);
-		for (let e of i.widget.parts) r.add(e.handle);
-		return Object.freeze({
-			instanceId: t.instanceId,
-			projectId: a,
-			style: a === "" ? "" : t.style ?? Ft(a),
-			type: "item",
-			widget: i.widget
-		});
-	}, L = (e) => {
-		let t = [], n = (e) => {
-			for (let r of e) r.type === "item" ? r.projectId === "" ? t.push(r.widget) : (r.projectId === "show-bookmarks" || r.projectId === "show-downloads" || r.projectId === "show-translate") && t.push(fe(r.projectId)) : n(r.children);
-		};
-		return n(e), Object.freeze(t);
-	}, R = (e) => {
-		let t = y.get(e);
-		if (t) return t;
-		let n = `palette-${++v}`;
-		return y.set(e, n), n;
-	}, ye = (e) => {
-		let t;
-		try {
-			t = e.areas;
-		} catch {
-			t = void 0;
-		}
-		let n = Array.isArray(t) ? t : [Ca], r = [], i = new Set();
-		for (let t of n) {
-			if (typeof t != "string") continue;
-			let n;
-			try {
-				n = Reflect.apply(e.getWidgetIdsInArea, e, [t]);
-			} catch {
-				continue;
-			}
-			if (Array.isArray(n)) for (let e of n) typeof e == "string" && !i.has(e) && (i.add(e), r.push(e));
-		}
-		return r;
-	}, be = (e) => {
-		if (!X(e.getUnusedWidgets)) return [];
-		let t = i?.gNavToolbox, n = Y(t) ? t.palette : void 0;
-		if (!Y(n)) return [];
-		try {
-			let t = Reflect.apply(e.getUnusedWidgets, e, [n]);
-			if (!Array.isArray(t)) return [];
-			let r = [];
-			for (let e of t) Y(e) && typeof e.id == "string" && r.push(e.id);
-			return r;
-		} catch {
-			return [];
-		}
-	}, xe = (e, t) => {
-		if (Ua.has(t) || fo(t) !== null || !wn(t)) return null;
-		let n = P(e, t);
-		if (N && n?.showInPrivateBrowsing === !1) return null;
-		let r = n?.webExtension === !0 || oo(e, t), i = F(t), a = Za(i) && Mo(i) ? i : null, o, s;
-		if (r) {
-			let r = a ? No(a) : i ? No(i) : null;
-			s = r ? Po(r) : "", o = (a ? Io(a) : "") || ae(e, t, n, i, !0);
-		} else o = ae(e, t, n, i, !1), s = ue(t, i);
-		let c = R(`w:${t}`);
-		return b.set(c, Object.freeze({
-			id: t,
-			source: "firefox"
-		})), Object.freeze({
-			featureGroup: "",
-			icon: r ? "extension" : Ga.get(t) ?? "generic",
-			iconUrl: s,
-			kind: r ? "extension-action" : "built-in",
-			label: o,
-			token: c
-		});
-	}, Se = (e, t) => {
-		b.clear();
-		let n = [], r = new Set(), i = (e) => {
-			for (let t of e) t.type === "item" ? t.target.source === "firefox" && r.add(t.target.id) : i(t.children);
-		};
-		for (let e of Ze) i(t.zones[e]);
-		let a = [...ot, ...$e.filter((e) => !st.has(e))].filter((e) => {
-			let n = Object.freeze({
-				id: e,
-				source: "project"
-			});
-			return !(nc(t, n) > 0 && (!t.allowMultiplePlacements || sc(n)));
-		}), o = new Set(a.filter((e) => rt.has(e)).map((e) => ct[e]));
-		for (let e of a) {
-			let t = Object.freeze({
-				id: e,
-				source: "project"
-			}), r = Mc.get(e), i = R(`p:${e}`), a = ct[e] ?? "", s = rt.has(e), c = at.has(e) && a !== "" && o.has(a);
-			b.set(i, t), n.push(Object.freeze({
-				featureGroup: s || c ? a : "",
-				icon: r?.icon ?? "generic",
-				iconUrl: "",
-				kind: s ? "feature" : c ? "feature-companion" : "project",
-				label: r?.label ?? "Fennevia widget",
-				token: i
-			}));
-		}
-		let s = [...ye(e), ...be(e)], c = new Set();
-		for (let i of s) {
-			if (c.has(i) || r.has(i) && !t.allowMultiplePlacements || n.length >= 256) continue;
-			c.add(i);
-			let a = xe(e, i);
-			a && n.push(a);
-		}
-		for (let [e, t] of [
-			["separator", "Separator"],
-			["spacer", "Space"],
-			["spring", "Flexible space"]
-		]) {
-			let r = R(`s:${e}`);
-			b.set(r, Object.freeze({
-				kind: e,
-				source: "special"
-			})), n.push(Object.freeze({
-				featureGroup: "",
-				icon: "",
-				iconUrl: "",
-				kind: "special",
-				label: t,
-				token: r
-			}));
-		}
-		for (let [e, t] of [["row", "Row"], ["column", "Column"]]) {
-			let r = R(`c:${e}`);
-			b.set(r, Object.freeze({
-				direction: e,
-				source: "container"
-			})), n.push(Object.freeze({
-				featureGroup: "",
-				icon: e === "row" ? "row" : "column",
-				iconUrl: "",
-				kind: "container",
-				label: t,
-				token: r
-			}));
-		}
-		for (let [e, t] of [
-			["center", "Center"],
-			["expanded", "Expanded"],
-			["padding", "Padding"]
-		]) {
-			let r = R(`r:${e}`);
-			b.set(r, Object.freeze({
-				kind: e,
-				source: "wrapper"
-			})), n.push(Object.freeze({
-				featureGroup: "",
-				icon: e,
-				iconUrl: "",
-				kind: "wrapper",
-				label: t,
-				token: r
-			}));
-		}
-		return Object.freeze(n);
-	}, Ce = (e) => {
-		if (Y(x) && X(x.disconnect)) try {
-			Reflect.apply(x.disconnect, x, []);
-		} catch {}
-		x = null;
-		let t = i;
-		if (!t) return;
-		let n = t.MutationObserver;
+		tooltip: t?.tooltip ?? t?.label ?? ""
+	});
+};
+function Js({ boundary: e, requireWindow: t, registry: n, readSettings: r, listeners: i }) {
+	let { firefoxVersion: a, windowKind: o } = e.snapshot(), s = new Set(), c = yo(t, (e) => {
+		let t = n.register(e);
+		return s.add(t), t;
+	}, a, o === "private"), l = Ws(), u = !1, d = 0, f = 0, p = null, m = null, h, g = en(), v = () => {
+		let e = m;
+		m = null, e && X(e.disconnect) && Reflect.apply(e.disconnect, e, []);
+	}, y = (e) => {
+		if (v(), !e.size) return;
+		let n = t().MutationObserver;
 		if (X(n)) try {
 			let t = Reflect.construct(n, [() => {
-				Ee();
+				T();
 			}]);
-			if (!X(t.observe)) return;
-			for (let n of e) n && Reflect.apply(t.observe, t, [n, Object.freeze({
-				attributeFilter: Object.freeze([
-					"badge",
-					"badgeStyle",
-					"disabled",
-					"label",
-					"style",
-					"tooltiptext"
-				]),
-				attributes: !0,
-				subtree: !0
-			})]);
-			x = t;
+			if (!X(t.observe) || !X(t.disconnect)) return;
+			m = t;
+			for (let n of e) Reflect.apply(t.observe, t, [n, Gs]);
 		} catch {
-			x = null;
+			v();
 		}
-	}, we = () => {
-		let e = k(), t = no(e);
-		if (!t) return b.clear(), Ce([]), Object.freeze({
-			serialized: "unavailable",
-			snapshot: dn()
-		});
-		let n = _e(), r = [], i = [], a = [], o = new Set();
-		for (let e of Ze) {
-			let s = Object.freeze(n.zones[e].map((e) => ve(t, e, a, o)));
-			i.push([e, s]), r.push([e, L(s)]);
-		}
-		for (let e of w) if (!o.has(e)) try {
-			O.release(e);
-		} catch {}
-		w.clear();
-		for (let e of o) w.add(e);
-		Ce(a);
-		let s = ro(e), c = Object.freeze({
-			allowMultiplePlacements: n.allowMultiplePlacements,
+	}, b = (e) => {
+		for (let t of s) e.has(t) || n.release(t);
+		s = e;
+	}, x = () => {
+		let e = t(), n = Aa(e);
+		if (!n) return null;
+		let { layout: i, layoutState: a, panels: o, style: s } = r(), u = Hs(e, n), d = new Set(), p = new Set(), m = new Set(), h = new Set(), g = 0, _ = (e) => {
+			if (e.type !== "item") {
+				let t = Object.freeze(e.children.map(_)), { instanceId: n } = e;
+				return e.type === "container" ? Object.freeze({
+					children: t,
+					direction: e.direction,
+					instanceId: n,
+					padding: e.padding ?? "none",
+					type: e.type
+				}) : Object.freeze({
+					children: t,
+					instanceId: n,
+					kind: e.kind,
+					type: e.type
+				});
+			}
+			g++;
+			let t, r = "", { target: i } = e;
+			if (i.source === "project") r = i.id, m.add(r), t = qs(r);
+			else if (i.source === "special") t = Ks(i.kind);
+			else {
+				h.add(i.id);
+				let e = c.readWidgetEntryForId(u, n, i.id);
+				e.node && d.add(e.node), t = e.widget, t.handle && p.add(t.handle);
+				for (let e of t.parts) p.add(e.handle);
+			}
+			return Object.freeze({
+				instanceId: e.instanceId,
+				projectId: r,
+				style: r === "" ? "" : e.style ?? Ot(r),
+				type: e.type,
+				widget: t
+			});
+		}, v = Object.fromEntries(Ze.map((e) => [e, Object.freeze(i.zones[e].map(_))])), x = Object.freeze({
+			allowMultiplePlacements: i.allowMultiplePlacements,
 			available: !0,
-			canEdit: s !== null,
-			layout: Object.freeze(Object.fromEntries(i)),
-			layoutCustomized: p !== null || m !== null,
-			palette: Se(t, n),
-			panels: Xt(h ?? Yt()),
-			panelsCustomized: h !== null,
-			style: an(g),
-			zones: Object.freeze(Object.fromEntries(r))
+			canEdit: ja(e) !== null,
+			layout: Object.freeze(v),
+			layoutState: a,
+			palette: l.build(i.allowMultiplePlacements, m, h, u, (e) => c.paletteEntryForWidgetId(n, e)),
+			panels: Ht(o ?? Vt()),
+			panelsCustomized: o !== null,
+			style: Jt(s)
 		});
-		return Object.freeze({
-			serialized: JSON.stringify(c),
-			snapshot: c
-		});
-	}, Te = () => {
-		if (a) return;
-		let e = we();
-		if (e.serialized === d) return;
-		d = e.serialized, f = e.snapshot, s += 1;
-		let t = Object.freeze({
-			revision: s,
-			snapshot: f,
+		return b(p), f = g, y(d), x;
+	}, S = (e) => {
+		let t = JSON.stringify(e);
+		if (t === h) return;
+		let n = h === void 0;
+		if (h = t, g = e, n) return;
+		d++;
+		let r = Object.freeze({
+			revision: d,
+			snapshot: e,
 			type: "snapshot"
 		});
-		for (let e of Array.from(E)) e(t);
-	}, Ee = () => {
-		if (a || c) return;
-		c = !0;
-		let e = () => {
-			c = !1, a || Te();
-		}, t = i, n = t?.setTimeout;
-		t && X(n) ? Reflect.apply(n, t, [e, 0]) : queueMicrotask(e);
-	}, De = Object.freeze({
-		onAreaReset: () => Ee(),
-		onCustomizeEnd: () => Ee(),
-		onWidgetAdded: () => Ee(),
-		onWidgetCreated: () => Ee(),
-		onWidgetDestroyed: () => Ee(),
-		onWidgetInstanceRemoved: () => Ee(),
-		onWidgetMoved: () => Ee(),
-		onWidgetOverflow: () => Ee(),
-		onWidgetRemoved: () => Ee(),
-		onWidgetReset: () => Ee(),
-		onWidgetUndoMove: () => Ee(),
-		onWidgetUnderflow: () => Ee()
-	}), Oe = () => {
-		if (!l) return;
-		l = !1;
-		let e = i;
-		if (!e) return;
-		let t = no(e);
-		if (t) try {
-			Reflect.apply(t.removeListener, t, [De]);
-		} catch {}
-	}, z = () => {
-		let e = i;
-		if (!e) return;
-		let t = ro(e);
-		if (!t) {
-			p = null, m = null, h = null, g = Qt();
+		for (let e of Array.from(i)) e(r);
+	}, C = () => {
+		l.clear(), f = 0, b(new Set());
+		try {
+			v();
+		} finally {
+			S(en());
+		}
+	}, w = () => {
+		if (u) return;
+		let t;
+		try {
+			if (p?.(), t = x(), !t) return C();
+		} catch (t) {
+			let n = t;
+			try {
+				C();
+			} catch (e) {
+				n = AggregateError([t, e], "Toolbar refresh failed", { cause: t });
+			}
+			throw _(n) ? n : Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_SNAPSHOT_FAILED", "firefox-toolbar-widgets-snapshot", "window.CustomizableUI", n);
+		}
+		S(t);
+	}, T = () => {
+		if (u || p) return;
+		let e = t(), { setTimeout: n, clearTimeout: r } = e;
+		if (X(n) && X(r)) {
+			let t = Reflect.apply(n, e, [() => {
+				p = null, w();
+			}, 0]);
+			p = () => {
+				p = null, Reflect.apply(r, e, [t]);
+			};
 			return;
 		}
-		let n = io(t, Ta);
-		p = ks(n), m = p ? null : An(n), h = Ln(io(t, Da)), g = Mn(io(t, "fennevia.customize.style")) ?? Qt();
-	}, ke = Object.freeze({ observe: () => {
-		a || (z(), Ee());
-	} }), Ae = () => {
-		if (!u) return;
-		u = !1;
-		let e = i, t = e ? ro(e) : null;
-		if (t) try {
-			Reflect.apply(t.removeObserver, t, [Oa, ke]);
-		} catch {}
-	}, je = () => {
-		let t = ro(k());
+		let i = !0;
+		p = () => {
+			i = !1, p = null;
+		}, queueMicrotask(() => {
+			i && w();
+		});
+	};
+	return {
+		publish: w,
+		scheduleRefresh: T,
+		flushPending() {
+			p && w();
+		},
+		get snapshot() {
+			return g;
+		},
+		get revision() {
+			return d;
+		},
+		get widgetCount() {
+			return f;
+		},
+		get paletteTargets() {
+			return l.targets;
+		},
+		dispose() {
+			u = !0, g = en(), h = void 0, s.clear(), c.dispose(), l.clear();
+			try {
+				p?.();
+			} finally {
+				v();
+			}
+		}
+	};
+}
+// src/firefox/toolbar-widgets/layout-edit.ts
+function Ys(e, t, n) {
+	switch (t.type) {
+		case "add-node": {
+			let r = n.get(t.token);
+			if (!r) throw Error("FENNEVIA_COMPOSABLE_LAYOUT_PALETTE_INVALID");
+			if (r.source === "container") return ys(e, r.direction, t);
+			if (r.source === "wrapper") return bs(e, r.kind, t);
+			if (r.source !== "special" && (!e.allowMultiplePlacements || js(r))) {
+				let n = As(e, r);
+				if (n) return ws(e, n, t);
+			}
+			return vs(e, r, t);
+		}
+		case "move-node": return ws(e, t.from, t.to);
+		case "remove-node": return xs(e, t.location);
+		case "set-multiple-placements": return Ts(e, t.allow);
+		case "set-container-direction": return Es(e, t.location, t.direction);
+		case "set-container-padding": return Ds(e, t.location, t.padding);
+		case "set-node-style": return Os(e, t.location, t.style);
+		case "clean-layout": return rs({ top: [{
+			target: {
+				id: "customize-shell",
+				source: "project"
+			},
+			type: "item"
+		}] }, { allowMultiplePlacements: e.allowMultiplePlacements });
+		case "reset-layout": return null;
+	}
+}
+// src/firefox/settings/native.ts
+var Xs = class extends Error {
+	constructor() {
+		super("FENNEVIA_SETTINGS_NATIVE_UNAVAILABLE");
+	}
+};
+function Zs(e, t, n) {
+	let r = e[t];
+	if (!X(r)) throw new Xs();
+	return Reflect.apply(r, e, n);
+}
+function Qs(e) {
+	let t = ja(e), n = Aa(e);
+	if (!t || !n || !X(t.prefHasUserValue) || !X(n.getPlacementOfWidget) || !X(n.addWidgetToArea) || !X(n.removeWidgetFromArea)) throw new Xs();
+	return Object.freeze({
+		read(e) {
+			if (!Zs(t, "prefHasUserValue", [e])) return null;
+			let n = Zs(t, "getStringPref", [e]);
+			if (typeof n != "string") throw new Xs();
+			return n;
+		},
+		write(e, n) {
+			n === null ? Zs(t, "clearUserPref", [e]) : Zs(t, "setStringPref", [e, n]);
+		},
+		exists(t) {
+			if (va.has(t) || za(t) !== null) return !1;
+			let r = n.areas;
+			if (!Array.isArray(r)) throw new Xs();
+			for (let e of r) {
+				if (typeof e != "string") throw new Xs();
+				let r = Zs(n, "getWidgetIdsInArea", [e]);
+				if (!Array.isArray(r)) throw new Xs();
+				if (r.includes(t)) return !0;
+			}
+			let i = e.gNavToolbox;
+			if (!Y(i) || !Y(i.palette)) throw new Xs();
+			let a = Zs(n, "getUnusedWidgets", [i.palette]);
+			if (!Array.isArray(a)) throw new Xs();
+			return a.some((e) => Y(e) && e.id === t);
+		},
+		placement(e) {
+			let t = Zs(n, "getPlacementOfWidget", [e]);
+			if (t == null) return null;
+			if (!Y(t) || typeof t.area != "string" || t.area === "" || !Number.isInteger(t.position) || t.position < 0) throw new Xs();
+			return Object.freeze({
+				area: t.area,
+				position: t.position
+			});
+		},
+		place(e, t) {
+			t === null ? Zs(n, "removeWidgetFromArea", [e]) : Zs(n, "addWidgetToArea", [
+				e,
+				t.area,
+				...t.position === void 0 ? [] : [t.position]
+			]);
+		},
+		isExtension(e) {
+			return Pa(n, e);
+		},
+		addonsArea: Na(n)
+	});
+}
+// src/firefox/settings/model.ts
+var $s = 65536, ec = class extends Error {
+	status;
+	constructor(e) {
+		super("FENNEVIA_SETTINGS_FILE_" + e.toUpperCase().replaceAll("-", "_")), this.name = "FenneviaSettingsFileError", this.status = e;
+	}
+};
+function tc(e) {
+	if (ac(e.layout).some((e) => va.has(e) || za(e) !== null)) throw new ec("invalid");
+	let t = e.panels;
+	if (!Ms(e.layout, {
+		top: !0,
+		left: t.leftPanelEnabled,
+		right: t.rightPanelEnabled,
+		bottom: t.bottomPanelEnabled
+	})) throw new ec("invalid");
+	return Object.freeze(e);
+}
+function nc(e) {
+	if (typeof e != "string") throw new ec("invalid");
+	if (e.length > 65536 || new TextEncoder().encode(e).byteLength > 65536) throw new ec("too-large");
+	let t;
+	try {
+		t = JSON.parse(e.replace(/^\uFEFF/u, ""));
+	} catch {
+		throw new ec("invalid");
+	}
+	if (!t || typeof t != "object" || Array.isArray(t) || t.format !== "fennevia-settings") throw new ec("invalid");
+	if (t.version !== 1) throw new ec("unsupported");
+	if (!Object.keys(t).every((e) => [
+		"format",
+		"version",
+		"layout",
+		"style",
+		"panels"
+	].includes(e))) throw new ec("invalid");
+	let n = is(JSON.stringify(t.layout)), r = vn(JSON.stringify(t.style)), i = Cn(JSON.stringify(t.panels));
+	if (!n || !r || !i) throw new ec("invalid");
+	return tc({
+		layout: Object.freeze({
+			...n,
+			adopted: Object.freeze([])
+		}),
+		style: r,
+		panels: i
+	});
+}
+function rc(e) {
+	tc(e);
+	let t = JSON.stringify({
+		format: "fennevia-settings",
+		version: 1,
+		layout: JSON.parse(as({
+			...e.layout,
+			adopted: []
+		})),
+		style: JSON.parse(yn(e.style)),
+		panels: JSON.parse(wn(e.panels))
+	}, null, 2) + "\n";
+	return nc(t), t;
+}
+function ic(e) {
+	let t = (e) => e.flatMap((e) => e.type === "item" ? [e] : t(e.children));
+	return Object.freeze(Object.values(e.zones).flatMap(t));
+}
+function ac(e) {
+	return Object.freeze([...new Set(ic(e).flatMap((e) => e.target.source === "firefox" ? [e.target.id] : []))]);
+}
+// src/firefox/settings/transaction.ts
+var oc = [
+	"fennevia.customize.layout",
+	"fennevia.customize.style",
+	"fennevia.customize.panels"
+], sc = class extends Error {
+	constructor(e) {
+		super("FENNEVIA_SETTINGS_ROLLBACK_FAILED", { cause: e }), Object.defineProperty(this, "fenneviaPhase", { value: "settings-import-rollback" });
+	}
+};
+function cc(e) {
+	return Object.freeze(Object.fromEntries(oc.map((t) => [t, e.read(t)])));
+}
+function lc(e, t) {
+	return oc.every((n) => e.read(n) === t[n]);
+}
+function uc(e, t, n, r) {
+	let i = t ? ac(t) : [], a = r === "edit" ? new Set(ac(n)) : new Set(), o = new Set(n.adopted.filter((e) => i.includes(e))), s = [], c = (e) => r === "edit" ? { area: e } : {
+		area: e,
+		position: 0
+	};
+	for (let t of n.adopted) if (!i.includes(t) && e.exists(t)) {
+		let n = e.placement(t);
+		if (n?.area !== "nav-bar") continue;
+		s.push({
+			id: t,
+			before: n,
+			after: e.isExtension(t) ? c(e.addonsArea) : null
+		});
+	}
+	for (let t of i) {
+		if (a.has(t) || o.has(t) || !e.exists(t)) continue;
+		let n = e.placement(t);
+		(n === null || n.area === e.addonsArea) && (s.push({
+			id: t,
+			before: n,
+			after: c(Qi)
+		}), o.add(t));
+	}
+	return {
+		changes: s,
+		serialized: t ? as({
+			...t,
+			adopted: [...o]
+		}) : null
+	};
+}
+function dc(e, t, n) {
+	let { changes: r, serialized: i } = uc(e, t, n, "edit");
+	pc(e, r, [{
+		name: ea,
+		before: e.read(ea),
+		after: i
+	}]);
+}
+function fc(e, t, n, r) {
+	if (!lc(e, r)) return "changed";
+	let { changes: i, serialized: a } = uc(e, t.layout, n, "import"), o = {
+		"fennevia.customize.layout": a,
+		"fennevia.customize.style": yn(t.style),
+		"fennevia.customize.panels": wn(t.panels)
+	};
+	try {
+		return pc(e, i, oc.map((e) => ({
+			name: e,
+			before: r[e],
+			after: o[e]
+		}))), "imported";
+	} catch (e) {
+		if (e instanceof sc) throw e;
+		return "failed";
+	}
+}
+function pc(e, t, n) {
+	let r = [], i = [];
+	try {
+		for (let n of t) if (r.push(n), e.place(n.id, n.after), e.placement(n.id)?.area !== n.after?.area) throw Error("FENNEVIA_SETTINGS_PLACEMENT_FAILED");
+		for (let t of n) if (i.push(t), e.write(t.name, t.after), e.read(t.name) !== t.after) throw Error("FENNEVIA_SETTINGS_WRITE_FAILED");
+	} catch (t) {
+		let n = !1;
+		for (let t of i.reverse()) try {
+			e.write(t.name, t.before), e.read(t.name) !== t.before && (n = !0);
+		} catch {
+			n = !0;
+		}
+		for (let t of r) try {
+			e.place(t.id, null);
+		} catch {
+			n = !0;
+		}
+		for (let t of r.filter((e) => e.before !== null).sort((e, t) => e.before.area.localeCompare(t.before.area) || e.before.position - t.before.position)) try {
+			e.place(t.id, t.before);
+		} catch {
+			n = !0;
+		}
+		for (let { id: t, before: i } of r) try {
+			let r = e.placement(t);
+			(r?.area !== i?.area || r?.position !== i?.position) && (n = !0);
+		} catch {
+			n = !0;
+		}
+		throw n ? new sc(t) : t;
+	}
+}
+// src/firefox/settings/transfer.ts
+function mc(e) {
+	let t = !1, n = !1, r = 0, i = null, a = null, o = (e) => {
+		if (!Y(e.crypto)) throw new Xs();
+		let t = Zs(e.crypto, "randomUUID", []);
+		if (typeof t != "string" || !/^[0-9a-f-]{36}$/u.test(t)) throw new Xs();
+		return t;
+	}, s = (e, t, n) => {
+		if (!Y(e.Cc) || !Y(e.Ci)) throw new Xs();
+		let r = e.Cc["@mozilla.org/filepicker;1"], i = e.Ci.nsIFilePicker;
+		if (!Y(r) || !Y(i)) throw new Xs();
+		let o = Zs(r, "createInstance", [i]);
+		if (!Y(o)) throw new Xs();
+		return Zs(o, "init", [
+			e.browsingContext,
+			t,
+			n ? i.modeSave : i.modeOpen
+		]), Zs(o, "appendFilter", ["JSON", "*.json"]), o.defaultExtension = "json", n && (o.defaultString = "fennevia-settings.json"), new Promise((e, t) => {
+			let r = !1, s = (t) => {
+				r || (r = !0, a = null, e(t));
+			};
+			a = () => s(null);
+			let c = (e) => {
+				r || (r = !0, a = null, t(e));
+			};
+			try {
+				Zs(o, "open", [(e) => {
+					if (!r) try {
+						if (e !== i.returnOK && !(n && e === i.returnReplace)) {
+							s(null);
+							return;
+						}
+						let t = o.file;
+						if (!Y(t) || typeof t.path != "string" || t.path === "") throw new Xs();
+						s({
+							path: t.path,
+							replace: e === i.returnReplace
+						});
+					} catch (e) {
+						c(e);
+					}
+				}]);
+			} catch (e) {
+				c(e);
+			}
+		});
+	}, c = () => (r += 1, i = null, a?.(), { status: "cancelled" });
+	return Object.freeze({
+		transfer: async (a) => {
+			let l = on(a);
+			if (l.type === "cancel") return c();
+			if (t) return { status: "cancelled" };
+			if (n) return { status: "busy" };
+			n = !0;
+			let u = ++r, d = () => !t && r === u, f = !1;
+			try {
+				let t = e.getWindow(), n = Qs(t);
+				if (l.type === "apply-import") {
+					let t = i;
+					if (i = null, !t || t.token !== l.token) return { status: "changed" };
+					let r = fc(n, t.settings, e.getSettings().layout, t.expected);
+					return f = !0, e.onChanged(), { status: r };
+				}
+				i = null;
+				let r = t.IOUtils;
+				if (!Y(r)) throw new Xs();
+				let a = e.getSettings(), c = cc(n), u = l.type === "export" ? rc(a) : null, p = await s(t, l.title, l.type === "export");
+				if (!p || !d()) return { status: "cancelled" };
+				if (u !== null) {
+					let e = p.path + ".fennevia-" + o(t) + ".tmp";
+					await Zs(r, "writeUTF8", [
+						e,
+						"",
+						{ mode: "create" }
+					]);
+					try {
+						return !d() || (await Zs(r, "writeUTF8", [
+							e,
+							u,
+							{
+								mode: "overwrite",
+								flush: !0
+							}
+						]), !d()) ? { status: "cancelled" } : (await Zs(r, "move", [
+							e,
+							p.path,
+							{ noOverwrite: !p.replace }
+						]), { status: "exported" });
+					} finally {
+						await Zs(r, "remove", [e, { ignoreAbsent: !0 }]);
+					}
+				}
+				let m = await Zs(r, "read", [p.path, { maxBytes: $s + 1 }]);
+				if (!d()) return { status: "cancelled" };
+				if (!ArrayBuffer.isView(m)) throw new ec("invalid");
+				if (m.byteLength > 65536) throw new ec("too-large");
+				let h;
+				try {
+					h = new TextDecoder("utf-8", { fatal: !0 }).decode(m);
+				} catch {
+					throw new ec("invalid");
+				}
+				let g = nc(h);
+				if (!lc(n, c)) return { status: "changed" };
+				let _ = "settings-import-" + o(t);
+				return i = {
+					token: _,
+					settings: g,
+					expected: c
+				}, {
+					status: "ready",
+					token: _,
+					widgetCount: ic(g.layout).length,
+					missingCount: ac(g.layout).filter((e) => !n.exists(e)).length
+				};
+			} catch (e) {
+				if (f || e instanceof sc) throw e;
+				return d() ? e instanceof ec ? { status: e.status } : e instanceof Xs ? { status: "unavailable" } : { status: "failed" } : { status: "cancelled" };
+			} finally {
+				n = !1;
+			}
+		},
+		dispose() {
+			t = !0, c();
+		}
+	});
+}
+// src/firefox/toolbar-widgets/controller.ts
+function hc(e) {
+	return !(e instanceof Error) || e.name !== "FenneviaComposableLayoutError" ? !1 : Reflect.get(e, "fenneviaPhase") === "customize-layout" && typeof Reflect.get(e, "fenneviaCode") == "string";
+}
+function gc({ boundary: e, frame: t, onFatalError: n, window: r }) {
+	if (e.assertOwnsWindow(r), !Y(r) || !Y(t) || typeof t.contains != "function") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_OPTIONS_INVALID", "firefox-toolbar-widgets-create", "window");
+	let i = (e) => Reflect.apply(t.contains, t, [e]) === !0, a = r, o = !1, s = 0, c = null, l = null, u = null, d = Wt(), f = [], p = new Set(), m = new Set(), h = e.createHandleRegistry("toolbar-widget"), g = () => {
+		if (o || !a) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_DISPOSED", "firefox-toolbar-widgets-access", "window");
+		return a;
+	}, v = () => {
+		let t = La(g()), n = t.find((e) => e.snapshot.requirement === "required" && !e.snapshot.available);
+		if (n) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CAPABILITY_MISSING", "firefox-toolbar-widgets-capability", n.snapshot.symbol, n.cause);
+		return Object.freeze(t.map((e) => e.snapshot));
+	}, y = vo({
+		boundary: e,
+		getWindowOrNull: () => a,
+		isDisposed: () => o,
+		onActionDelta(e) {
+			s += e;
+		},
+		popupListeners: m,
+		registry: h,
+		requireProjectHost: (t) => {
+			let n = g();
+			if (!Y(t) || !X(t.getBoundingClientRect) || t.ownerDocument !== n.document || i(t) !== !0) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_HOST_INVALID", "firefox-toolbar-widgets-action", "toolbar-widgets.host");
+			return t;
+		},
+		requireWindow: g
+	}), { onPopupHidden: b, onPopupShown: x } = y, S = () => l ?? Rs(u?.sidePanelLayout), C = Js({
+		boundary: e,
+		registry: h,
+		requireWindow: g,
+		listeners: p,
+		readSettings: () => ({
+			layout: S(),
+			layoutState: c ? "reset-required" : l ? "customized" : "default",
+			panels: u,
+			style: d
+		})
+	}), { scheduleRefresh: w } = C, T = Object.freeze({
+		onAreaReset: w,
+		onCustomizeEnd: w,
+		onWidgetAdded: w,
+		onWidgetCreated: w,
+		onWidgetDestroyed: w,
+		onWidgetInstanceRemoved: w,
+		onWidgetMoved: w,
+		onWidgetOverflow: w,
+		onWidgetRemoved: w,
+		onWidgetReset: w,
+		onWidgetUndoMove: w,
+		onWidgetUnderflow: w
+	}), E = () => {
+		let e = ja(g()), t = (t) => e ? Ma(e, t) : "", n = t(ea);
+		if (u = Cn(t(na)), d = vn(t("fennevia.customize.style")) ?? Wt(), l = is(n), c = null, l || !n) return;
+		let r = _n(n);
+		if (r) try {
+			let e = zs(r, u?.sidePanelLayout ?? "tabs-left");
+			as(e), l = e;
+		} catch (e) {
+			if (!hc(e)) throw e;
+			c = r;
+		}
+	}, D = Object.freeze({ observe: () => {
+		o || (E(), w());
+	} }), O = () => {
+		let t = ja(g());
 		if (!t) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_UNAVAILABLE", "firefox-toolbar-widgets-edit", "window.Services.prefs");
 		return t;
-	}, B = (e) => {
-		let t = je();
-		Reflect.apply(t.setStringPref, t, [Ta, As(e)]), p = e, m = null;
-	}, Me = (e) => {
-		let t = je();
-		Reflect.apply(t.setStringPref, t, [Ea, Nn(e)]), g = e;
-	}, Ne = (e) => {
-		let t = je();
-		Reflect.apply(t.setStringPref, t, [Da, Rn(e)]), h = e;
-	}, Pe = (t, n, r) => {
-		let i = "";
-		if (X(t.getPlacementOfWidget)) try {
-			let e = Reflect.apply(t.getPlacementOfWidget, t, [r]);
-			Y(e) && typeof e.area == "string" && (i = e.area);
-		} catch {
-			i = "";
-		}
-		if (i !== "" && i !== ao(t)) return n;
-		if (!X(t.addWidgetToArea)) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_UNAVAILABLE", "firefox-toolbar-widgets-edit", "window.CustomizableUI.addWidgetToArea");
-		return Reflect.apply(t.addWidgetToArea, t, [r, Ca]), ic(n, r);
-	}, Fe = (e, t, n) => {
-		if (!t.adopted.includes(n)) return t;
-		if (oo(e, n)) {
-			if (X(e.addWidgetToArea)) try {
-				Reflect.apply(e.addWidgetToArea, e, [n, ao(e)]);
-			} catch {}
-		} else if (X(e.removeWidgetFromArea)) try {
-			Reflect.apply(e.removeWidgetFromArea, e, [n]);
-		} catch {}
-		return ac(t, n);
-	}, Ie = () => {
-		let t = no(k());
-		if (!t) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_UNAVAILABLE", "firefox-toolbar-widgets-edit", "window.CustomizableUI");
-		return t;
-	}, Le = (e) => e.type === "item" ? e.target.source === "firefox" ? Object.freeze([e.target.id]) : Object.freeze([]) : Object.freeze(e.children.flatMap(Le)), Re = (e) => e.source !== "project" || e.id === "show-bookmarks" || e.id === "show-downloads" || e.id === "show-translate", ze = (e, t) => {
-		let n = [], r = (e, i) => {
-			for (let [a, o] of e.entries()) {
-				let e = Object.freeze([...i, a]);
-				o.type === "item" ? Re(o.target) && n.push(Object.freeze({
-					path: e,
-					zone: t
-				})) : r(o.children, e);
-			}
-		};
-		return r(e.zones[t], []), Object.freeze(n);
-	}, Be = (e, t, n) => {
-		let r = ze(e, t), i = r[n];
-		if (i) return Object.freeze({
-			index: i.path.at(-1),
-			parentPath: Object.freeze(i.path.slice(0, -1)),
-			zone: t
-		});
-		let a = r.at(-1);
-		if (a && n === r.length) return Object.freeze({
-			index: a.path.at(-1) + 1,
-			parentPath: Object.freeze(a.path.slice(0, -1)),
-			zone: t
-		});
-		let o = e.zones[t];
-		if (n === 0 && o.length === 1 && o[0]?.type === "container") return Object.freeze({
-			index: o[0].children.length,
-			parentPath: Object.freeze([0]),
-			zone: t
-		});
-		if (n === r.length) return Object.freeze({
-			index: o.length,
-			parentPath: Object.freeze([]),
-			zone: t
-		});
-		throw Error("FENNEVIA_COMPOSABLE_LAYOUT_INDEX_INVALID");
-	}, Ve = (e, t, n, r) => {
-		let i = rc(t, n);
-		if (i && n.source !== "special" && (!t.allowMultiplePlacements || sc(n))) return Xs(t, i, r);
-		let a = t;
-		return n.source === "firefox" && !oc(a, n.id) && (a = Pe(e, a, n.id)), Ws(a, n, r);
-	}, He = (e, t, n) => {
-		let r = Rs(t, n), i = qs(t, n);
-		for (let t of new Set(Le(r))) oc(i, t) || (i = Fe(e, i, t));
-		return i;
-	}, Ue = (e) => Object.freeze({
+	}, k = (e) => Object.freeze({
 		bottom: e.bottomPanelEnabled,
 		left: e.leftPanelEnabled,
 		right: e.rightPanelEnabled,
 		top: !0
-	}), We = (e) => {
-		let t = h ?? Yt();
-		if (!cc(e, Ue(t))) throw Error("FENNEVIA_COMPOSABLE_LAYOUT_CUSTOMIZE_INACCESSIBLE");
-		B(e);
-	}, Ge = async (t) => {
-		k();
-		let n;
+	}), A = async (t) => {
+		g();
+		let r = (t, n, r) => Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_" + t, "firefox-toolbar-widgets-edit", n, r), i;
 		try {
-			n = mn(t);
-		} catch (t) {
-			throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_INVALID", "firefox-toolbar-widgets-edit", "toolbar-widgets.edit", t);
+			i = nn(t);
+		} catch (e) {
+			throw r("INVALID", "toolbar-widgets.edit", e);
 		}
-		o += 1;
+		C.flushPending(), s += 1;
 		try {
-			if (n.type === "set-style") return Me(an({
-				...g,
-				...n.style
-			})), Te(), !0;
-			if (n.type === "reset-style") {
-				let e = je();
-				try {
-					Reflect.apply(e.clearUserPref, e, [Ea]);
-				} catch {}
-				return g = Qt(), Te(), !0;
-			}
-			if (n.type === "set-panels") {
-				let t = Xt({
-					...h ?? Yt(),
-					...n.panels
+			let e = O(), t = S();
+			if (i.type === "set-style") e.setStringPref(ta, yn({
+				...d,
+				...i.style
+			}));
+			else if (i.type === "reset-style") e.clearUserPref(ta);
+			else if (i.type === "reset-panels") e.clearUserPref(na);
+			else if (i.type === "set-panels") {
+				let n = Ht({
+					...u ?? Vt(),
+					...i.panels
 				});
-				if (Ie(), !cc(_e(), Ue(t))) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_INVALID", "firefox-toolbar-widgets-edit", "toolbar-widgets.customize-access");
-				return Ne(t), Te(), !0;
-			}
-			if (n.type === "reset-panels") {
-				let e = je();
+				if (!Aa(g())) throw r("UNAVAILABLE", "window.CustomizableUI");
+				if (!Ms(t, k(n))) throw r("INVALID", "toolbar-widgets.customize-access");
+				e.setStringPref(na, wn(n));
+			} else {
+				if (i.revision !== C.revision) throw r("STALE", "toolbar-widgets.edit-revision");
+				if (c && i.type !== "reset-layout") throw r("UNAVAILABLE", "toolbar-widgets.legacy-layout");
+				let e;
 				try {
-					Reflect.apply(e.clearUserPref, e, [Da]);
-				} catch {}
-				return h = null, Te(), !0;
-			}
-			let t = Ie();
-			if (je(), n.revision !== s) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_STALE", "firefox-toolbar-widgets-edit", "toolbar-widgets.edit-revision");
-			let r = _e();
-			try {
-				switch (n.type) {
-					case "add": {
-						let i = b.get(n.token);
-						if (!i) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_INVALID", "firefox-toolbar-widgets-edit", "toolbar-widgets.palette-token");
-						let a = Be(r, n.zone, n.index);
-						We(i.source === "container" ? Gs(r, i.direction, a) : i.source === "wrapper" ? Ks(r, i.kind, a) : Ve(t, r, i, a));
-						break;
-					}
-					case "add-node": {
-						let e = b.get(n.token);
-						if (!e) throw Error("FENNEVIA_COMPOSABLE_LAYOUT_PALETTE_INVALID");
-						let i = {
-							index: n.index,
-							parentPath: n.parentPath,
-							zone: n.zone
-						};
-						We(e.source === "container" ? Gs(r, e.direction, i) : e.source === "wrapper" ? Ks(r, e.kind, i) : Ve(t, r, e, i));
-						break;
-					}
-					case "add-container":
-						We(Gs(r, n.direction, {
-							index: n.index,
-							parentPath: n.parentPath,
-							zone: n.zone
-						}));
-						break;
-					case "move": {
-						let e = ze(r, n.fromZone)[n.fromIndex];
-						if (!e) throw Error("FENNEVIA_COMPOSABLE_LAYOUT_INDEX_INVALID");
-						We(Xs(r, e, Be(r, n.toZone, n.toIndex)));
-						break;
-					}
-					case "move-node":
-						We(Xs(r, n.from, n.to));
-						break;
-					case "remove": {
-						let e = ze(r, n.zone)[n.index];
-						if (!e) throw Error("FENNEVIA_COMPOSABLE_LAYOUT_INDEX_INVALID");
-						We(He(t, r, e));
-						break;
-					}
-					case "remove-node":
-						We(He(t, r, n.location));
-						break;
-					case "set-multiple-placements":
-						We(Zs(r, n.allow));
-						break;
-					case "set-container-direction":
-						We(Qs(r, n.location, n.direction));
-						break;
-					case "set-container-padding":
-						We($s(r, n.location, n.padding));
-						break;
-					case "set-node-style":
-						We(ec(r, n.location, n.style));
-						break;
-					case "clean-layout": {
-						let e = r;
-						for (let n of [...r.adopted]) e = Fe(t, e, n);
-						We(Os({ top: [{
-							target: {
-								id: "customize-shell",
-								source: "project"
-							},
-							type: "item"
-						}] }, {
-							adopted: e.adopted,
-							allowMultiplePlacements: r.allowMultiplePlacements
-						}));
-						break;
-					}
-					case "reset-layout": {
-						let e = r;
-						for (let n of [...r.adopted]) e = Fe(t, e, n);
-						let n = je();
-						try {
-							Reflect.apply(n.clearUserPref, n, [Ta]);
-						} catch {}
-						p = null, m = null;
-						break;
-					}
+					e = Ys(t, i, C.paletteTargets);
+				} catch (e) {
+					throw r("INVALID", "toolbar-widgets.composable-layout", e);
 				}
-			} catch (t) {
-				throw _(t) ? t : jc(t) ? Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_INVALID", "firefox-toolbar-widgets-edit", "toolbar-widgets.composable-layout", t) : Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_EDIT_FAILED", "firefox-toolbar-widgets-edit", "toolbar-widgets.edit", t);
+				if (e && !Ms(e, k(u ?? Vt()))) throw r("INVALID", "toolbar-widgets.customize-access");
+				dc(Qs(g()), e, c ? {
+					...t,
+					adopted: [...new Set(c.adopted)]
+				} : t);
 			}
-			return Te(), !0;
+			return C.publish(), !0;
+		} catch (e) {
+			if (_(e)) throw e;
+			if (e instanceof Xs) throw r("UNAVAILABLE", "window.CustomizableUI", e);
+			if (hc(e)) throw r("INVALID", "toolbar-widgets.composable-layout", e);
+			if (e instanceof sc) {
+				let t = r("ROLLBACK_FAILED", "toolbar-widgets.rollback", e);
+				throw n?.(t), t;
+			}
+			throw r("FAILED", "toolbar-widgets.edit", e);
 		} finally {
-			--o;
+			--s;
 		}
-	}, Ke = Ac({
-		getWindow: k,
-		getSettings: () => ({
-			layout: _e(),
-			style: g,
-			panels: h ?? Yt()
-		}),
+	}, j = mc({
+		getWindow: g,
+		getSettings: () => {
+			if (c) throw new Xs();
+			return {
+				layout: S(),
+				style: d,
+				panels: u ?? Vt()
+			};
+		},
 		onChanged: () => {
-			z(), Te();
-		}
-	}), qe = Object.freeze({
-		transferSettings: Ke.transfer,
-		edit: Ge,
-		invoke: j,
-		snapshot() {
-			k();
-			let e = we();
-			return d = e.serialized, f = e.snapshot, f;
-		},
-		subscribe(t) {
-			if (k(), typeof t != "function") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_LISTENER_INVALID", "firefox-toolbar-widgets-subscribe", "toolbar-widgets.subscribe");
-			E.add(t);
-			let n = !0;
-			return Object.freeze(() => n ? (n = !1, E.delete(t), !0) : !1);
-		},
-		subscribePopup(t) {
-			if (k(), typeof t != "function") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_LISTENER_INVALID", "firefox-toolbar-widgets-subscribe", "toolbar-widgets.subscribe");
-			D.add(t);
-			let n = !0;
-			return Object.freeze(() => n ? (n = !1, D.delete(t), !0) : !1);
+			E(), C.publish();
 		}
 	});
+	function M(t, n) {
+		if (g(), typeof n != "function") throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_LISTENER_INVALID", "firefox-toolbar-widgets-subscribe", "toolbar-widgets.subscribe");
+		t.add(n);
+		let r = !0;
+		return Object.freeze(() => r ? (r = !1, t.delete(n), !0) : !1);
+	}
+	let N = Object.freeze({
+		transferSettings: j.transfer,
+		edit: A,
+		async invoke(e, t, n) {
+			return C.flushPending(), y.invoke(e, t, n);
+		},
+		snapshot() {
+			return g(), C.snapshot;
+		},
+		subscribe: (e) => M(p, e),
+		subscribePopup: (e) => M(m, e)
+	}), ee = () => {
+		if (o) return !1;
+		o = !0;
+		let t;
+		for (let e of [
+			j.dispose,
+			y.dispose,
+			C.dispose,
+			...f.reverse(),
+			h.dispose
+		]) try {
+			e?.();
+		} catch (e) {
+			t ??= e;
+		}
+		if (f.length = 0, p.clear(), m.clear(), a = null, t !== void 0) throw Z(e, "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_DISPOSE_FAILED", "firefox-toolbar-widgets-dispose", "toolbar-widgets.dispose", t);
+		return !0;
+	};
 	try {
-		A();
-		let t = k().document;
-		T.push(e.subscribe(t, "popupshown", te, Aa), e.subscribe(t, "popuphidden", M, Aa));
-		let n = no(k());
-		n && (Reflect.apply(n.addListener, n, [De]), l = !0);
-		let r = ro(k());
-		r && (Reflect.apply(r.addObserver, r, [Oa, ke]), u = !0), z();
-		let i = we();
-		d = i.serialized, f = i.snapshot;
+		v();
+		let t = g().document;
+		f.push(e.subscribe(t, "popupshown", x, aa)), f.push(e.subscribe(t, "popuphidden", b, aa));
+		let n = Aa(g());
+		n && (Reflect.apply(n.addListener, n, [T]), f.push(() => Reflect.apply(n.removeListener, n, [T])));
+		let r = ja(g());
+		r && (r.addObserver(ra, D), f.push(() => r.removeObserver(ra, D))), E(), C.publish();
 	} catch (e) {
-		a = !0, Ae(), C = null, i = null;
-		for (let e of T.reverse()) try {
-			e();
-		} catch {}
-		throw T.length = 0, e;
+		try {
+			ee();
+		} catch (t) {
+			throw AggregateError([e, t], "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_CREATE_FAILED", { cause: e });
+		}
+		throw e;
 	}
 	return Object.freeze({
-		assertRequiredCapabilities: A,
-		dispose() {
-			if (a) return !1;
-			if (a = !0, Ke.dispose(), ee.dispose(), Oe(), Ae(), Y(x) && X(x.disconnect)) try {
-				Reflect.apply(x.disconnect, x, []);
-			} catch {}
-			x = null, E.clear(), D.clear(), w.clear(), y.clear(), b.clear(), S = null, C = null, O.dispose(), i = null;
-			for (let e of T.reverse()) try {
-				e();
-			} catch {}
-			return T.length = 0, !0;
-		},
+		assertRequiredCapabilities: v,
+		dispose: ee,
 		refresh() {
-			return !a && (Te(), !0);
+			return !o && (C.publish(), !0);
 		},
 		snapshot() {
 			return Object.freeze({
-				disposed: a,
-				pendingActionCount: o,
-				revision: s,
-				widgetCount: Ze.reduce((e, t) => e + f.zones[t].length, 0)
+				disposed: o,
+				pendingActionCount: s,
+				revision: C.revision,
+				widgetCount: C.widgetCount
 			});
 		},
-		toolbarWidgets: qe
+		toolbarWidgets: N
 	});
 }
 // src/app/urlbar-coverage-state.ts
-var Pc = Object.freeze([
+var _c = Object.freeze([
 	"autoplay",
 	"camera",
 	"canvas",
@@ -8901,12 +8559,12 @@ var Pc = Object.freeze([
 	"screen",
 	"serial",
 	"xr"
-]), Fc = Object.freeze([
+]), vc = Object.freeze([
 	"location",
 	"media",
 	"serial",
 	"xr"
-]), Ic = Object.freeze([
+]), yc = Object.freeze([
 	"remote-control",
 	"search-mode",
 	"persisted-search",
@@ -8923,13 +8581,13 @@ var Pc = Object.freeze([
 	"other-page-actions",
 	"more-page-actions"
 ]);
-new Set(Pc), new Set(Fc), new Set(Ic);
+new Set(_c), new Set(vc), new Set(yc);
 // src/firefox/urlbar-coverage/support.ts
-var Lc = Object.freeze([
+var bc = Object.freeze([
 	"blocked-permissions-container",
 	"identity-permission-box",
 	"page-action-buttons"
-]), Rc = Object.freeze({
+]), xc = Object.freeze({
 	"autoplay-media": "autoplay",
 	camera: "camera",
 	canvas: "canvas",
@@ -8945,7 +8603,7 @@ var Lc = Object.freeze([
 	screen: "screen",
 	serial: "serial",
 	xr: "xr"
-}), zc = Object.freeze([
+}), Sc = Object.freeze([
 	Object.freeze({
 		id: "geo-sharing-icon",
 		kind: "location"
@@ -8962,7 +8620,7 @@ var Lc = Object.freeze([
 		id: "xr-sharing-icon",
 		kind: "xr"
 	})
-]), Bc = Object.freeze([
+]), Cc = Object.freeze([
 	Object.freeze({
 		id: "contextual-feature-recommendation",
 		kind: "recommendation"
@@ -8999,7 +8657,7 @@ var Lc = Object.freeze([
 		id: "star-button-box",
 		kind: "bookmark"
 	})
-]), Vc = new Set([
+]), wc = new Set([
 	"contextual-feature-recommendation",
 	"pageActionButton",
 	"picture-in-picture-button",
@@ -9010,41 +8668,41 @@ var Lc = Object.freeze([
 	"translations-button",
 	"urlbar-zoom-button",
 	"userContext-icons"
-]), Hc = (e) => typeof e == "object" && !!e, Uc = (e) => typeof e == "function", Wc = (e) => Hc(e) && Uc(e.getAttribute) && Uc(e.hasAttribute), Gc = (e) => Hc(e) && Uc(e.getElementById), Kc = (e) => Gc(e.document) ? e.document : null, qc = (e, t) => {
-	let n = Kc(e);
+]), Tc = (e) => typeof e == "object" && !!e, Ec = (e) => typeof e == "function", Dc = (e) => Tc(e) && Ec(e.getAttribute) && Ec(e.hasAttribute), Oc = (e) => Tc(e) && Ec(e.getElementById), kc = (e) => Oc(e.document) ? e.document : null, Ac = (e, t) => {
+	let n = kc(e);
 	return n ? Reflect.apply(n.getElementById, n, [t]) : void 0;
-}, Jc = (e) => Kc(e)?.documentElement, Yc = Object.freeze([
+}, jc = (e) => kc(e)?.documentElement, Mc = Object.freeze([
 	Object.freeze({
-		isAvailable: Uc,
+		isAvailable: Ec,
 		name: "firefox.urlbar-coverage-native-access",
 		read: (e) => e.openLocation,
 		symbol: "window.openLocation"
 	}),
 	Object.freeze({
-		isAvailable: Uc,
+		isAvailable: Ec,
 		name: "firefox.urlbar-coverage-mutation-observer",
 		read: (e) => e.MutationObserver,
 		symbol: "window.MutationObserver"
 	}),
 	Object.freeze({
-		isAvailable: Wc,
+		isAvailable: Dc,
 		name: "firefox.urlbar-coverage-urlbar-state",
 		read: (e) => e.gURLBar,
 		symbol: "window.gURLBar.hasAttribute"
 	}),
 	Object.freeze({
-		isAvailable: Wc,
+		isAvailable: Dc,
 		name: "firefox.urlbar-coverage-window-state",
-		read: Jc,
+		read: jc,
 		symbol: "document.documentElement.hasAttribute"
 	}),
-	...Lc.map((e) => Object.freeze({
-		isAvailable: Wc,
+	...bc.map((e) => Object.freeze({
+		isAvailable: Dc,
 		name: `firefox.urlbar-coverage-${e}`,
-		read: (t) => qc(t, e),
+		read: (t) => Ac(t, e),
 		symbol: `document.elements[${e}]`
 	}))
-]), Xc = (e, t) => Object.freeze([...Yc.map((t) => {
+]), Nc = (e, t) => Object.freeze([...Mc.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -9061,40 +8719,40 @@ var Lc = Object.freeze([
 		})
 	});
 }), Object.freeze({ snapshot: Object.freeze({
-	available: Uc(t),
+	available: Ec(t),
 	name: "firefox.urlbar-coverage-native-ui-handoff",
 	requirement: "required",
 	symbol: "nativeUi.revealForUrlbar"
-}) })]), Zc = (e) => {
+}) })]), Pc = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, Qc = (e, t, n, r, i) => new g({
+}, Fc = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: Zc(e),
+	context: Pc(e),
 	phase: n,
 	symbol: r
-}), $c = (e, t) => {
+}), Ic = (e, t) => {
 	let n = Reflect.apply(e.getAttribute, e, [t]);
 	return typeof n == "string" ? n : null;
-}, el = (e, t) => !!Reflect.apply(e.hasAttribute, e, [t]), tl = (e) => {
+}, Lc = (e, t) => !!Reflect.apply(e.hasAttribute, e, [t]), Rc = (e) => {
 	if (e.hidden === !0) return !1;
-	let t = $c(e, "hidden");
-	return t !== null && t !== "false" ? !1 : $c(e, "collapsed") !== "true";
-}, nl = (e) => {
+	let t = Ic(e, "hidden");
+	return t !== null && t !== "false" ? !1 : Ic(e, "collapsed") !== "true";
+}, zc = (e) => {
 	let t = e.children;
 	return Object.freeze(!t || typeof t != "object" && !Array.isArray(t) ? [] : Array.from(t));
-}, rl = (e, t) => {
+}, Bc = (e, t) => {
 	let n = e.classList;
-	return Hc(n) && Uc(n.contains) && !!Reflect.apply(n.contains, n, [t]);
-}, il = (e, t) => e.permissions.available === t.permissions.available && e.permissions.hasPermissions === t.permissions.hasPermissions && e.permissions.blocked.length === t.permissions.blocked.length && e.permissions.blocked.every((e, n) => e === t.permissions.blocked[n]) && e.permissions.sharing.length === t.permissions.sharing.length && e.permissions.sharing.every((e, n) => e === t.permissions.sharing[n]) && e.items.length === t.items.length && e.items.every((e, n) => e === t.items[n]);
+	return Tc(n) && Ec(n.contains) && !!Reflect.apply(n.contains, n, [t]);
+}, Vc = (e, t) => e.permissions.available === t.permissions.available && e.permissions.hasPermissions === t.permissions.hasPermissions && e.permissions.blocked.length === t.permissions.blocked.length && e.permissions.blocked.every((e, n) => e === t.permissions.blocked[n]) && e.permissions.sharing.length === t.permissions.sharing.length && e.permissions.sharing.every((e, n) => e === t.permissions.sharing[n]) && e.items.length === t.items.length && e.items.every((e, n) => e === t.items[n]);
 // src/firefox/urlbar-coverage/controller.ts
-function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
-	if (e.assertOwnsWindow(r), !Hc(r) || typeof t != "function" || typeof n != "function") throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_OPTIONS_INVALID", "firefox-urlbar-coverage-create", "window");
+function Hc({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
+	if (e.assertOwnsWindow(r), !Tc(r) || typeof t != "function" || typeof n != "function") throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_OPTIONS_INVALID", "firefox-urlbar-coverage-create", "window");
 	let i = r, a = !1, o = null, s = 0, c = null, l = Object.freeze({
 		items: Object.freeze([]),
 		permissions: Object.freeze({
@@ -9104,39 +8762,39 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 			sharing: Object.freeze([])
 		})
 	}), u = new Set(), d = () => {
-		if (a || !i) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSED", "firefox-urlbar-coverage-access", "window.gURLBar");
+		if (a || !i) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSED", "firefox-urlbar-coverage-access", "window.gURLBar");
 		if (o) throw o;
 		return e.assertOwnsWindow(i), i;
 	}, f = (t) => {
-		let n = qc(d(), t);
-		if (!Wc(n)) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", `document.elements[${t}]`);
+		let n = Ac(d(), t);
+		if (!Dc(n)) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", `document.elements[${t}]`);
 		return n;
 	}, p = () => {
 		let t = d().gURLBar;
-		if (!Wc(t)) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", "window.gURLBar.hasAttribute");
+		if (!Dc(t)) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", "window.gURLBar.hasAttribute");
 		return t;
 	}, m = () => {
-		let t = Jc(d());
-		if (!Wc(t)) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", "document.documentElement.hasAttribute");
+		let t = jc(d());
+		if (!Dc(t)) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-snapshot", "document.documentElement.hasAttribute");
 		return t;
 	}, h = () => {
-		let t = Xc(d(), n), r = t.find((e) => !e.snapshot.available);
-		if (r) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-capability", r.snapshot.symbol, r.cause);
+		let t = Nc(d(), n), r = t.find((e) => !e.snapshot.available);
+		if (r) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-coverage-capability", r.snapshot.symbol, r.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
 	}, g = () => {
-		let e = p(), t = f("identity-permission-box"), n = Object.freeze(zc.flatMap(({ id: e, kind: t }) => {
-			let n = qc(d(), e);
-			return Wc(n) && el(n, "sharing") ? [t] : [];
+		let e = p(), t = f("identity-permission-box"), n = Object.freeze(Sc.flatMap(({ id: e, kind: t }) => {
+			let n = Ac(d(), e);
+			return Dc(n) && Lc(n, "sharing") ? [t] : [];
 		}));
-		if (!($c(e, "pageproxystate") === "valid" || el(e, "persistsearchterms") || n.length > 0)) return Object.freeze({
+		if (!(Ic(e, "pageproxystate") === "valid" || Lc(e, "persistsearchterms") || n.length > 0)) return Object.freeze({
 			available: !1,
 			blocked: Object.freeze([]),
 			hasPermissions: !1,
 			sharing: Object.freeze([])
 		});
-		let r = el(t, "hasPermissions"), i = Object.freeze(r ? nl(f("blocked-permissions-container")).flatMap((e) => {
-			if (!Wc(e) || !el(e, "showing")) return [];
-			let t = $c(e, "data-permission-id"), n = t ? Rc[t] : void 0;
+		let r = Lc(t, "hasPermissions"), i = Object.freeze(r ? zc(f("blocked-permissions-container")).flatMap((e) => {
+			if (!Dc(e) || !Lc(e, "showing")) return [];
+			let t = Ic(e, "data-permission-id"), n = t ? xc[t] : void 0;
 			return n ? [n] : [];
 		}) : []);
 		return Object.freeze({
@@ -9147,19 +8805,19 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 		});
 	}, v = () => {
 		let e = d(), t = p(), n = new Set();
-		el(m(), "remotecontrol") && n.add("remote-control"), el(t, "searchmode") && n.add("search-mode"), el(t, "persistsearchterms") && n.add("persisted-search");
-		for (let { id: t, kind: r } of Bc) {
-			let i = qc(e, t);
-			Wc(i) && tl(i) && n.add(r);
+		Lc(m(), "remotecontrol") && n.add("remote-control"), Lc(t, "searchmode") && n.add("search-mode"), Lc(t, "persistsearchterms") && n.add("persisted-search");
+		for (let { id: t, kind: r } of Cc) {
+			let i = Ac(e, t);
+			Dc(i) && Rc(i) && n.add(r);
 		}
-		let r = qc(e, "pageActionButton");
-		Wc(r) && el(r, "multiple-children") && n.add("more-page-actions");
-		for (let e of nl(f("page-action-buttons"))) {
-			if (!Wc(e) || !tl(e) || !rl(e, "urlbar-page-action")) continue;
+		let r = Ac(e, "pageActionButton");
+		Dc(r) && Lc(r, "multiple-children") && n.add("more-page-actions");
+		for (let e of zc(f("page-action-buttons"))) {
+			if (!Dc(e) || !Rc(e) || !Bc(e, "urlbar-page-action")) continue;
 			let t = typeof e.id == "string" ? e.id : "";
-			Vc.has(t) || (rl(e, "urlbar-addon-page-action") ? n.add("extension-actions") : el(e, "actionid") && n.add("other-page-actions"));
+			wc.has(t) || (Bc(e, "urlbar-addon-page-action") ? n.add("extension-actions") : Lc(e, "actionid") && n.add("other-page-actions"));
 		}
-		return Object.freeze(Ic.filter((e) => n.has(e)));
+		return Object.freeze(yc.filter((e) => n.has(e)));
 	}, y = () => Object.freeze({
 		items: v(),
 		permissions: g()
@@ -9172,29 +8830,29 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 		for (let r of Array.from(u)) try {
 			r(n);
 		} catch (n) {
-			t(Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_SUBSCRIBER_FAILED", "firefox-urlbar-coverage-notify", "urlbarCoverage.subscribe", n));
+			t(Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_SUBSCRIBER_FAILED", "firefox-urlbar-coverage-notify", "urlbarCoverage.subscribe", n));
 		}
 	}, S = (e) => {
 		let t = y();
-		return il(l, t) && s > 0 ? !1 : (l = t, s += 1, e && x(), !0);
+		return Vc(l, t) && s > 0 ? !1 : (l = t, s += 1, e && x(), !0);
 	}, C = (n) => {
-		o = _(n) ? n : Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_EVENT_FAILED", "firefox-urlbar-coverage-event", "window.MutationObserver", n), t(o);
+		o = _(n) ? n : Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_EVENT_FAILED", "firefox-urlbar-coverage-event", "window.MutationObserver", n), t(o);
 	}, w = Object.freeze({
 		openNativeUrlbar() {
 			let t = d(), r = t.openLocation;
-			if (!Uc(r)) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-native-access", "window.openLocation");
+			if (!Ec(r)) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING", "firefox-urlbar-native-access", "window.openLocation");
 			try {
-				if (n() !== !0) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_NATIVE_UI_HANDOFF_REJECTED", "firefox-urlbar-native-access", "nativeUi.revealForUrlbar");
+				if (n() !== !0) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_NATIVE_UI_HANDOFF_REJECTED", "firefox-urlbar-native-access", "nativeUi.revealForUrlbar");
 				return Reflect.apply(r, t, []), !0;
 			} catch (t) {
-				throw _(t) ? t : Qc(e, "FENNEVIA_FIREFOX_URLBAR_NATIVE_ACCESS_FAILED", "firefox-urlbar-native-access", "window.openLocation", t);
+				throw _(t) ? t : Fc(e, "FENNEVIA_FIREFOX_URLBAR_NATIVE_ACCESS_FAILED", "firefox-urlbar-native-access", "window.openLocation", t);
 			}
 		},
 		snapshot() {
 			return d(), l;
 		},
 		subscribe(t) {
-			if (d(), typeof t != "function") throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_LISTENER_INVALID", "firefox-urlbar-coverage-subscribe", "urlbarCoverage.subscribe");
+			if (d(), typeof t != "function") throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_LISTENER_INVALID", "firefox-urlbar-coverage-subscribe", "urlbarCoverage.subscribe");
 			return u.add(t), b(() => {
 				u.delete(t);
 			});
@@ -9249,7 +8907,7 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 		try {
 			c?.disconnect();
 		} catch (n) {
-			t(Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSE_FAILED", "firefox-urlbar-coverage-dispose", "window.MutationObserver.disconnect", n));
+			t(Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSE_FAILED", "firefox-urlbar-coverage-dispose", "window.MutationObserver.disconnect", n));
 		}
 		throw c = null, i = null, n;
 	}
@@ -9264,7 +8922,7 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 			} catch (e) {
 				t = e;
 			}
-			if (c = null, u.clear(), i = null, t !== void 0) throw Qc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSE_FAILED", "firefox-urlbar-coverage-dispose", "window.MutationObserver.disconnect", t);
+			if (c = null, u.clear(), i = null, t !== void 0) throw Fc(e, "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSE_FAILED", "firefox-urlbar-coverage-dispose", "window.MutationObserver.disconnect", t);
 			return !0;
 		},
 		snapshot() {
@@ -9279,7 +8937,7 @@ function al({ boundary: e, onError: t, requestNativeUiReveal: n, window: r }) {
 	});
 }
 // src/app/urlbar-suggestions-state.ts
-var ol = 1024, sl = 2048, cl = Object.freeze([
+var Uc = 1024, Wc = 2048, Gc = Object.freeze([
 	"tab-switch",
 	"search",
 	"url",
@@ -9291,7 +8949,7 @@ var ol = 1024, sl = 2048, cl = Object.freeze([
 	"restrict",
 	"ai-chat",
 	"unknown"
-]), ll = Object.freeze([
+]), Kc = Object.freeze([
 	"bookmarks",
 	"history",
 	"search",
@@ -9301,15 +8959,15 @@ var ol = 1024, sl = 2048, cl = Object.freeze([
 	"addon",
 	"actions",
 	"unknown"
-]), ul = Object.freeze(["direct", "native"]), dl = Object.freeze([
+]), qc = Object.freeze(["direct", "native"]), Jc = Object.freeze([
 	"idle",
 	"querying",
 	"results",
 	"empty",
 	"failed"
 ]);
-new Set(cl), new Set(ll), new Set(ul), new Set(dl);
-function fl(e) {
+new Set(Gc), new Set(Kc), new Set(qc), new Set(Jc);
+function Yc(e) {
 	let t = Error(e);
 	return t.name = "FenneviaUrlbarSuggestionsStateError", Object.defineProperties(t, {
 		fenneviaCode: {
@@ -9322,8 +8980,8 @@ function fl(e) {
 		}
 	}), t;
 }
-function pl(e) {
-	if (!e || typeof e != "object" || e.kind !== "keyboard" && e.kind !== "pointer" || e.button !== 0 && e.button !== 1 || typeof e.altKey != "boolean" || typeof e.ctrlKey != "boolean" || typeof e.metaKey != "boolean" || typeof e.shiftKey != "boolean" || e.kind === "keyboard" && e.button !== 0) throw fl("FENNEVIA_URLBAR_SUGGESTIONS_GESTURE_INVALID");
+function Xc(e) {
+	if (!e || typeof e != "object" || e.kind !== "keyboard" && e.kind !== "pointer" || e.button !== 0 && e.button !== 1 || typeof e.altKey != "boolean" || typeof e.ctrlKey != "boolean" || typeof e.metaKey != "boolean" || typeof e.shiftKey != "boolean" || e.kind === "keyboard" && e.button !== 0) throw Yc("FENNEVIA_URLBAR_SUGGESTIONS_GESTURE_INVALID");
 	return Object.freeze({
 		altKey: e.altKey,
 		button: e.button,
@@ -9334,7 +8992,7 @@ function pl(e) {
 	});
 }
 // src/firefox/urlbar-suggestions/support.ts
-var ml = Object.freeze({
+var Zc = Object.freeze({
 	TAB_SWITCH: 1,
 	SEARCH: 2,
 	URL: 3,
@@ -9345,7 +9003,7 @@ var ml = Object.freeze({
 	DYNAMIC: 8,
 	RESTRICT: 9,
 	AI_CHAT: 10
-}), hl = Object.freeze({
+}), Qc = Object.freeze({
 	BOOKMARKS: 1,
 	HISTORY: 2,
 	SEARCH: 3,
@@ -9354,79 +9012,79 @@ var ml = Object.freeze({
 	OTHER_NETWORK: 6,
 	ADDON: 7,
 	ACTIONS: 8
-}), gl = Object.freeze({
-	[ml.TAB_SWITCH]: "tab-switch",
-	[ml.SEARCH]: "search",
-	[ml.URL]: "url",
-	[ml.KEYWORD]: "keyword",
-	[ml.OMNIBOX]: "omnibox",
-	[ml.REMOTE_TAB]: "remote-tab",
-	[ml.TIP]: "tip",
-	[ml.DYNAMIC]: "dynamic",
-	[ml.RESTRICT]: "restrict",
-	[ml.AI_CHAT]: "ai-chat"
-}), _l = Object.freeze({
-	[hl.BOOKMARKS]: "bookmarks",
-	[hl.HISTORY]: "history",
-	[hl.SEARCH]: "search",
-	[hl.TABS]: "tabs",
-	[hl.OTHER_LOCAL]: "other-local",
-	[hl.OTHER_NETWORK]: "other-network",
-	[hl.ADDON]: "addon",
-	[hl.ACTIONS]: "actions"
-}), vl = new Set([
-	ml.TAB_SWITCH,
-	ml.SEARCH,
-	ml.URL,
-	ml.KEYWORD,
-	ml.OMNIBOX,
-	ml.REMOTE_TAB
-]), yl = (e) => typeof e == "object" && !!e || typeof e == "function", bl = (e) => typeof e == "function", xl = (e) => typeof e == "function", Sl = (e) => yl(e) && bl(e.close) && bl(e.telemetryTypeFromElement), Cl = (e) => yl(e) && typeof e.value == "string" && yl(e.controller) && Sl(e.view) && bl(e.startQuery) && bl(e.pickResult) && bl(e.handleRevert), wl = (e) => {
+}), $c = Object.freeze({
+	[Zc.TAB_SWITCH]: "tab-switch",
+	[Zc.SEARCH]: "search",
+	[Zc.URL]: "url",
+	[Zc.KEYWORD]: "keyword",
+	[Zc.OMNIBOX]: "omnibox",
+	[Zc.REMOTE_TAB]: "remote-tab",
+	[Zc.TIP]: "tip",
+	[Zc.DYNAMIC]: "dynamic",
+	[Zc.RESTRICT]: "restrict",
+	[Zc.AI_CHAT]: "ai-chat"
+}), el = Object.freeze({
+	[Qc.BOOKMARKS]: "bookmarks",
+	[Qc.HISTORY]: "history",
+	[Qc.SEARCH]: "search",
+	[Qc.TABS]: "tabs",
+	[Qc.OTHER_LOCAL]: "other-local",
+	[Qc.OTHER_NETWORK]: "other-network",
+	[Qc.ADDON]: "addon",
+	[Qc.ACTIONS]: "actions"
+}), tl = new Set([
+	Zc.TAB_SWITCH,
+	Zc.SEARCH,
+	Zc.URL,
+	Zc.KEYWORD,
+	Zc.OMNIBOX,
+	Zc.REMOTE_TAB
+]), nl = (e) => typeof e == "object" && !!e || typeof e == "function", rl = (e) => typeof e == "function", il = (e) => typeof e == "function", al = (e) => nl(e) && rl(e.close) && rl(e.telemetryTypeFromElement), ol = (e) => nl(e) && typeof e.value == "string" && nl(e.controller) && al(e.view) && rl(e.startQuery) && rl(e.pickResult) && rl(e.handleRevert), sl = (e) => {
 	let t = e.parentController;
-	return yl(t) ? t : e;
-}, Tl = (e) => yl(e) && bl(e.startQuery) && bl(e.cancelQuery), El = (e) => {
+	return nl(t) ? t : e;
+}, cl = (e) => nl(e) && rl(e.startQuery) && rl(e.cancelQuery), ll = (e) => {
 	let t = e.gURLBar, n = e.gBrowser;
-	if (!Cl(t) || !yl(n)) return null;
-	let r = t.controller, i = wl(r), a = i.manager, o = n.selectedBrowser;
-	return !Tl(a) || !yl(o) ? null : Object.freeze({
+	if (!ol(t) || !nl(n)) return null;
+	let r = t.controller, i = sl(r), a = i.manager, o = n.selectedBrowser;
+	return !cl(a) || !nl(o) ? null : Object.freeze({
 		input: t,
 		manager: a,
 		nativeController: r,
 		parentController: i,
 		selectedBrowser: o
 	});
-}, Dl = Object.freeze([
+}, ul = Object.freeze([
 	Object.freeze({
-		isAvailable: Cl,
+		isAvailable: ol,
 		name: "firefox.urlbar-suggestions-input",
 		read: (e) => e.gURLBar,
 		symbol: "window.gURLBar.startQuery"
 	}),
 	Object.freeze({
-		isAvailable: (e) => yl(e) ? Tl(wl(e).manager) : !1,
+		isAvailable: (e) => nl(e) ? cl(sl(e).manager) : !1,
 		name: "firefox.urlbar-suggestions-manager",
-		read: (e) => yl(e.gURLBar) ? e.gURLBar.controller : void 0,
+		read: (e) => nl(e.gURLBar) ? e.gURLBar.controller : void 0,
 		symbol: "window.gURLBar.controller.parentController.manager.startQuery"
 	}),
 	Object.freeze({
-		isAvailable: yl,
+		isAvailable: nl,
 		name: "firefox.urlbar-suggestions-selected-browser",
-		read: (e) => yl(e.gBrowser) ? e.gBrowser.selectedBrowser : void 0,
+		read: (e) => nl(e.gBrowser) ? e.gBrowser.selectedBrowser : void 0,
 		symbol: "window.gBrowser.selectedBrowser"
 	}),
 	Object.freeze({
-		isAvailable: xl,
+		isAvailable: il,
 		name: "firefox.urlbar-suggestions-keyboard-event",
 		read: (e) => e.KeyboardEvent,
 		symbol: "window.KeyboardEvent"
 	}),
 	Object.freeze({
-		isAvailable: xl,
+		isAvailable: il,
 		name: "firefox.urlbar-suggestions-mouse-event",
 		read: (e) => e.MouseEvent,
 		symbol: "window.MouseEvent"
 	})
-]), Ol = (e) => Object.freeze(Dl.map((t) => {
+]), dl = (e) => Object.freeze(ul.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -9442,20 +9100,20 @@ var ml = Object.freeze({
 			symbol: t.symbol
 		})
 	});
-})), kl = (e) => {
+})), fl = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, Al = (e, t, n, r, i) => new g({
+}, pl = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: kl(e),
+	context: fl(e),
 	phase: n,
 	symbol: r
-}), jl = (e, t) => {
+}), ml = (e, t) => {
 	if (typeof e != "string") return "";
 	let n = "";
 	for (let r of e.slice(0, t)) {
@@ -9463,21 +9121,21 @@ var ml = Object.freeze({
 		n += e <= 8 || e === 11 || e === 12 || e >= 14 && e <= 31 || e === 127 ? " " : r;
 	}
 	return n;
-}, Ml = (e) => yl(e.payload) ? e.payload : Object.create(null), Nl = (e, t, n = !1) => {
-	if (!bl(e.getDisplayableValueAndHighlights)) return "";
+}, hl = (e) => nl(e.payload) ? e.payload : Object.create(null), gl = (e, t, n = !1) => {
+	if (!rl(e.getDisplayableValueAndHighlights)) return "";
 	try {
 		let r = Reflect.apply(e.getDisplayableValueAndHighlights, e, [t, ...n ? [{ isURL: !0 }] : []]);
-		return yl(r) ? jl(r.value, 2048) : "";
+		return nl(r) ? ml(r.value, 2048) : "";
 	} catch {
 		return "";
 	}
-}, Pl = (e, t) => {
+}, _l = (e, t) => {
 	for (let n of e) {
-		let e = jl(n, t);
+		let e = ml(n, t);
 		if (e.length > 0) return e;
 	}
 	return "";
-}, Fl = (e) => {
+}, vl = (e) => {
 	let t;
 	try {
 		t = e.icon;
@@ -9485,10 +9143,10 @@ var ml = Object.freeze({
 		return null;
 	}
 	if (typeof t != "string" || t.length === 0 || t.length > 2048) return null;
-	let n = jl(t, sl);
+	let n = ml(t, Wc);
 	return n === t && (/^(?:chrome|resource|moz-extension|page-icon|moz-page-thumb):/iu.test(n) || /^data:image\/(?:png|gif|jpeg|webp);base64,[a-z0-9+/=]+$/iu.test(n)) ? n : null;
-}, Il = (e) => Number.isInteger(e) ? gl[e] ?? "unknown" : "unknown", Ll = (e) => Number.isInteger(e) ? _l[e] ?? "unknown" : "unknown", Rl = (e, t) => Number.parseInt(t, 10) >= 155 && Ml(e).providesSearchMode ? "native" : Number.isInteger(e.type) && vl.has(e.type) ? "direct" : "native", zl = (e, t, n) => {
-	let r = Ml(e), i = Nl(e, "title"), a = Nl(e, "url", !0), o = Pl([
+}, yl = (e) => Number.isInteger(e) ? $c[e] ?? "unknown" : "unknown", bl = (e) => Number.isInteger(e) ? el[e] ?? "unknown" : "unknown", xl = (e, t) => Number.parseInt(t, 10) >= 155 && hl(e).providesSearchMode ? "native" : Number.isInteger(e.type) && tl.has(e.type) ? "direct" : "native", Sl = (e, t, n) => {
+	let r = hl(e), i = gl(e, "title"), a = gl(e, "url", !0), o = _l([
 		r.text,
 		i,
 		r.title,
@@ -9497,43 +9155,43 @@ var ml = Object.freeze({
 		r.input,
 		a,
 		r.url
-	], 512), s = Pl([
+	], 512), s = _l([
 		r.description,
 		r.subtitle,
 		r.device,
 		r.engine,
 		r.content,
 		a === o ? "" : a
-	], ol);
+	], Uc);
 	return Object.freeze({
 		description: s,
-		execution: Rl(e, n),
+		execution: xl(e, n),
 		heuristic: e.heuristic === !0,
-		icon: Fl(e),
-		source: Ll(e.source),
+		icon: vl(e),
+		source: bl(e.source),
 		title: o,
 		token: t,
-		type: Il(e.type)
+		type: yl(e.type)
 	});
 };
 // src/firefox/urlbar-suggestions/controller.ts
-function Bl({ boundary: e, onError: t, window: n }) {
-	if (e.assertOwnsWindow(n), !yl(n) || typeof t != "function") throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_OPTIONS_INVALID", "firefox-urlbar-suggestions-create", "window.gURLBar");
+function Cl({ boundary: e, onError: t, window: n }) {
+	if (e.assertOwnsWindow(n), !nl(n) || typeof t != "function") throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_OPTIONS_INVALID", "firefox-urlbar-suggestions-create", "window.gURLBar");
 	let r = n, i = !1, a = 0, o = 0, s = !1, c = null, l = Object.freeze({
 		available: !0,
 		phase: "idle",
 		queryRevision: 0,
 		results: Object.freeze([])
 	}), u = new Set(), d = e.createHandleRegistry("urlbar-result"), f = new Map(), p = () => {
-		if (i || !r) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_DISPOSED", "firefox-urlbar-suggestions-access", "window.gURLBar");
+		if (i || !r) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_DISPOSED", "firefox-urlbar-suggestions-access", "window.gURLBar");
 		return e.assertOwnsWindow(r), r;
 	}, m = () => {
-		let t = Ol(p()), n = t.find((e) => !e.snapshot.available);
-		if (n) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-capability", n.snapshot.symbol, n.cause);
+		let t = dl(p()), n = t.find((e) => !e.snapshot.available);
+		if (n) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
 	}, h = () => {
-		let t = El(p());
-		if (!t) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-access", "window.gURLBar.controller.parentController.manager");
+		let t = ll(p());
+		if (!t) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-access", "window.gURLBar.controller.parentController.manager");
 		return t;
 	}, g = () => {
 		let n = Object.freeze({
@@ -9544,7 +9202,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		for (let r of Array.from(u)) try {
 			r(n);
 		} catch (n) {
-			t(Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_SUBSCRIBER_FAILED", "firefox-urlbar-suggestions-notify", "urlbarSuggestions.subscribe", n));
+			t(pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_SUBSCRIBER_FAILED", "firefox-urlbar-suggestions-notify", "urlbarSuggestions.subscribe", n));
 		}
 	}, _ = (e, t = Object.freeze([])) => {
 		l = Object.freeze({
@@ -9564,22 +9222,22 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		try {
 			Reflect.apply(n.manager.cancelQuery, n.manager, [n.context]);
 		} catch (n) {
-			t(Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CANCEL_FAILED", "firefox-urlbar-suggestions-cancel", "UrlbarProvidersManager.cancelQuery", n));
+			t(pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CANCEL_FAILED", "firefox-urlbar-suggestions-cancel", "UrlbarProvidersManager.cancelQuery", n));
 		}
 		return !0;
 	}, x = (n, r, i, a, o) => {
-		n && c !== n || (y(n ?? c), v(), _("failed"), t(Al(e, r, i, a, o)));
+		n && c !== n || (y(n ?? c), v(), _("failed"), t(pl(e, r, i, a, o)));
 	}, S = (t, n, r) => {
 		let a = c;
 		if (i || !a || a.context !== t || a.revision !== r || o !== r) return;
 		let s = Array.isArray(t.results) ? t.results.slice(0, 20) : [], l = [], u = new Set();
 		v();
 		for (let t of s) {
-			if (!yl(t) || u.has(t)) continue;
+			if (!nl(t) || u.has(t)) continue;
 			u.add(t);
 			let i = t, a = d.register(i), o;
 			try {
-				o = zl(i, a, e.snapshot().firefoxVersion);
+				o = Sl(i, a, e.snapshot().firefoxVersion);
 			} catch (e) {
 				throw d.release(a), e;
 			}
@@ -9617,13 +9275,13 @@ function Bl({ boundary: e, onError: t, window: n }) {
 			};
 			if (a === "view") return r;
 			let o = Reflect.get(i, a, i);
-			return bl(o) ? o.bind(i) : o;
+			return rl(o) ? o.bind(i) : o;
 		} });
 	}, w = (n) => {
 		try {
 			Reflect.apply(n.manager.cancelQuery, n.manager, [n.context]);
 		} catch (n) {
-			t(Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CANCEL_FAILED", "firefox-urlbar-suggestions-finish", "UrlbarProvidersManager.cancelQuery", n));
+			t(pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CANCEL_FAILED", "firefox-urlbar-suggestions-finish", "UrlbarProvidersManager.cancelQuery", n));
 		}
 		if (c !== n) return;
 		c = null;
@@ -9635,7 +9293,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		}
 		else o === n.revision && l.phase === "querying" && _("empty");
 	}, T = (t, n, r, i = !1) => {
-		if (!yl(t)) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CONTEXT_INVALID", "firefox-urlbar-suggestions-query", "UrlbarQueryContext");
+		if (!nl(t)) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CONTEXT_INVALID", "firefox-urlbar-suggestions-query", "UrlbarQueryContext");
 		y(c);
 		let a = Object.freeze({
 			context: t,
@@ -9658,17 +9316,17 @@ function Bl({ boundary: e, onError: t, window: n }) {
 			if (t === "cancelQuery") return () => y(c);
 			if (t === "startQuery") return (e) => n(e);
 			let r = Reflect.get(e, t, e);
-			return bl(r) ? r.bind(e) : r;
+			return rl(r) ? r.bind(e) : r;
 		} }), a, o = !1, s;
 		try {
-			if (t.input.controller = i, t.input.controller !== i) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_PROXY_REJECTED", "firefox-urlbar-suggestions-proxy", "window.gURLBar.controller");
+			if (t.input.controller = i, t.input.controller !== i) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_PROXY_REJECTED", "firefox-urlbar-suggestions-proxy", "window.gURLBar.controller");
 			s = r();
 		} catch (e) {
 			a = e, o = !0;
 		}
 		let l, u = !1;
 		try {
-			if (t.input.controller = t.nativeController, t.input.controller !== t.nativeController) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_PROXY_RESTORE_FAILED", "firefox-urlbar-suggestions-proxy", "window.gURLBar.controller");
+			if (t.input.controller = t.nativeController, t.input.controller !== t.nativeController) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_PROXY_RESTORE_FAILED", "firefox-urlbar-suggestions-proxy", "window.gURLBar.controller");
 		} catch (e) {
 			l = e, u = !0;
 		}
@@ -9681,7 +9339,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		y(c), v(), o += 1;
 		let i = o;
 		_("querying"), r.input.value = t;
-		let a = r.input.value.slice(0, ri);
+		let a = r.input.value.slice(0, Mr);
 		typeof r.input.selectionStart == "number" && (r.input.selectionStart = a.length), typeof r.input.selectionEnd == "number" && (r.input.selectionEnd = a.length);
 		let l = !1;
 		try {
@@ -9690,7 +9348,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 			}, () => Reflect.apply(r.input.startQuery, r.input, [Object.freeze({
 				allowAutofill: a.length > 0,
 				searchString: a
-			})])), !l) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CONTEXT_MISSING", "firefox-urlbar-suggestions-query", "window.gURLBar.startQuery");
+			})])), !l) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CONTEXT_MISSING", "firefox-urlbar-suggestions-query", "window.gURLBar.startQuery");
 			return !0;
 		} catch (e) {
 			return x(c, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_QUERY_FAILED", "firefox-urlbar-suggestions-query", "window.gURLBar.startQuery", e), !1;
@@ -9702,7 +9360,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 			let e = i ?? h().input;
 			Reflect.apply(e.handleRevert, e, []);
 		} catch (n) {
-			t(Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_REVERT_FAILED", "firefox-urlbar-suggestions-cancel", "window.gURLBar.handleRevert", n));
+			t(pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_REVERT_FAILED", "firefox-urlbar-suggestions-cancel", "window.gURLBar.handleRevert", n));
 		}
 		return (l.phase !== "idle" || l.results.length > 0) && _("idle"), r;
 	}, k = (t) => {
@@ -9718,11 +9376,11 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		};
 		if (t.kind === "pointer") {
 			let t = n.MouseEvent;
-			if (!t) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.MouseEvent");
+			if (!t) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.MouseEvent");
 			return new t("click", r);
 		}
 		let i = n.KeyboardEvent;
-		if (!i) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.KeyboardEvent");
+		if (!i) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.KeyboardEvent");
 		return new i("keydown", {
 			...r,
 			code: "Enter",
@@ -9733,7 +9391,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		execute: (t, n) => {
 			let r, i;
 			try {
-				r = pl(n), i = d.resolve(t);
+				r = Xc(n), i = d.resolve(t);
 			} catch {
 				return Object.freeze({ status: "rejected" });
 			}
@@ -9753,7 +9411,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 				let t = k(r), n;
 				if (Number.parseInt(e.snapshot().firefoxVersion, 10) >= 155) {
 					let r = s.selectedBrowser.browserId;
-					if (typeof r != "number" || !Number.isSafeInteger(r) || r <= 0) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.gBrowser.selectedBrowser.browserId");
+					if (typeof r != "number" || !Number.isSafeInteger(r) || r <= 0) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_CAPABILITY_MISSING", "firefox-urlbar-suggestions-execute", "window.gBrowser.selectedBrowser.browserId");
 					n = [{
 						result: i,
 						event: t,
@@ -9768,7 +9426,7 @@ function Bl({ boundary: e, onError: t, window: n }) {
 				if (E(s, (e) => {
 					l = !0, v(), o += 1, _("querying"), T(e, s, o);
 				}, () => Reflect.apply(s.input.pickResult, s.input, n)), !l && s.input.searchMode !== u) {
-					let e = typeof s.input.value == "string" ? s.input.value.slice(0, ri) : "";
+					let e = typeof s.input.value == "string" ? s.input.value.slice(0, Mr) : "";
 					v(), o += 1, _("querying"), E(s, (e) => {
 						l = !0, T(e, s, o);
 					}, () => Reflect.apply(s.input.startQuery, s.input, [Object.freeze({
@@ -9783,14 +9441,14 @@ function Bl({ boundary: e, onError: t, window: n }) {
 		},
 		prepareNativeHandoff: () => O(!1),
 		query(t) {
-			if (p(), typeof t != "string" || t.length > 4096) throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_QUERY_INVALID", "firefox-urlbar-suggestions-query", "window.gURLBar.value");
+			if (p(), typeof t != "string" || t.length > 4096) throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_QUERY_INVALID", "firefox-urlbar-suggestions-query", "window.gURLBar.value");
 			return D(t);
 		},
 		snapshot() {
 			return p(), l;
 		},
 		subscribe(t) {
-			if (p(), typeof t != "function") throw Al(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_LISTENER_INVALID", "firefox-urlbar-suggestions-subscribe", "urlbarSuggestions.subscribe");
+			if (p(), typeof t != "function") throw pl(e, "FENNEVIA_FIREFOX_URLBAR_SUGGESTIONS_LISTENER_INVALID", "firefox-urlbar-suggestions-subscribe", "urlbarSuggestions.subscribe");
 			return u.add(t), b(() => u.delete(t));
 		}
 	});
@@ -9818,62 +9476,62 @@ function Bl({ boundary: e, onError: t, window: n }) {
 	});
 }
 // src/app/window-controls-state.ts
-var Vl = Object.freeze([
+var wl = Object.freeze([
 	"close",
 	"minimize",
 	"toggle-maximize"
-]), Hl = new Set(Vl);
-function Ul(e) {
-	return typeof e == "string" && Hl.has(e);
+]), Tl = new Set(wl);
+function El(e) {
+	return typeof e == "string" && Tl.has(e);
 }
 // src/firefox/window-controls.ts
-var Wl = (e) => typeof e == "object" && !!e, Gl = (e) => typeof e == "function", Kl = (e, t) => {
+var Dl = (e) => typeof e == "object" && !!e, Ol = (e) => typeof e == "function", kl = (e, t) => {
 	let n = e.document;
-	if (Wl(n) && Gl(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
-}, ql = (e) => Object.freeze(e), Jl = Object.freeze([
-	ql({
-		isAvailable: Gl,
+	if (Dl(n) && Ol(n.getElementById)) return Reflect.apply(n.getElementById, n, [t]);
+}, Al = (e) => Object.freeze(e), jl = Object.freeze([
+	Al({
+		isAvailable: Ol,
 		name: "window-controls.minimize",
 		read: (e) => e.minimize,
 		symbol: "window.minimize"
 	}),
-	ql({
-		isAvailable: Gl,
+	Al({
+		isAvailable: Ol,
 		name: "window-controls.maximize",
 		read: (e) => e.maximize,
 		symbol: "window.maximize"
 	}),
-	ql({
-		isAvailable: Gl,
+	Al({
+		isAvailable: Ol,
 		name: "window-controls.restore",
 		read: (e) => e.restore,
 		symbol: "window.restore"
 	}),
-	ql({
+	Al({
 		isAvailable: (e) => typeof e == "number",
 		name: "window-controls.window-state",
 		read: (e) => e.windowState,
 		symbol: "window.windowState"
 	}),
-	ql({
+	Al({
 		isAvailable: (e) => typeof e == "number",
 		name: "window-controls.state-maximized",
 		read: (e) => e.STATE_MAXIMIZED,
 		symbol: "window.STATE_MAXIMIZED"
 	}),
-	ql({
-		isAvailable: Gl,
+	Al({
+		isAvailable: Ol,
 		name: "window-controls.sizemode-events",
 		read: (e) => e.addEventListener,
 		symbol: "window.addEventListener"
 	}),
-	ql({
-		isAvailable: (e) => Wl(e) && Gl(e.doCommand),
+	Al({
+		isAvailable: (e) => Dl(e) && Ol(e.doCommand),
 		name: "window-controls.close-command",
-		read: (e) => Kl(e, "cmd_closeWindow"),
+		read: (e) => kl(e, "cmd_closeWindow"),
 		symbol: "document.cmd_closeWindow.doCommand"
 	})
-]), Yl = (e) => Object.freeze(Jl.map((t) => {
+]), Ml = (e) => Object.freeze(jl.map((t) => {
 	let n = !1, r;
 	try {
 		n = t.isAvailable(t.read(e));
@@ -9889,36 +9547,36 @@ var Wl = (e) => typeof e == "object" && !!e, Gl = (e) => typeof e == "function",
 			symbol: t.symbol
 		})
 	});
-})), Xl = (e) => {
+})), Nl = (e) => {
 	let t = e.snapshot();
 	return Object.freeze({
 		buildId: t.buildId,
 		firefoxVersion: t.firefoxVersion,
 		windowKind: t.windowKind
 	});
-}, Zl = (e, t, n, r, i) => new g({
+}, Pl = (e, t, n, r, i) => new g({
 	cause: i,
 	code: t,
-	context: Xl(e),
+	context: Nl(e),
 	phase: n,
 	symbol: r
-}), Ql = (e) => {
+}), Fl = (e) => {
 	let t = e.windowState === e.STATE_MAXIMIZED || typeof e.STATE_FULLSCREEN == "number" && e.windowState === e.STATE_FULLSCREEN;
 	return Object.freeze({ maximized: t });
 };
-function $l({ boundary: e, onError: t, window: n }) {
-	if (e.assertOwnsWindow(n), !Wl(n) || typeof t != "function") throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_OPTIONS_INVALID", "firefox-window-controls-create", "window");
+function Il({ boundary: e, onError: t, window: n }) {
+	if (e.assertOwnsWindow(n), !Dl(n) || typeof t != "function") throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_OPTIONS_INVALID", "firefox-window-controls-create", "window");
 	let r = n, i = !1, a = new Set(), o, s = () => {
-		if (i || !r) throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_DISPOSED", "firefox-window-controls-access", "window");
+		if (i || !r) throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_DISPOSED", "firefox-window-controls-access", "window");
 		return r;
 	}, c = () => {
-		let t = Yl(s()), n = t.find((e) => !e.snapshot.available);
-		if (n) throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_CAPABILITY_MISSING", "firefox-window-controls-capability", n.snapshot.symbol, n.cause);
+		let t = Ml(s()), n = t.find((e) => !e.snapshot.available);
+		if (n) throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_CAPABILITY_MISSING", "firefox-window-controls-capability", n.snapshot.symbol, n.cause);
 		return Object.freeze(t.map((e) => e.snapshot));
 	}, l = () => {
 		let n;
 		try {
-			n = Ql(s());
+			n = Fl(s());
 		} catch (e) {
 			t(e);
 			return;
@@ -9926,20 +9584,20 @@ function $l({ boundary: e, onError: t, window: n }) {
 		for (let r of Array.from(a)) try {
 			r(n);
 		} catch (n) {
-			t(Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_SUBSCRIBER_FAILED", "firefox-window-controls-notify", "windowControls.subscribe", n));
+			t(Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_SUBSCRIBER_FAILED", "firefox-window-controls-notify", "windowControls.subscribe", n));
 		}
 	}, u = (t) => {
-		if (!Ul(t)) throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_ACTION_INVALID", "firefox-window-controls-action", "windowControls.action");
+		if (!El(t)) throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_ACTION_INVALID", "firefox-window-controls-action", "windowControls.action");
 		c();
 		let n = s();
 		try {
 			if (t === "minimize") return Reflect.apply(n.minimize, n, []), !0;
-			if (t === "toggle-maximize") return Ql(n).maximized ? Reflect.apply(n.restore, n, []) : Reflect.apply(n.maximize, n, []), !0;
-			let r = Kl(n, "cmd_closeWindow");
-			if (!Wl(r) || !Gl(r.doCommand)) throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_CAPABILITY_MISSING", "firefox-window-controls-action", "document.cmd_closeWindow.doCommand");
+			if (t === "toggle-maximize") return Fl(n).maximized ? Reflect.apply(n.restore, n, []) : Reflect.apply(n.maximize, n, []), !0;
+			let r = kl(n, "cmd_closeWindow");
+			if (!Dl(r) || !Ol(r.doCommand)) throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_CAPABILITY_MISSING", "firefox-window-controls-action", "document.cmd_closeWindow.doCommand");
 			return Reflect.apply(r.doCommand, r, []), !0;
 		} catch (n) {
-			throw n instanceof g ? n : Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_ACTION_FAILED", "firefox-window-controls-action", t === "close" ? "document.cmd_closeWindow.doCommand" : `window.${t}`, n);
+			throw n instanceof g ? n : Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_ACTION_FAILED", "firefox-window-controls-action", t === "close" ? "document.cmd_closeWindow.doCommand" : `window.${t}`, n);
 		}
 	};
 	try {
@@ -9951,15 +9609,15 @@ function $l({ boundary: e, onError: t, window: n }) {
 			type: "sizemodechange"
 		});
 	} catch (t) {
-		throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_SUBSCRIBE_FAILED", "firefox-window-controls-subscribe", "window.addEventListener", t);
+		throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_SUBSCRIBE_FAILED", "firefox-window-controls-subscribe", "window.addEventListener", t);
 	}
 	let d = Object.freeze({
 		invoke: u,
 		snapshot() {
-			return Ql(s());
+			return Fl(s());
 		},
 		subscribe(t) {
-			if (typeof t != "function") throw Zl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_LISTENER_INVALID", "firefox-window-controls-subscribe", "windowControls.subscribe");
+			if (typeof t != "function") throw Pl(e, "FENNEVIA_FIREFOX_WINDOW_CONTROLS_LISTENER_INVALID", "firefox-window-controls-subscribe", "windowControls.subscribe");
 			return s(), a.add(t), () => a.delete(t);
 		}
 	});
@@ -9974,4 +9632,4 @@ function $l({ boundary: e, onError: t, window: n }) {
 		windowControls: d
 	});
 }
-export { g as FirefoxBridgeError, Un as addCustomizeLayoutEntry, Dn as copyCustomizeLayout, Tn as copyCustomizeLayoutEntry, kn as createCustomizeLayout, On as createEmptyCustomizeLayout, ae as createFirefoxBookmarksBridge, T as createFirefoxBridgeBoundary, Ue as createFirefoxBrowserToolsBridge, sr as createFirefoxDownloadsBridge, ti as createFirefoxLocalExtensionsRuntime, Fr as createFirefoxLocaleBridge, Bi as createFirefoxNavigationBridge, ba as createFirefoxTabDragCoordinator, Sa as createFirefoxTabsBridge, Nc as createFirefoxToolbarWidgetsBridge, al as createFirefoxUrlbarCoverageBridge, Bl as createFirefoxUrlbarSuggestionsBridge, $l as createFirefoxWindowControlsBridge, b as createIdempotentDisposer, S as createOpaqueHandleRegistry, _r as createStaticLocaleBridge, bn as customizeLayoutBounds, Yn as customizeLayoutContainsWidget, vn as customizeSpecialKinds, lr as defaultFenneviaLocale, zn as findCustomizeLayoutEntry, Gn as getCustomizeLayoutEntry, Pr as getShellChromeHostLabel, Cn as isCustomizeSpecialKind, wn as isCustomizeWidgetId, _ as isFirefoxBridgeError, Kn as moveCustomizeLayoutEntry, An as parseCustomizeLayout, Ln as parseCustomizePanels, Mn as parseCustomizeStyle, Wn as removeCustomizeLayoutEntry, jn as serializeCustomizeLayout, Rn as serializeCustomizePanels, Nn as serializeCustomizeStyle, Sr as shellChromeHostNames, x as subscribeFirefoxEvent, v as toFirefoxBridgeDiagnostic, qn as withCustomizeAdopted, Jn as withoutCustomizeAdopted };
+export { g as FirefoxBridgeError, gn as copyCustomizeLayout, mn as copyCustomizeLayoutEntry, ae as createFirefoxBookmarksBridge, T as createFirefoxBridgeBoundary, Ue as createFirefoxBrowserToolsBridge, In as createFirefoxDownloadsBridge, Ar as createFirefoxLocalExtensionsRuntime, ur as createFirefoxLocaleBridge, hi as createFirefoxNavigationBridge, Yi as createFirefoxTabDragCoordinator, Zi as createFirefoxTabsBridge, gc as createFirefoxToolbarWidgetsBridge, Hc as createFirefoxUrlbarCoverageBridge, Cl as createFirefoxUrlbarSuggestionsBridge, Il as createFirefoxWindowControlsBridge, b as createIdempotentDisposer, S as createOpaqueHandleRegistry, Kn as createStaticLocaleBridge, ln as customizeLayoutBounds, sn as customizeSpecialKinds, Rn as defaultFenneviaLocale, lr as getShellChromeHostLabel, fn as isCustomizeSpecialKind, pn as isCustomizeWidgetId, _ as isFirefoxBridgeError, _n as parseCustomizeLayout, Cn as parseCustomizePanels, vn as parseCustomizeStyle, wn as serializeCustomizePanels, yn as serializeCustomizeStyle, Zn as shellChromeHostNames, x as subscribeFirefoxEvent, v as toFirefoxBridgeDiagnostic };

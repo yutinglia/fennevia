@@ -12,6 +12,7 @@
 
   type Props = Readonly<{
     allowMultiplePlacements: boolean;
+    layoutLocked: boolean;
     customized: boolean;
     localeId: FenneviaLocale;
     onCleanLayout: () => void;
@@ -143,6 +144,7 @@
   <label class="fennevia-customize__panel-toggle">
     <input
       checked={props.allowMultiplePlacements}
+      disabled={props.layoutLocked}
       data-fennevia-customize-multiple-placements=""
       onchange={(event) =>
         props.onSetMultiplePlacements(
@@ -245,13 +247,14 @@
     class="fennevia-control fennevia-customize__reset fennevia-customize__danger"
     data-fennevia-customize-clean-layout=""
     bind:this={cleanButton}
+    disabled={props.layoutLocked}
     onclick={() => (cleanConfirmOpen = true)}
     type="button"
   >
     {t("customize.cleanPanels")}
   </button>
 
-  {#if cleanConfirmOpen}
+  {#if cleanConfirmOpen && !props.layoutLocked}
     <div
       aria-describedby="fennevia-clean-panels-description"
       aria-labelledby="fennevia-clean-panels-title"

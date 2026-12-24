@@ -11,6 +11,11 @@ Extract the complete package and run `FenneviaSetup.exe` as a standard user.
 Its adjacent release source is verified automatically. Select a Firefox build
 and profile, optionally save the pair, preview the relative-path changes, then
 confirm. Nothing is silently selected or installed. Close all Firefox processes.
+Keep the original ZIP. The native worker and PowerShell now share the
+browser package digest on Install and Update. Older native records require
+their exact release for Enable and one-sided Repair. See the
+[ownership and registration rules](../docs/installation.md#4-ownership-and-conflicts).
+
 Default profiles require extra confirmation. Firefox stable 153+ is accepted
 with a warning; the 0.21 package has browser evidence for 162 with earlier 153/154/157/159 records.
 Source-tree writes remain restricted to marked development targets.
@@ -30,8 +35,8 @@ npm ci --ignore-scripts
 npm --prefix installer ci --ignore-scripts
 ```
 
-For a personal ZIP, follow the [local packaging steps](../docs/installation.md#local-prerelease).
-To reproduce the full installer checks locally, run the following in `installer/`.
+To check the frontend, Rust workspace and debug application locally, run
+these commands in `installer/` from a regular user session.
 
 ```text
 npm run verify
@@ -51,12 +56,10 @@ WebView2; distributed builds require the complete fixed runtime. Review
 `WEBVIEW2-LICENSE.txt` and `INSTALLER-NOTICES.txt` before use. The proprietary
 runtime's redistribution terms are separate from Fennevia's MPL-2.0 license.
 
-From a clean checkout, build the complete release with:
-
-```powershell
-pwsh -NoProfile -File scripts/build-release.ps1 -OutputDirectory .release `
-  -NativeInstallerDirectory installer/out/native
-```
+For a complete release, use the [local packaging commands](../docs/installation.md#local-prerelease)
+from the repository root. `build:native` produces a debug build.
+`package:native` assembles the distribution and its required
+`INSTALLER-MANIFEST.json` before `scripts/build-release.ps1` can build the ZIP.
 
 `scripts/release-preflight.ps1` additionally builds in two independent Cargo
 source and Cargo target directories and compares manifests and ZIP bytes. It requires a clean

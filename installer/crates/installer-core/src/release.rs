@@ -119,7 +119,12 @@ pub fn file_hash(path: &Path, size: u64) -> Result<String> {
         .collect())
 }
 
-pub fn validate(package: &Package) -> Result<String> {
+pub struct VerifiedRelease {
+    pub(crate) digest: String,
+    pub(crate) tested_majors: Vec<u32>,
+}
+
+pub fn validate(package: &Package) -> Result<VerifiedRelease> {
     for required in [
         "chrome/fennevia/chrome.manifest",
         "chrome/fennevia/content/Bootstrap.sys.mjs",
@@ -177,7 +182,8 @@ pub fn validate(package: &Package) -> Result<String> {
         return Err(Error::InvalidData);
     }
     let mut compatibility = BTreeSet::new();
-    for item in manifest.firefox_compatibility {
+    let mut tested_majors = BTreeSet::new();
+    for item in &manifest.firefox_compatibility {
         let segments: Vec<_> = item.version.split('.').collect();
         if !(2..=4).contains(&segments.len())
             || segments
@@ -186,10 +192,15 @@ pub fn validate(package: &Package) -> Result<String> {
             || item.build_id.len() != 14
             || !item.build_id.bytes().all(|b| b.is_ascii_digit())
             || item.channel != "release"
-            || !compatibility.insert((item.version, item.build_id))
+            || !compatibility.insert((&item.version, &item.build_id))
         {
             return Err(Error::InvalidData);
         }
+        let major = segments[0].parse::<u32>().map_err(|_| Error::InvalidData)?;
+        if major == 0 {
+            return Err(Error::InvalidData);
+        }
+        tested_majors.insert(major);
     }
     let mut expected: BTreeSet<String> = STATIC.iter().map(|p| (*p).into()).collect();
     if LOCATIONS.iter().any(|p| root.join(p).exists()) {
@@ -208,10 +219,14 @@ pub fn validate(package: &Package) -> Result<String> {
             return Err(Error::InvalidData);
         }
     }
-    if root.join("INSTALLER-MANIFEST.json").try_exists()? {
+    let native = if root.join("INSTALLER-MANIFEST.json").try_exists()? {
         expected.insert("INSTALLER-MANIFEST.json".into());
-        expected.extend(crate::distribution::validate(root)?);
-    }
+        let verified = crate::distribution::validate(root)?;
+        expected.extend(verified.keys().cloned());
+        verified
+    } else {
+        Default::default()
+    };
     if manifest.files.len() != expected.len() {
         return Err(Error::Conflict);
     }
@@ -229,7 +244,13 @@ pub fn validate(package: &Package) -> Result<String> {
             return Err(Error::LimitExceeded);
         }
         let path = release_path(root, &item.path)?;
-        if file_hash(&path, item.size)? != item.sha256 {
+        // Only reuse bytes verified in this invocation. Worker and locked
+        // rechecks each start with a new independently verified inventory.
+        if let Some(file) = native.get(&item.path) {
+            if file.size != item.size || file.sha256 != item.sha256 {
+                return Err(Error::Conflict);
+            }
+        } else if file_hash(&path, item.size)? != item.sha256 {
             return Err(Error::Conflict);
         }
         text_policy(&path, &item.path)?;
@@ -241,7 +262,10 @@ pub fn validate(package: &Package) -> Result<String> {
     if actual != expected {
         return Err(Error::Conflict);
     }
-    Ok(paths::hash(&bytes))
+    Ok(VerifiedRelease {
+        digest: paths::hash(&bytes),
+        tested_majors: tested_majors.into_iter().collect(),
+    })
 }
 
 fn text_policy(path: &Path, name: &str) -> Result<()> {
