@@ -445,6 +445,15 @@ Use the native tests above for the Tauri GUI and worker. The
 checks that even a correctly hashed copy of the retired C# launcher source
 is rejected as an extra file.
 
+The [installer suite](../tests/installer.Tests.ps1) compares program and
+profile contents separately across previews, repairs and rollback. It also
+rejects a junction above a missing destination. The
+[release installer suite](../tests/release-installer.Tests.ps1) keeps the
+full offline file inventory and changes one byte of a document and the
+fixture worker in separate trials. Both must fail on a new preview even at
+the original size. The [packaging suite](../tests/release-packaging.Tests.ps1)
+rejects hidden and missing native workers.
+
 Packaging checks cover deterministic archive comparison, sorted entries,
 strict extracted inventory under a Unicode path with spaces, checksums,
 source records, tamper rejection, registered-profile opt-in, the release

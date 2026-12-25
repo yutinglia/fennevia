@@ -404,12 +404,24 @@ try {
         Invoke-FenneviaPackageAction -Action Uninstall -FirefoxPath $metadataSurvivorTarget.FirefoxPath -ProfilePath $metadataSurvivorTarget.ProfileRoot -ProfileMode Registered -PackageRoot $missingOldPackage -DryRun | Out-Null
     }
 
-    $tamperedPackage = Join-Path $canonicalTestRoot "tampered release"
-    Copy-Item -LiteralPath $release.PackageRoot -Destination $tamperedPackage -Recurse
-    [IO.File]::AppendAllText((Join-Path $tamperedPackage "INSTALL.md"), "tampered")
+    # Change one byte on the already verified fixture. Neither an unchanged
+    # length nor a previous verification of the same path is sufficient.
     $tamperTarget = New-TestFirefoxTarget -Name "tampered" -RegisterProfile
-    Assert-ThrowsCode -Code "FENNEVIA_INSTALL_RELEASE_INVALID" -Message "Installer must reject any changed file in a staged release tree." -Operation {
-        Invoke-FenneviaPackageAction -Action Install -FirefoxPath $tamperTarget.FirefoxPath -ProfilePath $tamperTarget.ProfileRoot -ProfileMode Registered -PackageRoot $tamperedPackage -DryRun | Out-Null
+    foreach ($name in @("INSTALL.md", "fennevia-installer-worker.exe")) {
+        $path = Join-Path $release.PackageRoot $name
+        $bytes = [IO.File]::ReadAllBytes($path)
+        $firstByte = $bytes[0]
+        try {
+            $bytes[0] = $firstByte -bxor 1
+            [IO.File]::WriteAllBytes($path, $bytes)
+            Assert-ThrowsCode -Code "FENNEVIA_INSTALL_RELEASE_INVALID" -Message "Installer must reject a same-length change to $name." -Operation {
+                Invoke-FenneviaPackageAction -Action Install -FirefoxPath $tamperTarget.FirefoxPath -ProfilePath $tamperTarget.ProfileRoot -ProfileMode Registered -PackageRoot $release.PackageRoot -DryRun | Out-Null
+            }
+        }
+        finally {
+            $bytes[0] = $firstByte
+            [IO.File]::WriteAllBytes($path, $bytes)
+        }
     }
 
     Write-Output "PASS: registered-profile release install, major-version Firefox compatibility, survivor recovery/uninstall, repair, and tamper tests."

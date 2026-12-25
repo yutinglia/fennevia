@@ -282,7 +282,18 @@ try {
         New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
     }
     Remove-Item -LiteralPath $extra -Force
-    Remove-Item -LiteralPath (Join-Path $native "fennevia-installer-worker.exe") -Force
+    $workerPath = Join-Path $native "fennevia-installer-worker.exe"
+    $workerAttributes = [IO.File]::GetAttributes($workerPath)
+    try {
+        [IO.File]::SetAttributes($workerPath, $workerAttributes -bor [IO.FileAttributes]::Hidden)
+        Assert-Throws -Message "A hidden worker must stop staging even when its bytes match." -ExpectedError "A native installer file differs from its recorded size or hash." -Operation {
+            New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
+        }
+    }
+    finally {
+        [IO.File]::SetAttributes($workerPath, $workerAttributes)
+    }
+    Remove-Item -LiteralPath $workerPath -Force
     Assert-Throws -Message "A missing worker must stop staging." -ExpectedError "A native installer file differs from its recorded size or hash." -Operation {
         New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
     }
