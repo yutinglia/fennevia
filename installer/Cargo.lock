@@ -740,7 +740,7 @@ dependencies = [
 
 [[package]]
 name = "fennevia-installer-core"
-version = "0.21.0-beta.1"
+version = "0.22.0-beta.1"
 dependencies = [
  "regex",
  "serde",
@@ -751,7 +751,7 @@ dependencies = [
 
 [[package]]
 name = "fennevia-installer-worker"
-version = "0.21.0-beta.1"
+version = "0.22.0-beta.1"
 dependencies = [
  "fennevia-installer-core",
  "fennevia-platform-windows",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "fennevia-platform-windows"
-version = "0.21.0-beta.1"
+version = "0.22.0-beta.1"
 dependencies = [
  "fennevia-installer-core",
  "regex",
@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "fennevia-setup"
-version = "0.21.0-beta.1"
+version = "0.22.0-beta.1"
 dependencies = [
  "fennevia-installer-core",
  "fennevia-platform-windows",
