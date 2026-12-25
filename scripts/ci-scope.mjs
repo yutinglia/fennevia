@@ -10,11 +10,42 @@ const browserPackageFiles = new Set([
   "program/fennevia.cfg",
 ]);
 
-// Only known inputs qualify for reduced checks. Release documents, tooling,
-// installer changes, dependency inventories and unknown paths use every gate.
+// These still require full Windows CI. The inventories are generated reports,
+// not Cargo inputs. Keep native build scripts and unknown paths out of this set.
+const frontendTools = new Set([
+  ".bun-version",
+  "biome.json",
+  "bun.lock",
+  "bunfig.toml",
+  "package.json",
+  "svelte.config.js",
+  "tsconfig.json",
+  "tsconfig.tools.json",
+  "vite.config.ts",
+  "vite.firefox.config.ts",
+  "scripts/audit-frontend-dependencies.mjs",
+  "scripts/build-firefox-bridge.mjs",
+  "scripts/build-frontend.mjs",
+  "scripts/bun-dependencies.mjs",
+  "scripts/check-coverage.mjs",
+  "scripts/sync-package-manifest.mjs",
+  "installer/.prettierrc.json",
+  "installer/bun.lock",
+  "installer/bunfig.toml",
+  "installer/index.html",
+  "installer/package.json",
+  "installer/svelte.config.js",
+  "installer/tsconfig.json",
+  "installer/vite.config.ts",
+  "installer/tests/requests.test.mjs",
+  "docs/dependency-reviews/bun-optional-licenses.json",
+  "docs/dependency-reviews/frontend-toolchain-lock-inventory.json",
+  "docs/dependency-reviews/tauri-installer-lock-inventory.json",
+]);
+
 /** @param {string[]} files */
-export function checkScope(files) {
-  if (!files.length) return "full";
+export function selectChecks(files) {
+  if (!files.length) return { scope: "full", rustCodeQL: true };
   let scope = "docs";
   for (const file of files) {
     if (
@@ -24,19 +55,27 @@ export function checkScope(files) {
       /^(?:docs|plans)\/.+\.md$/u.test(file)
     )
       continue;
-    // A new native source or build input can appear under a browser path.
+    const uiSource =
+      /^(?:src|installer\/ui)\/.+\.(?:css|m?js|svelte|ts)$/u.test(file);
+    if (
+      frontendTools.has(file) ||
+      (uiSource && file.startsWith("installer/"))
+    ) {
+      scope = "full";
+      continue;
+    }
     if (
       browserPackageFiles.has(file) ||
-      /^src\/.+\.(?:css|m?js|svelte|ts)$/u.test(file) ||
+      uiSource ||
       /^profile\/chrome\/fennevia\/content\/.+\.(?:css|m?js)$/u.test(file) ||
       /^tests\/.+\.mjs$/u.test(file)
     ) {
-      scope = "browser";
+      if (scope === "docs") scope = "browser";
       continue;
     }
-    return "full";
+    return { scope: "full", rustCodeQL: true };
   }
-  return scope;
+  return { scope, rustCodeQL: false };
 }
 
 /** @param {string | undefined} base */
@@ -54,8 +93,9 @@ function changedFiles(base) {
 }
 
 if (import.meta.main) {
-  const scope = checkScope(changedFiles(process.env.CI_BASE));
-  process.stdout.write(`Selected checks: ${scope}\n`);
+  const { scope, rustCodeQL } = selectChecks(changedFiles(process.env.CI_BASE));
+  const output = `scope=${scope}\nrust_codeql=${rustCodeQL}\n`;
+  process.stdout.write(output);
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `scope=${scope}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, output);
 }

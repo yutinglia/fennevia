@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
 import { test } from "bun:test";
-import { checkScope } from "../scripts/ci-scope.mjs";
+import { selectChecks } from "../scripts/ci-scope.mjs";
 
 test("ordinary docs use focused checks while shipped inputs retain release gates", () => {
   const docs = [
@@ -10,7 +10,7 @@ test("ordinary docs use focused checks while shipped inputs retain release gates
     "plans/002-shell-roadmap.md",
     "installer/README.md",
   ];
-  assert.equal(checkScope(docs), "docs");
+  assert.deepEqual(selectChecks(docs), { scope: "docs", rustCodeQL: false });
   for (const input of [
     "release/INSTALL.md",
     "THIRD_PARTY_NOTICES.md",
@@ -28,9 +28,9 @@ test("ordinary docs use focused checks while shipped inputs retain release gates
     "tests/installer.Tests.ps1",
     "unknown",
   ]) {
-    assert.equal(checkScope([...docs, input]), "full", input);
+    assert.equal(selectChecks([...docs, input]).scope, "full", input);
   }
-  assert.equal(checkScope([]), "full");
+  assert.deepEqual(selectChecks([]), { scope: "full", rustCodeQL: true });
 });
 
 test("browser changes keep package contracts without rebuilding an unchanged GUI", () => {
@@ -48,15 +48,57 @@ test("browser changes keep package contracts without rebuilding an unchanged GUI
     "package-manifest.json",
     "tests/edge-surfaces.test.mjs",
   ];
-  assert.equal(checkScope(browser), "browser");
-  assert.equal(checkScope([...browser, "installer/Cargo.lock"]), "full");
-  assert.equal(checkScope(["scripts/ci-scope.mjs", "docs/moved.md"]), "full");
+  assert.deepEqual(selectChecks(browser), {
+    scope: "browser",
+    rustCodeQL: false,
+  });
+  assert.deepEqual(selectChecks([...browser, "installer/Cargo.lock"]), {
+    scope: "full",
+    rustCodeQL: true,
+  });
+});
+
+test("frontend tooling and installer UI retain full Windows CI without Rust CodeQL", () => {
+  // The frontend-only change in #134 included both generated inventories.
+  const files = [
+    "biome.json",
+    "bun.lock",
+    "docs/dependency-reviews/frontend-toolchain-lock-inventory.json",
+    "docs/dependency-reviews/tauri-installer-lock-inventory.json",
+    "installer/.prettierrc.json",
+    "installer/bun.lock",
+    "installer/package.json",
+    "installer/ui/App.svelte",
+    "package.json",
+    "scripts/build-frontend.mjs",
+    "src/shell/App.svelte",
+    "tests/frontend-build.test.mjs",
+    "docs/development-workflow.md",
+  ];
+  const expected = { scope: "full", rustCodeQL: false };
+  assert.deepEqual(selectChecks(files), expected);
+  assert.deepEqual(selectChecks(files.toReversed()), expected);
+  assert.deepEqual(selectChecks(["installer/ui/api.ts"]), expected);
+  assert.deepEqual(selectChecks(["bun.lock"]), expected);
 });
 
 test("native sources and build inputs keep all CodeQL languages even under browser paths", () => {
   for (const input of [
+    ".github/workflows/codeql.yml",
+    ".github/scripts/check-windows.ps1",
+    "scripts/ci-scope.mjs",
+    "installer/Cargo.lock",
+    "installer/rust-toolchain.toml",
+    "installer/scripts/build-native.mjs",
+    "installer/scripts/prepare-distribution.mjs",
+    "installer/runtime/webview2.json",
+    "installer/vendor/webview2-com/src/options.rs",
     "installer/src-tauri/build.rs",
     "installer/src-tauri/tauri.conf.json",
+    "installer/ui/new.rs",
+    "installer/ui/Cargo.toml",
+    "installer/ui/unknown.json",
+    "installer/tests/release_fixture.rs",
     "scripts/lib/FenneviaRelease.psm1",
     "src/new.rs",
     "src/new.cs",
@@ -69,6 +111,10 @@ test("native sources and build inputs keep all CodeQL languages even under brows
     "profile/chrome/fennevia/content/packages.lock.json",
     "src/unknown",
   ]) {
-    assert.equal(checkScope(["src/shell/App.svelte", input]), "full", input);
+    assert.deepEqual(
+      selectChecks(["src/shell/App.svelte", "installer/bun.lock", input]),
+      { scope: "full", rustCodeQL: true },
+      input,
+    );
   }
 });

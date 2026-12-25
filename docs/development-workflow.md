@@ -80,23 +80,34 @@ a rename. Missing history, empty diffs and unknown inputs run the full job.
 | Browser source, installed files, package manifest or root JavaScript tests, optionally with those docs | Full root checks, both PowerShell hosts, committed rebuild and artifact validation, plus `cargo test --locked` in `installer/` for the core, Windows and worker crates |
 | All other changes, including installer, CI, scripts, dependencies and shipped documents | Full root and installer checks, including frontend verification, workspace Rust format, Clippy, tests, native build and dependency inventory |
 
-The two PowerShell hosts run in separate processes in the same job. Only
-the saved-location fixture needs a shared test lock. Production writer
-locks are unchanged. Cargo tests start after both hosts finish. The disposable
-Windows job disables Cargo incremental compilation and debug symbols for
-the dev and test profiles. Assertions and overflow checks stay enabled.
-Local debugging and both publication preflights keep their existing settings.
+After any required installer frontend build, the
+[Windows check](../.github/scripts/check-windows.ps1) runs both PowerShell
+hosts while Cargo prepares the tests with `--no-run`. Full checks also run
+rustfmt and Clippy before test compilation. After both hosts and compilation
+succeed, CI rebuilds the Firefox package and checks the working tree before
+running the Cargo tests. The PowerShell and Rust settings tests contend for
+the same per-user writer lock. Keep the native build and inventory write
+after these tests.
+
+The disposable Windows job disables Cargo incremental compilation and debug
+symbols for the dev and test profiles. Assertions and overflow checks stay
+enabled. Local debugging and both publication preflights keep their existing
+settings.
 
 ### CodeQL
 
 The [CodeQL workflow](../.github/workflows/codeql.yml) uses GitHub's
 advanced setup. On pull requests targeting `main` and pushes to `main`,
-it shares the Windows CI change selection. Known documentation and browser
-changes run the Actions and JavaScript/TypeScript analyses. All other changes
-also run Rust. The native installer lives under `installer/`. The retirement
-of the C# launcher removed the last standalone C# source. Restore that
-analysis if C# returns. Windows installer contract tests still run for
-browser packages.
+the [selector](../scripts/ci-scope.mjs) reports Windows scope and Rust
+analysis separately. Actions and JavaScript/TypeScript always run. Only an
+explicit `rust_codeql=false` from a successful selection omits Rust.
+
+Documentation, browser changes, installer UI sources and the listed frontend
+tools and reports can skip Rust analysis. An installer UI or Bun lock change
+still requires full Windows CI. Any native input in the same diff restores
+Rust analysis, including Cargo metadata, Tauri configuration, build scripts,
+vendored Rust and embedded fixtures. Extend the frontend list only after
+checking how Rust consumes a file. Restore C# analysis if C# returns.
 
 Missing history, unknown inputs and failed selection trigger all three
 analyses. A selection failure still fails the workflow. Weekly runs and

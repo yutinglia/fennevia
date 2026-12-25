@@ -25,14 +25,24 @@ $testFiles = @(
     "window-lifecycle.Tests.ps1"
 )
 
+$engineVersion = "$($PSVersionTable.PSVersion.Major).$($PSVersionTable.PSVersion.Minor)"
 foreach ($testFile in $testFiles) {
-    $testPath = Join-Path $PSScriptRoot $testFile
-    if (-not (Test-Path -LiteralPath $testPath -PathType Leaf)) {
-        throw "Required static PowerShell test is missing: $testFile"
-    }
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $status = "failed"
+    try {
+        $testPath = Join-Path $PSScriptRoot $testFile
+        if (-not (Test-Path -LiteralPath $testPath -PathType Leaf)) {
+            throw "Required static PowerShell test is missing: $testFile"
+        }
 
-    Write-Output "RUN: $testFile"
-    & $testPath
+        Write-Output "RUN: $testFile"
+        & $testPath
+        $status = "passed"
+    }
+    finally {
+        $timer.Stop()
+        Write-Output "event=powershell.suite engine=$engineVersion suite=$testFile status=$status elapsedMs=$($timer.ElapsedMilliseconds)"
+    }
 }
 
 Write-Output "PASS: all fixed-list static PowerShell tests."
