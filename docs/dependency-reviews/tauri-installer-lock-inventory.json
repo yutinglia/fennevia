@@ -5577,7 +5577,7 @@
     "installedLifecyclePackageCount": 0,
     "installedPackagePathCount": 55,
     "lockPackagePathCount": 101,
-    "nativeFileCount": 13,
+    "nativeFileCount": 12,
     "optionalPackagePathCount": 50,
     "uniqueNameVersionCount": 101,
     "wasmFileCount": 0
@@ -5589,7 +5589,6 @@
     "node_modules/.bin/rolldown.exe",
     "node_modules/.bin/svelte-check.exe",
     "node_modules/.bin/tsc.exe",
-    "node_modules/.bin/tsserver.exe",
     "node_modules/.bin/vite.exe",
     "node_modules/@rolldown/binding-win32-x64-msvc/rolldown-binding.win32-x64-msvc.node",
     "node_modules/@typescript/typescript-win32-x64/lib/tsc.exe",

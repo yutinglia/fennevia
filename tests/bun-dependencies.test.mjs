@@ -121,8 +121,10 @@ test("Bun inventories reject unreviewed lifecycle script permissions", () => {
 });
 
 test("Bun inventory preserves hoisting, platform evidence and installed native files", () => {
-  const { audit, write } = fixture();
+  const { audit, write, packages } = fixture();
+  packages["@tool/test"][2].bin = { test: "test.js" };
   write("node_modules/.bin/test.exe", "");
+  write("node_modules/.bin/test.bunx", "");
   write("node_modules/@tool/test/lib/binding.node", "");
   const report = audit();
   assert.equal(report.summary.lockPackagePathCount, 4);
@@ -142,6 +144,21 @@ test("Bun inventory preserves hoisting, platform evidence and installed native f
   assert.equal(skipped.license, "MIT");
   assert.equal(skipped.installed, false);
 });
+
+test.skipIf(process.platform !== "win32")(
+  "Windows inventories reject stale and incomplete Bun launchers",
+  () => {
+    const { audit, write, packages } = fixture();
+    packages.x[2].bin = { example: "cli.js" };
+    write("node_modules/.bin/example.exe", "");
+    assert.throws(audit, /SHIMS_INVALID/u);
+    write("node_modules/.bin/example.bunx", "");
+    assert.doesNotThrow(audit);
+    write("node_modules/.bin/tsserver.exe", "");
+    write("node_modules/.bin/tsserver.bunx", "");
+    assert.throws(audit, /SHIMS_INVALID/u);
+  },
+);
 
 test("Bun inventory refuses foreign sources, missing pins and unreviewed optional artifacts", () => {
   const { packages, audit } = fixture();

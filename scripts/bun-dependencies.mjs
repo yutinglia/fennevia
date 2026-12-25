@@ -24,6 +24,7 @@ function scanInstall(root) {
   if (!lstatSync(join(root, "node_modules")).isDirectory())
     throw new Error("FENNEVIA_DEPENDENCY_AUDIT_LINK");
   const manifests = new Set();
+  const shims = new Set();
   /** @type {string[]} */
   const nativeFiles = [];
   /** @param {string} directory */
@@ -34,6 +35,8 @@ function scanInstall(root) {
       const path = `${directory}/${entry.name}`;
       if (entry.isSymbolicLink())
         throw new Error("FENNEVIA_DEPENDENCY_AUDIT_LINK");
+      if (directory === "node_modules/.bin" && entry.isFile())
+        shims.add(entry.name);
       if (entry.isDirectory()) visit(path);
       else if (
         entry.name === "package.json" &&
@@ -45,7 +48,7 @@ function scanInstall(root) {
     }
   }
   visit("node_modules");
-  return { manifests, nativeFiles: nativeFiles.sort() };
+  return { manifests, shims, nativeFiles: nativeFiles.sort() };
 }
 
 /**
@@ -172,7 +175,7 @@ export function readBunDependencies(root) {
     Object.keys(pkg.dependencies ?? {}),
     true,
   );
-  const { manifests, nativeFiles } = scanInstall(root);
+  const { manifests, shims, nativeFiles } = scanInstall(root);
   const packages = [];
   for (const [key, entry] of graph) {
     const { name, id, version, packagePath, details, integrity, resolved } =
@@ -238,6 +241,21 @@ export function readBunDependencies(root) {
   }
   if (manifests.size)
     throw new Error("FENNEVIA_DEPENDENCY_AUDIT_UNLOCKED_PACKAGE");
+  // An in-place upgrade can leave a launcher behind when a package drops a CLI.
+  if (process.platform === "win32") {
+    const expected = new Set();
+    for (const pkg of packages) {
+      if (!pkg.installed || !pkg.bin) continue;
+      for (const name of Object.keys(pkg.bin)) {
+        expected.add(`${name}.exe`);
+        expected.add(`${name}.bunx`);
+      }
+    }
+    if (!isDeepStrictEqual(shims, expected))
+      throw new Error(
+        "FENNEVIA_DEPENDENCY_AUDIT_SHIMS_INVALID: reinstall into a clean node_modules",
+      );
+  }
   packages.sort((a, b) => a.packagePath.localeCompare(b.packagePath, "en"));
   return {
     schemaVersion: 2,

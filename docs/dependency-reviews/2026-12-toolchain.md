@@ -16,8 +16,8 @@ restrictions and native files.
 
 | Project | Direct | Locked | Installed | Optional | Native files |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Root](frontend-toolchain-lock-inventory.json) | 11 | 113 | 58 | 60 | 15 |
-| [Installer](tauri-installer-lock-inventory.json) | 10 | 101 | 55 | 50 | 13 |
+| [Root](frontend-toolchain-lock-inventory.json) | 11 | 113 | 58 | 60 | 14 |
+| [Installer](tauri-installer-lock-inventory.json) | 10 | 101 | 55 | 50 | 12 |
 
 The root moved from 190 locked packages to 113, largely by removing the
 ESLint stack. The installer moved from 84 to 101. Across both locks,
@@ -59,7 +59,11 @@ Vite 8.4.6, the Svelte plugin 7.4.0 and Rolldown 1.6.0 build the frontends.
 Vite's CLI can query Windows process creation times through
 `napi-windows-process-start-time` 0.1.0 with a PowerShell fallback.
 The following files matched the contents of the integrity-checked registry
-tarballs. Bun adds nine launchers in the root and eight in the installer.
+tarballs. Bun adds eight launchers in the root and seven in the installer.
+An in-place upgrade left obsolete TypeScript 6 `tsserver` launchers.
+Fresh frozen installs reproduced both inventories without them. The
+Windows audit now checks the exact launcher names against the installed
+packages in the lock before generating either inventory.
 
 | Windows build input | SHA-256 |
 | --- | --- |

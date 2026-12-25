@@ -15,7 +15,7 @@
     "installedLifecyclePackageCount": 0,
     "installedPackagePathCount": 58,
     "lockPackagePathCount": 113,
-    "nativeFileCount": 15,
+    "nativeFileCount": 14,
     "optionalPackagePathCount": 60,
     "uniqueNameVersionCount": 113,
     "wasmFileCount": 0
@@ -28,7 +28,6 @@
     "node_modules/.bin/rolldown.exe",
     "node_modules/.bin/svelte-check.exe",
     "node_modules/.bin/tsc.exe",
-    "node_modules/.bin/tsserver.exe",
     "node_modules/.bin/vite.exe",
     "node_modules/@biomejs/cli-win32-x64/biome.exe",
     "node_modules/@rolldown/binding-win32-x64-msvc/rolldown-binding.win32-x64-msvc.node",
