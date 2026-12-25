@@ -503,7 +503,10 @@ Rules:
   preview to the corresponding project button. Respect Firefox's preview,
   thumbnail and popup preferences. Private windows retain text hints.
   Do not read, draw, copy, store or transmit preview contents or images.
-  Release the owned preview on dismissal, tab removal or disposal.
+  Request dismissal on leave. If Firefox defers hiding an opening panel,
+  keep positioning only that verified preview until it hides or another
+  eligible button in the same window takes it over. Release its listeners
+  on hide, handoff, loss of ownership, tab removal or disposal.
   History and Recently Closed Tabs stay inside Firefox's widget panel;
 - a heading accepts one or more revalidated ordinary local tabs through
   Firefox's `addTabs`. Reject pinned tabs, split panes and existing
