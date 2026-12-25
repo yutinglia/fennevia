@@ -1,11 +1,12 @@
 # 022 · Updating Fennevia on Windows
 
-**Research proposal, 2026-12-25.** No updater, background task, network
+**TODO — on hold since 2026-12-25.** Research is complete. Implementation
+is deferred until the owner reopens it. No updater, background task, network
 permission, preference or restart hook is enabled by this plan. It covers
 Fennevia's own Windows package. Firefox updates and local add-on updates
 have different owners.
 
-## Decision to consider
+## Recommendation if reopened
 
 Start with an explicit **Check for updates** action in a separate,
 unelevated Windows tool. Offer a verified release, show the download size,
@@ -176,7 +177,7 @@ the update server or package is unavailable.
 | 3 · Assisted install | New Setup uses existing Update, recovery and optional reopening | Test multiple Firefox windows, concurrent launches, changed targets, declined UAC, lost IPC, partial rollback and restart cancellation on disposable copies. Verify no mutation on stale consent. |
 | 4 · Optional scheduling | Opt-in user task with visible status and removal | Test offline startup, duplicate checks, metered connections and uninstall. Confirm no task, data or network activity survives opt-out. |
 
-The next decision is whether an external, manual release notification is
+If reopened, first decide whether a manual release notification is
 worth adding beyond GitHub's own notifications. Signing infrastructure,
 automatic scheduling and restart consent are separate decisions. No part
 of this proposal authorizes implementation.

@@ -12,7 +12,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 > Fennevia 是公開的**預發行版本**，不是穩定的日常使用產品。它會執行高權限程式碼，並依賴 Firefox 不保證穩定的內部介面。目前版本已在 Firefox **162** 完成自動化驗證，**153**、**154**、**157** 與 **159** 則保留歷史紀錄。較新的 Firefox 可能會讓介面故障。若你在較新版本上確認安裝，**不保證**所有功能都能正常運作。請使用專用 Firefox 設定檔，並保留下載的發行壓縮檔，以便之後停用或移除。
 > Fennevia 跟隨目前最新的原版 Firefox **Release** channel；不打算長期維護所有歷史 Firefox 版本，也不以 ESR、Beta 或 Nightly 為目標。
 
-[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1) 針對 Windows x64 Firefox 162.0.2（BuildID `20261218144139`），修正自訂面板的內建元件名稱及下載暫停圖示。詳見[發行驗證與限制](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
+[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1) 修正了跨視窗拖曳分頁時，途經的視窗無法再點選或移動分頁的問題。從擴充套件清單點選有彈出面板的套件，也能正常開啟面板。已在 Windows x64 Firefox 162.0.2（BuildID `20261218144139`）驗證。詳見[發行驗證與限制](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
 
 ## Fennevia 會改變甚麼
 
@@ -24,7 +24,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 [Tauri 安裝器](installer/README.md) 可掃描、保存 Firefox／Profile 位置、預覽變更，
 並透過原生交易執行安裝、更新、修復、停用、啟用及移除，包含 rollback 與獨立 UAC worker。
 發行套件內附固定版離線 WebView2；PowerShell 主控台保留獨立備援，也可讀寫相同的
-明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，詳見[驗證紀錄](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)。
+明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，詳見[驗證紀錄](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)。
 
 在靜止狀態下，Firefox 主要只顯示目前網頁。把滑鼠移到視窗邊緣，或使用鍵盤，即可顯示：
 
@@ -90,14 +90,14 @@ Fennevia 不會讓每個 widget 直接存取 Firefox 的高權限內部物件。
 
 ## 目前發行版本
 
-**[`v0.21.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)** 已於 2026-12-25（台北時間）發布。自動化檢查與尚未驗證的項目詳見[發行驗證紀錄](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)。
+**[`v0.22.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)** 已於 2026-12-25（台北時間）發布。自動化檢查與尚未驗證的項目詳見[發行驗證紀錄](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)。
 
 | 要求             | 已測試值                                               |
 | ---------------- | ------------------------------------------------------ |
 | 作業系統         | Windows x64                                            |
 | Firefox          | 原版 Firefox 162.0.2，Release channel                  |
 | Firefox Build ID | `20261218144139`                                     |
-| 套件             | `fennevia-0.21.0-beta.1-windows.zip`                   |
+| 套件             | `fennevia-0.22.0-beta.1-windows.zip`                   |
 
 Firefox 153.0.4、154.0、154.0.1、157.0 與 159.0.1 保留歷史驗證紀錄；此次套件沒有重跑這些版本的完整矩陣。
 
@@ -109,7 +109,7 @@ Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目�
 
 ## 目前進度
 
-[目前專案狀態（英文）](docs/current-status.md)整理了最近的驗證結果、已知限制和優先事項。[發行驗證紀錄（英文）](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)分別列出本機測試套件和公開 ZIP 的驗證範圍。
+[目前專案狀態（英文）](docs/current-status.md)整理了最近的驗證結果、已知限制和優先事項。[發行驗證紀錄（英文）](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)分別列出本機測試套件和公開 ZIP 的驗證範圍。
 
 ## 安裝
 
@@ -127,18 +127,20 @@ Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目�
 
 請下載同一版本的 ZIP 和校驗檔。
 
-- [`fennevia-0.21.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip)
-- [`fennevia-0.21.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip.sha256)
+- [`fennevia-0.22.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip)
+- [`fennevia-0.22.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip.sha256)
 
 解壓縮前，在下載目錄開啟 PowerShell 並執行：
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.21.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.21.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.22.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.22.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
 若 SHA-256 校驗值不相符，請不要繼續。
+
+**從 0.21 升級時**，請保留舊 ZIP 以便復原，並將新 ZIP 解壓縮至另一個空資料夾。關閉所有 Firefox 程序後，以一般使用者身分開啟新版 `FenneviaSetup.exe`，選取原本的 Firefox 和設定檔，預覽 **Update（更新）** 的變更後再確認。
 
 ### 3. 預覽安裝變更
 

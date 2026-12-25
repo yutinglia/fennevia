@@ -133,7 +133,7 @@ scripted PowerShell interface.
   survivor, under the strict rules in section 4;
 - when `RELEASE-MANIFEST.json` is present, `Install`, `Update`, `Repair`, and
   `Enable` reject Firefox major versions older than the tested baseline (153).
-  Firefox 153 and newer may proceed after a compatibility warning. The 0.21
+  Firefox 153 and newer may proceed after a compatibility warning. The 0.22
   package lists 153, 154, 157, 159 and 162. Evidence varies by package and
   build. Confirming installation does not guarantee compatibility. `Enable` also
   requires the source digest recorded by ownership. `Disable` and `Uninstall`
@@ -142,7 +142,7 @@ scripted PowerShell interface.
 The native release worker additionally checks the Firefox executable's
 architecture and release channel. Neither tool can tell whether a target
 is disposable. For development, use a [marked copy](development-setup.md).
-Setup built from this source shows the tested Firefox majors from the
+Setup 0.22 shows the tested Firefox majors from the
 selected package's verified release manifest. The published 0.21 GUI has
 a fixed list. Check the manifest in that release for its compatibility records.
 
