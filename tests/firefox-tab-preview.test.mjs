@@ -81,6 +81,9 @@ function fixture(kind = "normal") {
       };
     },
   }));
+  // Firefox 162 tab-hover-preview.mjs waits for popupshown before hiding
+  // an opening panel, unless another tab reactivated the same preview.
+  let closeOnShown = false;
   const panel = {
     ...node("panel"),
     state: "closed",
@@ -93,14 +96,24 @@ function fixture(kind = "normal") {
       this.anchorNode = anchor;
       calls.push(["move", hosts.indexOf(anchor), position]);
     },
-    show(tab) {
+    begin(tab) {
       this.state = "showing";
       this.anchorNode = tab;
+      this.fire("popupshowing");
+    },
+    update(tab) {
+      this.anchorNode = tab;
       this.fire("TabPreviewUpdated");
-      if (this.state === "showing") {
-        this.state = "open";
-        this.fire("popupshown");
-      }
+    },
+    finish() {
+      this.state = "open";
+      this.fire("popupshown");
+      if (closeOnShown) this.hide();
+    },
+    show(tab) {
+      this.begin(tab);
+      this.update(tab);
+      this.finish();
     },
     hide() {
       this.state = "closed";
@@ -112,6 +125,9 @@ function fixture(kind = "normal") {
     shouldActivate: () => true,
     activate(tab) {
       calls.push(["activate", tabs.indexOf(tab)]);
+      closeOnShown = false;
+      // The native move precedes a potentially asynchronous preview update.
+      if (panel.state === "showing") panel.anchorNode = tab;
     },
     tabPanel: {
       panelElement: panel,
@@ -119,7 +135,8 @@ function fixture(kind = "normal") {
         assert.equal(tab, null);
         assert.deepEqual(options, { force: true });
         calls.push(["deactivate"]);
-        panel.hide();
+        if (panel.state === "showing") closeOnShown = true;
+        else panel.hide();
       },
     },
     forceReset() {
@@ -190,8 +207,7 @@ test("Firefox owns the delay and contents while the current preview follows each
     assert.deepEqual(f.calls, [["ensure"], ["activate", 0]]);
     f.panel.show(f.tabs[0]);
     assert.equal(f.panel.anchorNode, f.hosts[0]);
-    f.panel.anchorNode = f.tabs[0];
-    f.panel.fire("TabPreviewUpdated");
+    f.panel.update(f.tabs[0]);
     assert.equal(f.panel.anchorNode, f.hosts[0]);
     assert.deepEqual(f.calls.slice(-2), [
       ["move", 0, "end_before"],
@@ -204,7 +220,10 @@ test("Firefox owns the delay and contents while the current preview follows each
     f.window.document.activeElement = f.hosts[1];
     f.hosts[1].edge = "bottom";
     assert.equal(f.start(1), true);
-    f.panel.show(f.tabs[1]);
+    // The native anchor may not exist yet at popupshowing.
+    f.panel.begin(null);
+    f.panel.anchorNode = f.tabs[1];
+    f.panel.finish();
     assert.deepEqual(f.calls.slice(-2), [
       ["activate", 1],
       ["move", 1, "before_start"],
@@ -217,6 +236,72 @@ test("Firefox owns the delay and contents while the current preview follows each
     assert.deepEqual(f.errors, []);
   } finally {
     f.dispose();
+  }
+});
+
+test("an opening preview stays on the button through late updates until Firefox finishes hiding it", () => {
+  const f = fixture();
+  try {
+    assert.equal(f.start(), true);
+    f.panel.begin(f.tabs[0]);
+    assert.equal(f.panel.anchorNode, f.hosts[0]);
+    f.preview.stop();
+    f.preview.stop();
+    assert.equal(f.panel.state, "showing");
+    f.panel.update(f.tabs[0]);
+    assert.equal(f.panel.anchorNode, f.hosts[0]);
+    f.panel.finish();
+    assert.equal(f.panel.state, "closed");
+    assert.equal(f.calls.filter(([name]) => name === "deactivate").length, 1);
+    f.assertReleased();
+    assert.deepEqual(f.errors, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("a rapid handoff anchors the next button before its delayed update and cancels the old hide", () => {
+  const f = fixture();
+  try {
+    assert.equal(f.start(), true);
+    f.panel.begin(f.tabs[0]);
+    f.preview.stop(f.hosts[0]);
+    assert.equal(f.start(1), true);
+    assert.equal(f.tabs[0].listenerCount(), 0);
+    assert.equal(f.panel.anchorNode, f.hosts[1]);
+    f.preview.stop(f.hosts[0]);
+    f.panel.update(f.tabs[1]);
+    assert.equal(f.panel.anchorNode, f.hosts[1]);
+    f.panel.finish();
+    assert.equal(f.panel.state, "open");
+    f.preview.stop(f.hosts[1]);
+    assert.equal(f.panel.state, "closed");
+    f.assertReleased();
+    assert.deepEqual(f.errors, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("disposal or a new native owner ends a pending handoff without adopting another preview", () => {
+  for (const reason of ["dispose", "replace"]) {
+    const f = fixture();
+    try {
+      assert.equal(f.start(), true);
+      f.panel.begin(f.tabs[0]);
+      f.preview.stop();
+      const count = f.calls.length;
+      if (reason === "dispose") f.preview.dispose();
+      else f.container.previewPanel = { ...f.owner };
+      assert.equal(f.start(1), false);
+      f.assertReleased();
+      f.panel.update(f.tabs[0]);
+      f.panel.finish();
+      assert.equal(f.calls.length, count);
+      assert.deepEqual(f.errors, []);
+    } finally {
+      f.dispose();
+    }
   }
 });
 
@@ -244,6 +329,7 @@ test("private, disabled and ineligible requests do not initialize Firefox's lazy
       [f.hosts[0], "isConnected", false],
       [f.hosts[0], "matches", () => false],
       [f.frame, "contains", () => false],
+      [f.panel, "state", "showing"],
       [f.panel, "state", "open"],
       [f.panel, "ownerDocument", other.window.document],
       [f.container, "ownerDocument", other.window.document],

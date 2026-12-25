@@ -38,7 +38,7 @@ function eligible(window: NativeRecord, tab: NativeTab): boolean {
 // Firefox 162 tabs.mjs and tab-hover-preview.mjs. Only the native tab
 // container may initialize the shared owner. It owns its delay, all panel
 // contents, external-popup tracking and the lifetime of its own listeners.
-function previewFor(window: NativeRecord) {
+function previewFor(window: NativeRecord, handoff?: NativeRecord) {
   const browser = window.gBrowser;
   const container = isNativeRecord(browser) ? browser.tabContainer : null;
   const panel = getDocumentElementById(window, "tab-preview-panel");
@@ -47,7 +47,8 @@ function previewFor(window: NativeRecord) {
     !isOwnedElement(panel, window.document, "panel") ||
     !isNativeEventTarget(panel) ||
     !isFunction(panel.moveToAnchor) ||
-    panel.state !== "closed"
+    (panel.state !== "closed" &&
+      (panel !== handoff || panel.state !== "showing"))
   )
     return null;
   if (!container.previewPanel) {
@@ -97,7 +98,9 @@ export function createTabPreview({
   let active: {
     host: unknown;
     tab: NativeTab;
-    end: (close: boolean) => void;
+    handoff: () => NativeRecord | undefined;
+    close: (waitForHide?: boolean) => void;
+    release: () => void;
   } | null = null;
   const report = (symbol: string, cause: unknown) =>
     onError(
@@ -112,7 +115,7 @@ export function createTabPreview({
 
   function stop(host?: unknown): void {
     if (active && (host === undefined || host === active.host))
-      active.end(true);
+      active.close(!disposed);
   }
 
   function start(window: NativeRecord, tab: NativeTab, host: unknown): boolean {
@@ -129,14 +132,19 @@ export function createTabPreview({
         stop();
         return false;
       }
-      if (active) return true;
-      const preview = previewFor(window);
+      const handoff = active?.handoff();
+      if (active && !handoff) return active.host === host && active.tab === tab;
+      const preview = previewFor(window, handoff);
       if (!preview) return false;
+      active?.release();
       const { panel } = preview;
       const subscriptions: IdempotentDisposer[] = [];
       let requested = false;
-      const end = (close: boolean) => {
-        if (active?.end !== end) return;
+      let closing = false;
+      const ownsAnchor = () =>
+        panel.anchorNode === host || panel.anchorNode === tab;
+      const release = () => {
+        if (active?.release !== release) return;
         active = null;
         for (const unsubscribe of subscriptions) {
           try {
@@ -148,18 +156,25 @@ export function createTabPreview({
             );
           }
         }
-        if (!close || !requested) return;
+      };
+      const close = (waitForHide = false) => {
+        if (active?.release !== release) return;
+        if (!requested) return release();
         try {
           if (
             preview.current() &&
             (panel.state === "closed" ||
               (panel.state === "showing" && panel.anchorNode == null) ||
-              panel.anchorNode === host ||
-              panel.anchorNode === tab)
+              ownsAnchor())
           ) {
-            // Use the tab panel's native TabSelect path. Never reset the
-            // shared owner or dismiss a Firefox group or note preview.
-            preview.deactivate(null, { force: true });
+            if (!closing) {
+              closing = true;
+              preview.deactivate(null, { force: true });
+            }
+            // Firefox waits for popupshown before hiding an opening panel.
+            // Keep correcting late thumbnail updates until it hides or the
+            // next button takes over this same in-flight preview.
+            if (waitForHide && panel.state === "showing") return;
           }
         } catch (error) {
           report(
@@ -167,53 +182,70 @@ export function createTabPreview({
             error,
           );
         }
+        release();
       };
-      const position = (event: unknown) => {
-        if (
-          active?.end !== end ||
-          !isNativeRecord(event) ||
-          (event.originalTarget ?? event.target) !== panel
-        )
-          return;
+      const position = () => {
+        if (active?.release !== release) return;
         try {
-          if (event.type === "popuphidden" || !preview.current()) {
-            end(false);
-            return;
-          }
+          if (!preview.current()) return release();
           // Firefox can finish preparing its preview before the delayed
           // popup opens. It also restores the native anchor on each update.
           if (panel.state !== "showing" && panel.state !== "open") return;
           const anchor = panel.anchorNode;
           if (anchor == null && panel.state === "showing") return;
-          if (anchor !== tab && anchor !== host) {
-            end(false);
-            return;
-          }
+          if (!ownsAnchor()) return release();
           const placement = tabPopupPosition(window, host, "tab");
           if (!placement || !eligible(window, tab)) {
-            end(true);
+            close();
             return;
           }
           if (anchor === tab) {
             preview.move(host, placement, 0, 0);
-            if (panel.anchorNode !== host) end(true);
+            if (panel.anchorNode !== host) close();
           }
         } catch (error) {
-          end(true);
+          close();
           report("document.tab-preview-panel.moveToAnchor", error);
         }
       };
-      active = { tab, host, end };
-      for (const type of ["popupshown", "TabPreviewUpdated", "popuphidden"]) {
-        subscriptions.push(boundary.subscribe(panel, type, position));
+      const onPanel = (event: unknown) => {
+        if (
+          !isNativeRecord(event) ||
+          (event.originalTarget ?? event.target) !== panel
+        )
+          return;
+        if (event.type === "popuphidden") release();
+        else position();
+      };
+      active = {
+        tab,
+        host,
+        close,
+        release,
+        handoff: () =>
+          closing &&
+          preview.current() &&
+          panel.state === "showing" &&
+          ownsAnchor()
+            ? panel
+            : undefined,
+      };
+      for (const type of [
+        "popupshowing",
+        "popupshown",
+        "TabPreviewUpdated",
+        "popuphidden",
+      ]) {
+        subscriptions.push(boundary.subscribe(panel, type, onPanel));
       }
-      subscriptions.push(boundary.subscribe(tab, "TabClose", () => end(true)));
+      subscriptions.push(boundary.subscribe(tab, "TabClose", () => close()));
       symbol = "window.gBrowser.tabContainer.previewPanel.activate";
       requested = true;
       preview.activate(tab);
-      return active?.end === end;
+      if (handoff) position();
+      return active?.release === release;
     } catch (error) {
-      stop();
+      active?.close();
       report(symbol, error);
       return false;
     }
@@ -224,7 +256,7 @@ export function createTabPreview({
     stop,
     dispose: createIdempotentDisposer(() => {
       disposed = true;
-      stop();
+      active?.close();
     }),
   });
 }

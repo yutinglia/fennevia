@@ -333,9 +333,13 @@ if ($LASTEXITCODE) { throw "Firefox check failed for $mode" }
   the first explicit request.
 - `--tab-preview-probe` requires `browser.tabs.hoverPreview.enabled` and
   `browser.tabs.hoverPreview.showThumbnails` on and `ui.popup.disable_autohide`
-  off. It checks Firefox's panel anchor on a background tab with mouse
-  hover and explicit visible keyboard focus, then dismissal on pointer
-  exit, Escape and tab close. It never reads preview pixels.
+  off. It checks hover and visible keyboard focus on background tabs.
+  It crosses three buttons 20 times without waiting for the panel to
+  close, including a late attribute notification from the previous tab
+  during opening. Check the anchor and upper-left flash at `popupshown`
+  and on animation frames, the final button, and dismissal on leave,
+  Escape and tab close. The probe returns only pass flags. It never
+  reads preview pixels or reports screen coordinates.
 - `--group-drag-probe` needs tab groups, drag-to-create and split view
   enabled. Keep Firefox's default creation delay. The probe opens a second
   normal window, waits for the creation highlight before dropping, cancels

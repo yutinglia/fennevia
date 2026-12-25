@@ -56,23 +56,72 @@ export async function runTabPreviewProbe(client) {
         window.synthesizeMouseEvent("mousemove", x, y, { buttons: 0 }, { toWindow: true });
       };
       const closed = () => popup.state === "closed";
-      const fixture = gBrowser.addTrustedTab("about:robots", {
-        inBackground: true, skipAnimation: true,
-      });
+      const fixtures = [];
       let button;
       try {
-        await until(() => gBrowser.selectedTab === original && gBrowser.openTabs[1] === fixture &&
-          !fixture.hasAttribute("pending") && !fixture.hasAttribute("busy") &&
-          fixture.isEmpty === false && rows().length === 2, "LOADED");
+        for (let i = 0; i < 3; i++) {
+          fixtures.push(gBrowser.addTrustedTab("about:robots", {
+            inBackground: true, skipAnimation: true,
+          }));
+        }
+        await until(() => gBrowser.selectedTab === original && rows().length === 4 &&
+          fixtures.every((tab, i) => gBrowser.openTabs[i + 1] === tab &&
+            !tab.hasAttribute("pending") && !tab.hasAttribute("busy") && tab.isEmpty === false), "LOADED");
         await reveal();
         button = rows()[1];
         const anchored = () => gBrowser.selectedTab === original &&
           button.getAttribute("aria-selected") === "false" && popup.state === "open" &&
           popup === gBrowser.tabContainer.previewPanel?.tabPanel?.panelElement &&
           popup.anchorNode === button;
+        const frame = () => new Promise(resolve => window.requestAnimationFrame(resolve));
         hover(parking);
+        await frame();
         hover(button);
         await until(anchored, "HOVER");
+        // Move directly between real buttons. In particular, leave a row
+        // during Firefox's native opening transition, before popupshown.
+        const targets = Array.from(rows()).slice(1);
+        let wrongAnchor = false, misplaced = false, handoffs = 0;
+        const observe = () => {
+          if (popup.state !== "showing" && popup.state !== "open") return;
+          if (fixtures.includes(popup.anchorNode)) wrongAnchor = true;
+          const outer = popup.getOuterScreenRect();
+          const row = button.getBoundingClientRect();
+          if (outer.width && outer.height &&
+              Math.abs(outer.left - window.mozInnerScreenX) < row.width / 2 &&
+              Math.abs(outer.top - window.mozInnerScreenY) < row.height * 2) {
+            misplaced = true;
+          }
+        };
+        // Observe before a late popupshown correction could mask a flash.
+        popup.addEventListener("popupshown", observe, true);
+        try {
+          for (let i = 1; i <= 20; i++) {
+            const previous = popup.anchorNode;
+            const opening = popup.state === "showing" && targets.includes(previous);
+            button = targets[i % targets.length];
+            hover(button);
+            if (opening && previous !== button) {
+              handoffs++;
+              // A late update on the old tab must not put the panel back on
+              // the collapsed native strip. No page or image data is needed.
+              fixtures[targets.indexOf(previous)].dispatchEvent(new CustomEvent(
+                "TabAttrModified", { bubbles: true, detail: { changed: ["busy"] } }
+              ));
+            }
+            await frame();
+            observe();
+          }
+          await until(anchored, "FAST_FINAL");
+          await frame();
+          observe();
+          check(anchored() && popup.getOuterScreenRect().width > 0, "FAST_SETTLED");
+          check(!wrongAnchor, "FAST_NATIVE_ANCHOR");
+          check(!misplaced, "FAST_CORNER");
+          check(handoffs > 0, "FAST_HANDOFF");
+        } finally {
+          popup.removeEventListener("popupshown", observe, true);
+        }
         hover(parking);
         await until(closed, "LEAVE");
 
@@ -93,23 +142,24 @@ export async function runTabPreviewProbe(client) {
         hover(parking);
         hover(button);
         await until(anchored, "REOPEN");
-        gBrowser.removeTab(fixture, { animate: false, skipSessionStore: true });
-        await until(() => closed() && !button.isConnected && rows().length === 1 &&
+        gBrowser.removeTab(fixtures[targets.indexOf(button)], { animate: false, skipSessionStore: true });
+        await until(() => closed() && !button.isConnected && rows().length === 3 &&
           gBrowser.selectedTab === original, "TAB_CLOSE");
       } finally {
         try {
-          if (!closed() && (popup.anchorNode === button || popup.anchorNode === fixture)) {
+          if (!closed() && (Array.from(rows()).slice(1).includes(popup.anchorNode) ||
+              fixtures.includes(popup.anchorNode))) {
             popup.hidePopup();
           }
         } finally {
-          if (gBrowser.openTabs.includes(fixture)) {
-            gBrowser.removeTab(fixture, { animate: false, skipSessionStore: true });
+          for (const tab of fixtures) {
+            if (gBrowser.openTabs.includes(tab)) gBrowser.removeTab(tab, { animate: false, skipSessionStore: true });
           }
         }
       }
       await until(() => closed() && gBrowser.openTabs.length === 1 &&
         gBrowser.selectedTab === original, "CLEANUP");
-      return { hover: true, leave: true, keyboardFocus: true, escape: true, tabClose: true,
+      return { hover: true, rapidHandoff: true, leave: true, keyboardFocus: true, escape: true, tabClose: true,
         restored: true, healthy: true };
     })();
     `,
@@ -117,6 +167,7 @@ export async function runTabPreviewProbe(client) {
   );
   assert.deepEqual(evidence, {
     hover: true,
+    rapidHandoff: true,
     leave: true,
     keyboardFocus: true,
     escape: true,

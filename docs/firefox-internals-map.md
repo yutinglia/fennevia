@@ -56,15 +56,25 @@ request calls `gBrowser.tabContainer.ensureTabPreviewPanelLoaded()` if needed
 `shouldActivate()` and handles `activate(tab)`, including `ui.tooltip.delay_ms`.
 Firefox can show text alone for a selected or pending tab.
 
-Firefox can restore the original anchor on every update. On `popupshown`
-and `TabPreviewUpdated`, revalidate `previewPanel.tabPanel.panelElement`
-against `#tab-preview-panel` and move only this tab's preview to its button.
-Leave, blur, Escape, drag, tab selection or close, and teardown cancel via
-`tabPanel.deactivate(null, { force: true })` while still owned. A matching
-`popuphidden` or replacement releases project listeners. Firefox retains
-the shared owner, its listeners and all preview data. Fennevia never reads
-the panel contents or captures a thumbnail (`content/tab-hover-preview.mjs`,
-64–121, 268–312, 407–478, 529–568, 696–733).
+Firefox can restore the original anchor on every update. At `popupshowing`,
+`TabPreviewUpdated` and `popupshown`, verify the same window, owner, panel,
+tab and project button before moving that preview to the button. Anchor
+as soon as the native tab is available. Gecko positions the panel before
+dispatching `popupshown` (`layout/xul/nsMenuPopupFrame.cpp`, 690–718).
+`moveToAnchor` accepts a showing panel with a frame
+(`dom/xul/XULPopupElement.cpp`, 228–236).
+
+Leave, blur, Escape, drag and selection request native dismissal with
+`tabPanel.deactivate(null, { force: true })`. During `showing`, Firefox
+defers the hide until `popupshown` and cancels that hide on reactivation.
+Keep handling late updates until `popuphidden` so they cannot leave the
+panel on the collapsed native strip. A new button can take over only
+that same pending panel while it still points to the previous tab or
+button. Reposition immediately after activation because the next update
+may be asynchronous. Release the previous subscriptions on handoff,
+ownership loss, tab close or disposal. Firefox retains its shared owner
+and all preview contents (`content/tab-hover-preview.mjs`, 64–121,
+179–240, 268–312, 380–389, 407–478, 529–568, 676–733).
 
 #### Same-window group drops
 
