@@ -4,8 +4,12 @@ import { test } from "bun:test";
 import {
   findTabGroupMoveIndex,
   findTabMoveIndex,
+  getTabDragIds,
   getTabStripKeyAction,
+  isCollapsedDragMember,
+  isTabInDragGroup,
   resolveExternalTabDropIndex,
+  resolveTabDragShift,
   resolveTabDropIndex,
   resolveTabDropPreview,
 } from "../src/app/tab-strip.ts";
@@ -17,6 +21,40 @@ const tabs = [
   { id: "y", pinned: false },
 ];
 const mids = [10, 30, 50, 70];
+
+test("dragging a multiselection includes both sides of every selected split in native order", () => {
+  const selected = [
+    { id: "p", pinned: true, multiselected: true },
+    tabs[1],
+    { ...tabs[2], multiselected: true },
+    tabs[3],
+    { ...tabs[0], multiselected: true },
+  ];
+  for (const handle of ["x", "b"]) {
+    const moving = getTabDragIds(selected, handle);
+    assert.deepEqual([...moving], ["a", "b", "x"]);
+    assert.ok(isTabInDragGroup(selected, handle, "a"));
+    assert.ok(isCollapsedDragMember(selected, handle, "a"));
+    assert.equal(isCollapsedDragMember(selected, handle, handle), false);
+  }
+  const moving = getTabDragIds(selected, "x");
+  assert.equal(resolveTabDragShift(selected, "x", 1, 1, moving, 4), null);
+  assert.equal(resolveTabDragShift(selected, "x", 1, 3, moving, 4), "down");
+  assert.deepEqual(resolveTabDropPreview(selected, "x", 1, moving), {
+    index: 3,
+    position: "before",
+  });
+  // Only the handle remains painted. Ignore both partners' stale midpoints.
+  assert.equal(
+    resolveTabDropIndex(selected, "x", [10, 30, 50, 70, 90], 20, moving),
+    3,
+  );
+  assert.deepEqual([...getTabDragIds(selected, "a")], ["a", "b"]);
+  assert.deepEqual([...getTabDragIds(selected, "y")], ["y"]);
+  assert.deepEqual([...getTabDragIds(selected, "p")], ["p"]);
+  assert.equal(getTabDragIds(selected, null).size, 0);
+  assert.equal(getTabDragIds(selected, "closed").size, 0);
+});
 
 test("drop previews respect both edges of a split and ignore drops on the other side", () => {
   for (const [id, target, position] of [

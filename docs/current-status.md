@@ -11,7 +11,10 @@ The [source checkout](research/firefox-162-native-workflows.md) additionally
 supports modified Enter, current-page actions, tab search, the native
 Back/Forward history menu, tab group folding, split views and keyboard
 reordering to either end of a tab section. It also marks sponsored results
-and leaves VPN status to Firefox. These changes are outside the published ZIP.
+and leaves VPN status to Firefox. The [tab workflow follow-up](research/firefox-162-tab-groups.md)
+adds Firefox group editor access, folded group previews, drops on group
+headings and cross-window split moves. These changes are outside the
+published ZIP.
 
 ## At a glance
 

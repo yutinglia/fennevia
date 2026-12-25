@@ -42,7 +42,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/firefox/BridgeBoundary.sys.mjs",
-      "sha256": "d117f77c823394c56ab0ef59bb71a6d6cf7dad48607bee518515ae2eedc49bf5"
+      "sha256": "99903885b52ca8c5e7fbafd88f971472942520bf07ce60f336b7997e4bee9b03"
     },
     {
       "scope": "profile",
@@ -57,7 +57,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/runtime/NativeUi.sys.mjs",
-      "sha256": "d0e05233b4dcb9f4beb1e01cd02cbea2d867aba7d722d852e258acb2cdedcdd5"
+      "sha256": "1e7085a8cae216ce824d072db32693be15e725d736c65b23039de6c734f6abeb"
     },
     {
       "scope": "profile",
@@ -87,12 +87,12 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellApp.js",
-      "sha256": "4e9ab1d7305ec5f300bb6397a302bf8f1ae62c7d851046cd464b2dae438577de"
+      "sha256": "4836764b92a120744c85df9510ebb77aaa855f4ed6b160fc6ee75dd1e8bd43aa"
     },
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellStyles.sys.mjs",
-      "sha256": "ca4167d2d1d3ddb6d826ead2592269bad1adda9af3b37dbe9bc9cac7ea8af943"
+      "sha256": "5a9e2493817f77162403275f17a81ccf78744d9805f8d0011c9e3bf3e7c4a183"
     },
     {
       "scope": "profile",

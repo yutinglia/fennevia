@@ -35,8 +35,7 @@
     hasAccelModifier,
     hasTabDetachIntent,
     isDraggedTabMissing,
-    isCollapsedDragMember,
-    isTabInDragGroup,
+    getTabDragIds,
     isTabVisible,
     newTabHighlightDurationMs,
     resolveRovingTabId,
@@ -91,16 +90,15 @@
   let sourceDragOrigin: TabDragScreenPoint | null = null;
   let externalDrag = $state<TabDragSnapshot | null>(null);
   let pendingPointerAction: TabPointerAction | null = null;
-  let dragCount = $derived(
-    externalDrag === null
-      ? draggingTabId
-        ? currentTabs.tabs.filter((tab) =>
-            isTabInDragGroup(currentTabs.tabs, draggingTabId, tab.id),
-          ).length
-        : 1
-      : externalDrag.count,
+  const dragIds = $derived(getTabDragIds(currentTabs.tabs, draggingTabId));
+  const draggingIndex = $derived(
+    draggingTabId
+      ? currentTabs.tabs.findIndex((tab) => tab.id === draggingTabId)
+      : -1,
   );
+  const dragCount = $derived(externalDrag?.count ?? dragIds.size);
   let dragTargetIndex: number | null = $state(null);
+  let groupTargetId = $state<string | undefined>();
   let draggedTabSize: number | null = $state(null);
   let draggedTabTranslateY: number | null = $state(null);
   let dropPreview: TabDropPreview = $state(null);
@@ -160,6 +158,8 @@
           draggingTabId,
           dragTargetIndex,
           index,
+          dragIds,
+          draggingIndex,
         )
       : null;
   };
@@ -627,6 +627,23 @@
     closeTab(tabId, pointerInteractionFromMouseEvent(event));
   };
 
+  const editGroup = (event: MouseEvent, memberId: string) => {
+    if (
+      !event.isTrusted ||
+      event.defaultPrevented ||
+      event.type !== "contextmenu"
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelDelayedFocus();
+    try {
+      props.tabs.openGroupEditor(memberId, event.currentTarget);
+    } catch (error) {
+      props.onFatalError(error);
+    }
+  };
+
   const handleTabContextMenu = (event: MouseEvent, tabId: string) => {
     event.preventDefault();
     event.stopPropagation();
@@ -835,6 +852,7 @@
 
   const updateDropPreview = (result: DropGeometry | null) => {
     dragTargetIndex = result?.targetIndex ?? null;
+    groupTargetId = result?.groupTargetId;
     draggedTabTranslateY = result?.translation ?? null;
     dropPreview = result?.preview ?? null;
     dropMarkerTop = result?.marker ?? null;
@@ -1011,14 +1029,14 @@
     }
     event.preventDefault();
     event.stopPropagation();
-    const targetIndex =
-      dragGeometry.resolve(
-        list,
-        drag,
-        draggingTabId,
-        primaryPointerCoordinate(event),
-      )?.targetIndex ?? null;
-    if (targetIndex === null) {
+    const target = dragGeometry.resolve(
+      list,
+      drag,
+      draggingTabId,
+      primaryPointerCoordinate(event),
+    );
+    const destination = target?.groupTargetId ?? target?.targetIndex ?? null;
+    if (destination === null) {
       clearDropTarget();
       if (drag.source === "same-window") {
         endSourceDrag(undefined, true);
@@ -1028,7 +1046,10 @@
       return;
     }
     try {
-      const result = props.tabs.dropDrag(targetIndex);
+      const result =
+        typeof destination === "string"
+          ? props.tabs.dropInGroup(destination)
+          : props.tabs.dropDrag(destination);
       finishOwnedTabDrag();
       announceTabMove(result.tabId, result.index);
     } catch (error) {
@@ -1312,13 +1333,9 @@
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
       {const audioAction = $derived(getTabAudioAction(tab))}
-      {const isDraggedTab = $derived(
-        isTabInDragGroup(currentTabs.tabs, draggingTabId, tab.id),
-      )}
+      {const isDraggedTab = $derived(dragIds.has(tab.id))}
       {const isDragHandle = $derived(tab.id === draggingTabId)}
-      {const isCollapsedMember = $derived(
-        isCollapsedDragMember(currentTabs.tabs, draggingTabId, tab.id),
-      )}
+      {const isCollapsedMember = $derived(isDraggedTab && !isDragHandle)}
       <div
         class="fennevia-tab-strip__item"
         data-fennevia-attention={tab.attention === true}
@@ -1521,10 +1538,16 @@
       {#if tab.group && count}
         <TabGroupHeader
           {count}
+          tabs={currentTabs.tabs.slice(index, index + count)}
+          dragActive={!!(draggingTabId || externalDrag)}
+          dropTarget={groupTargetId === tab.id}
           shift={dragShift(tab, index)}
           group={tab.group}
           label={groupLabel(tab.group)}
           localeId={props.localeId}
+          onEdit={(event) => editGroup(event, tab.id)}
+          onSelect={(id, event) =>
+            selectTab(id, pointerInteractionFromMouseEvent(event))}
           onToggle={(event) => changeOrganization(event, tab, "toggleGroup")}
         />
       {/if}

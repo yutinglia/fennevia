@@ -448,7 +448,7 @@ The tabs bridge/application/UI may expose:
   identity color name and `label` is at most 80 text characters;
 - optional group with a window-local opaque handle, text label bounded to
   80 UTF-16 code units, allowlisted Firefox color, collapsed state, tab
-  visibility and toggle availability;
+  visibility and the availability of toggle, native editing and adding a tab;
 - optional split pair with a window-local opaque handle, side (0 or 1),
   active-pane flag and availability of the native unsplit operation.
 
@@ -466,9 +466,19 @@ Rules:
 - native tab handles stay in the bridge registry;
 - render group labels as text or accessible names only. Use only fixed
   color tokens for styling. Keep native wrappers and IDs in the bridge.
-  Revalidate membership on toggle or unsplit and release stale handles.
+  Revalidate membership on toggle, edit, group drop or unsplit and release stale handles.
   Selecting a pane uses ordinary tab selection. No group or split metadata
   is added to drag data, cross-window transfers or settings;
+- a folded group preview uses only the owning window's existing bounded
+  titles and selection flags. No page images or separate history are read.
+  A trusted context menu on the project heading passes its XHTML button
+  transiently to the bridge as an anchor. Only Firefox edits group data,
+  controls save availability or creates, deletes and restores groups.
+  The panel uses the existing context-menu hold and releases its listener
+  on close or teardown;
+- a drop on a heading accepts a single ordinary, unpinned, unsplit tab
+  in this window. Firefox's `addTabs` receives one revalidated native tab.
+  This does not authorize text, URLs, files or external history drops;
 - new-tab action accepts no arbitrary URL;
 - stale/foreign/disposed IDs fail before native access;
 - container labels follow the title rule: shown as text/accessible name, never
@@ -517,7 +527,14 @@ Rules:
   the owner's explicit narrow exception for tab drag only; it does not permit a
   general cross-window registry or any browsing-derived process-global
   snapshot;
-- `gBrowser.adoptTab` and `replaceTabWithWindow` remain privileged named
+- only after an accepted same-kind cross-window drop, resolve current
+  split membership from the native tab. Check both members against the
+  owning document and live tab list. Firefox's `adoptSplitView` moves
+  that pair once. The destination creates fresh local handles from its
+  own snapshot. Never carry a group name, split handle, focus flag or
+  additional transfer field. A rejected drop cannot trigger a second
+  detach on drag end;
+- `gBrowser.adoptTab`, `adoptSplitView` and `replaceTabWithWindow` remain privileged named
   actions. Missing capabilities fail health open, and no native tab DOM is
   copied, moved, or mounted by Svelte;
 - ADR-081 retains only one bounded drag-start screen point until that source
@@ -1431,6 +1448,12 @@ do not reveal the navbar. ADR-056 gives other non-security hidden-toolbox XUL po
 fixed project-owned, non-interactive proxy anchor after `popupshown`; it stores
 only popup references, timers, and counts per window and never reads popup
 children, labels, origins, permission state, extension identity, or actions.
+The sole timing exception here is Firefox's new-group editor. The hidden
+tab-strip anchor can close it before `popupshown`. During `popupshowing`,
+verify the exact `tab-group-editor` owner and its creation panel, then
+recheck pending status and proxy eligibility in a microtask. Cancellation,
+teardown and native reveal invalidate the pending work. The existing
+non-interactive proxy and security notification exclusion still apply.
 Missing/ineffective relocation reveals Firefox chrome and a thrown relocation
 suspends hiding before fail-open. ADR-057 excludes the shared
 `#notification-popup` from post-open movement. NativeUi wraps Firefox's lazy

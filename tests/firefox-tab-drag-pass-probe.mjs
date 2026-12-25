@@ -77,6 +77,43 @@ export async function runTabDragPassProbe(client, originalHandle) {
           if (source) send(source, 'dragend', origin);
           source = transfer = null;
         };
+        const cancelMultiSplitDrag = async () => {
+          const [a, b, x] = fixtures.slice(1);
+          const code = 'FENNEVIA_TAB_PASS_MULTI_SPLIT';
+          const order = Array.from(tabs.openTabs);
+          const button = tab => rows(target)[order.indexOf(tab)];
+          const item = tab => button(tab).closest('[data-fennevia-tab-item]');
+          await reveal(target);
+          tabs.selectedTab = x;
+          await until(() => item(x).getAttribute('data-fennevia-selected') === 'true', code + '_SOURCE');
+          try {
+            // Ask Firefox to add B. It may select its partner A as well.
+            // Either way both panes must move with the ordinary handle X.
+            tabs.addToMultiSelectedTabs(b);
+            await until(() => [b, x].every(tab => tabs.selectedTabs.includes(tab) &&
+              item(tab).getAttribute('data-fennevia-multiselected') === 'true'), code + '_SELECT');
+            const selected = Array.from(tabs.selectedTabs);
+            check(selected.every(tab => tab === a || tab === b || tab === x), code + '_FIXTURE');
+            await begin(target, button(x));
+            send(receiver(target), 'dragover', point(rows(target)[0]));
+            await until(() => item(x).hasAttribute('data-fennevia-drag-stack') &&
+              item(x).getBoundingClientRect().height > 0 &&
+              [a, b].every(tab => item(tab).hasAttribute('data-fennevia-drag-collapsed') &&
+                item(tab).getBoundingClientRect().height === 0), code + '_COLLAPSE');
+            finish();
+            await until(() => cleared(target) &&
+              !root(target).querySelector('[data-fennevia-drag-collapsed], [data-fennevia-drag-stack]') &&
+              [a, b, x].every(tab => item(tab).getBoundingClientRect().height > 0), code + '_RESTORE');
+            check(target.document.documentElement.hasAttribute('data-fennevia-healthy') &&
+              tabs.selectedTab === x && tabs.selectedTabs.length === selected.length &&
+              selected.every(tab => tabs.selectedTabs.includes(tab)) &&
+              tabs.openTabs.length === order.length && order.every((tab, i) => tabs.openTabs[i] === tab) &&
+              split.tabs[0] === a && split.tabs[1] === b, code + '_CANCEL');
+          } finally {
+            finish();
+            tabs.clearMultiSelectedTabs();
+          }
+        };
         const previewGroup = async collapsed => {
           const code = collapsed ? 'FENNEVIA_TAB_PASS_FOLDED' : 'FENNEVIA_TAB_PASS_EXPANDED';
           group.collapsed = collapsed;
@@ -193,13 +230,14 @@ export async function runTabDragPassProbe(client, originalHandle) {
           await dragTo(1, 3, true);
           await until(() => tabs.openTabs[1] === original && tabs.openTabs[3] === fixtures[2],
             'FENNEVIA_TAB_PASS_RESTORE_SPLIT');
+          await cancelMultiSplitDrag();
           split.unsplitTabs();
           tabs.selectedTab = added;
           group = tabs.addTabGroup([fixtures[1], fixtures[2]], { label: 'Fennevia test', color: 'blue' });
           await previewGroup(true);
           await previewGroup(false);
           return { preview: true, cleared: true, selection: true, reordered: true,
-            splitReordered: true, foldedGroupPreview: true, expandedGroupPreview: true };
+            splitReordered: true, multiSplitCancelled: true, foldedGroupPreview: true, expandedGroupPreview: true };
         } finally {
           try {
             finish();
@@ -224,6 +262,7 @@ export async function runTabDragPassProbe(client, originalHandle) {
       selection: true,
       reordered: true,
       splitReordered: true,
+      multiSplitCancelled: true,
       foldedGroupPreview: true,
       expandedGroupPreview: true,
     });

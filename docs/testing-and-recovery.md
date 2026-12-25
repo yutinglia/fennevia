@@ -271,7 +271,8 @@ and `$devProfile` to the marked profile directory. Run one mode per process.
 ```powershell
 foreach ($mode in @(
     '--navigation-keys-probe', '--page-actions-probe', '--history-menu-probe',
-    '--tab-organization-probe', '--tab-drag-pass-probe'
+    '--tab-organization-probe', '--tab-drag-pass-probe',
+    '--group-workflows-probe', '--split-transfer-probe'
 )) {
     bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
         --firefox $devFirefox --profile $devProfile $mode
@@ -288,7 +289,12 @@ dismissal, modified Enter destinations, group folding, pane selection,
 reordering and focus. The two-window pass checks both folded and expanded
 group previews, then verifies cleanup without a drop. After a failure,
 inspect the first value-free error and start again with a clean fixture.
-See [the source validation record](research/firefox-162-native-workflows.md).
+The group probe checks a folded heading drop, keyboard and hover previews,
+the native editor, pane reversal, ungrouping and cancelling creation. The
+transfer probe cancels a split drag, then drops it into another ordinary
+window. Check order, active side, cleanup and both windows' controls.
+See [the original checks](research/firefox-162-native-workflows.md) and
+[the group follow-up](research/firefox-162-tab-groups.md).
 
 ### Earlier validation
 
@@ -2442,19 +2448,21 @@ growth from turning a capability test into an early import or adapter failure.
 
 The SessionStore wrapper is a test-only four-process-boundary transaction:
 
-1. `prepare` creates four fixed local fixtures, snapshots seven allowlisted
+1. `prepare` creates four fixed local fixtures including a background
+   split pair inside one group, snapshots seven allowlisted
    preference user-value states, and performs a normal Firefox shutdown;
 2. `verify` starts a new process, waits for Firefox's all-windows-restored
    promise, settles any physical-cursor edge reveal through the ordinary
    window-leave/Escape paths, compares native and Fennevia order/selection/
-   pinning, verifies the exact lazy pending set before interaction, and
+   pinning, group membership, split positions and active state, verifies
+   the exact lazy pending set before interaction, and
    exercises the supported address-overlay-to-native-Urlbar reveal/release
    handoff;
 3. `fail-open` temporarily removes the exact hash-validated installed frontend
    bundle, starts another process, verifies zero project hosts and a usable
-   native restored session, activates one fixed pending tab, and restores the
+   native restored session, activates a split and checks both panes load, then restores the
    prior selection and bundle bytes;
-4. `cleanup` restores one `about:blank` tab and every prior preference state,
+4. `cleanup` restores one ungrouped, unsplit `about:blank` tab and every prior preference state,
    exits normally, and removes the transaction marker only after process exit.
 
 An existing `.fennevia-session-restore-rehearsal.json` marker blocks `prepare`.

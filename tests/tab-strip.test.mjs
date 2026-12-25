@@ -946,7 +946,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.doesNotMatch(tabSource, /pendingDetachedTabIds/u);
   assert.match(
     tabSource,
-    /if \(targetIndex === null\)[\s\S]*?drag\.source === "same-window"[\s\S]*?endSourceDrag\(undefined, true\)/u,
+    /if \(destination === null\)[\s\S]*?drag\.source === "same-window"[\s\S]*?endSourceDrag\(undefined, true\)/u,
   );
   assert.match(
     tabSource,
@@ -1031,7 +1031,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /const result = props\.tabs\.dropDrag\(targetIndex\);[\s\S]*?finishOwnedTabDrag\(\);[\s\S]*?announceTabMove/u,
+    /props\.tabs\.dropInGroup\(destination\)[\s\S]*?props\.tabs\.dropDrag\(destination\);[\s\S]*?finishOwnedTabDrag\(\);[\s\S]*?announceTabMove/u,
   );
   assert.match(
     tabSource,

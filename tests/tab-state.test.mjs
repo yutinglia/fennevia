@@ -97,6 +97,8 @@ test("tab groups and split views keep bounded display data and no native referen
     label: "G".repeat(100),
     collapsed: true,
     canToggle: true,
+    canEdit: true,
+    canAdd: false,
     visible: true,
     nativeGroup: {},
   };
@@ -118,6 +120,8 @@ test("tab groups and split views keep bounded display data and no native referen
     },
   ]);
   assert.equal(tabs[0].group.label.length, maximumTabGroupLabelLength);
+  assert.equal(tabs[0].group.canEdit, true);
+  assert.equal(tabs[0].group.canAdd, false);
   assert.equal(tabs[1].split.side, 1);
   assert.ok(Object.isFrozen(tabs[0].group));
   assert.ok(Object.isFrozen(tabs[1].split));
@@ -125,6 +129,8 @@ test("tab groups and split views keep bounded display data and no native referen
   for (const invalid of [
     { group: { ...group, id: "" } },
     { group: { ...group, color: "violet" } },
+    { group: { ...group, canAdd: 1 } },
+    { group: { ...group, canEdit: {} } },
     { group: { ...group, visible: false, collapsed: false } },
     { group: { ...group, visible: false, canToggle: false } },
     { split: { ...split, side: 2 } },
@@ -202,6 +208,13 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     dropDrag(index) {
       actions.push(["dropDrag", index]);
       return { index, kind: "adopted", tabId: "tab-registry-1-handle-3" };
+    },
+    dropInGroup(memberId) {
+      actions.push(["dropInGroup", memberId]);
+      return { index: 2, kind: "moved", tabId: firstTab.id };
+    },
+    openGroupEditor(memberId, host) {
+      actions.push(["openGroupEditor", memberId, host]);
     },
     endDrag(dragId, options) {
       actions.push(["endDrag", dragId, options]);
@@ -333,6 +346,9 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
   adapter.move(openedId, 1);
   adapter.toggleMute(openedId);
   adapter.toggleGroup(openedId);
+  const host = {};
+  adapter.openGroupEditor(openedId, host);
+  assert.equal(adapter.dropInGroup(openedId).tabId, firstTab.id);
   adapter.unsplit(openedId);
   adapter.openContextMenu(openedId, { screenX: 10, screenY: 20 });
   adapter.close(openedId);
@@ -355,6 +371,8 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     ["move", openedId, 1],
     ["toggleMute", openedId],
     ["toggleGroup", openedId],
+    ["openGroupEditor", openedId, host],
+    ["dropInGroup", openedId],
     ["unsplit", openedId],
     ["openContextMenu", openedId, { screenX: 10, screenY: 20 }],
     ["close", openedId],

@@ -20,9 +20,10 @@ hashes, CI, publication and remaining manual checks.
 
 [ADR-102](../docs/architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
 adds native page and history shortcuts, keyboard navigation, group folding
-and split pane controls to the source checkout. Mini Window, Fire Button,
-group creation and editing stay with Firefox. Custom group management and
-dragging history items to the strip remain deferred.
+and split pane controls to the source checkout. The [group workflow follow-up](../docs/research/firefox-162-tab-groups.md)
+adds heading drops, member previews, native editing and cross-window split
+moves. Mini Window, Fire Button and all group dialogs stay with Firefox.
+A separate group manager and dragging history items to the strip remain deferred.
 
 The owner requested publication of `0.20.0-beta.1`, published on 2026-11-09.
 This release adds ADR-092 through ADR-098 and Firefox 159.0.1 compatibility metadata;
@@ -475,7 +476,7 @@ Issue #60 completes the remaining row-level native parity on that same strip:
 Deferred:
 
 - custom group editing, workspaces and custom split layouts (see ADR-102);
-- thumbnails/previews;
+- page thumbnails (folded groups have a text preview);
 - container icon loads from `resource://usercontext-content/`.
 
 Issue #109 adds Firefox-owned tab multi-select on the existing strip (Accel
@@ -1378,7 +1379,7 @@ The following require separate plans and issues:
 - complete bookmarks/history manager;
 - complete Downloads manager and file actions;
 - bookmark drag-and-drop/editing;
-- group editing, custom split layouts, workspaces, and container icons;
+- a custom group editor, custom split layouts, workspaces, and container icons;
 - custom titlebar and OS window controls;
 - arbitrary theme editor or CSS injection;
 - any `browser.xhtml` or internal-component override;

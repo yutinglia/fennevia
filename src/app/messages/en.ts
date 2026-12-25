@@ -600,6 +600,9 @@ export const en = {
   "tab.groupLabel": "Tab group, {label}",
   "tab.groupExpand": "Expand {label} ({count})",
   "tab.groupCollapse": "Collapse {label} ({count})",
+  "tab.groupEditHint":
+    "Right-click or press Shift+F10 to edit this group in Firefox.",
+  "tab.groupPreview": "Preview tabs in {label} ({count})",
   "tab.splitPosition": "Split view, {position} of 2",
   "tab.splitActive": "Active pane",
   "tab.unsplit": "Exit split view",

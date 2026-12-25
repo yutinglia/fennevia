@@ -16,6 +16,7 @@ export const TAB_EVENT_TYPES = Object.freeze([
   "TabOpen",
   "TabClose",
   "TabSelect",
+  "TabMultiSelect",
   "TabMove",
   "TabPinned",
   "TabUnpinned",
@@ -37,7 +38,6 @@ export const TAB_EVENT_TYPES = Object.freeze([
 export const GBROWSER_TAB_EVENT_TYPES = Object.freeze([
   "oop-browser-crashed",
   "oop-browser-buildid-mismatch",
-  "TabMultiSelect",
 ]);
 export const SNAPSHOT_ATTRIBUTES = new Set([
   "activemedia-blocked",
@@ -96,6 +96,19 @@ export const isNativeObject = (value: unknown): value is object =>
 
 export const isNativeRecord = (value: unknown): value is NativeRecord =>
   typeof value === "object" && value !== null;
+
+export function isOwnedElement(
+  node: unknown,
+  document: unknown,
+  name: string,
+): node is NativeRecord {
+  return (
+    isNativeRecord(node) &&
+    node.localName === name &&
+    node.isConnected === true &&
+    node.ownerDocument === document
+  );
+}
 
 export const isFunction = (
   value: unknown,
@@ -332,6 +345,8 @@ export const snapshotsEqual = (
       tab.group?.color === candidate.group?.color &&
       tab.group?.collapsed === candidate.group?.collapsed &&
       tab.group?.canToggle === candidate.group?.canToggle &&
+      tab.group?.canAdd === candidate.group?.canAdd &&
+      tab.group?.canEdit === candidate.group?.canEdit &&
       tab.group?.visible === candidate.group?.visible &&
       tab.split?.id === candidate.split?.id &&
       tab.split?.side === candidate.split?.side &&

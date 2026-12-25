@@ -2,7 +2,7 @@
 
 import type { TabDragSnapshot, TabSnapshot } from "../../../app/tab-state.ts";
 import {
-  isCollapsedDragMember,
+  getTabDragIds,
   isTabVisible,
   normalizeTabDropPointerY,
   resolveDraggedTabTranslateY,
@@ -25,6 +25,7 @@ type MeasuredRow = Readonly<{
   pinned: boolean;
   groupId?: string;
   headerStart?: number;
+  headerSize?: number;
   visible: boolean;
   start: number;
   size: number;
@@ -41,6 +42,7 @@ type Measurements = Readonly<{
 
 export type DropGeometry = Readonly<{
   targetIndex: number | null;
+  groupTargetId?: string;
   translation: number | null;
   preview: TabDropPreview;
   marker: number | null;
@@ -91,10 +93,12 @@ export function createTabDragGeometry(read: () => Strip) {
     let bounds: DOMRect | undefined;
     for (const [index, tab] of tabs.entries()) {
       let headerStart: number | undefined;
+      let headerSize: number | undefined;
       if (tabGroupSizeAtStart(tabs, index)) {
         bounds = items[cursor++]?.getBoundingClientRect();
         if (!bounds) break;
         headerStart = start(bounds, horizontal) - origin;
+        headerSize = size(bounds, horizontal);
       }
       const visible = isTabVisible(tab);
       if (visible) bounds = items[cursor++]?.getBoundingClientRect();
@@ -104,6 +108,7 @@ export function createTabDragGeometry(read: () => Strip) {
         pinned: tab.pinned,
         groupId: tab.group?.id,
         headerStart,
+        headerSize,
         visible,
         start: start(bounds, horizontal) - origin,
         size: size(bounds, horizontal),
@@ -184,34 +189,73 @@ export function createTabDragGeometry(read: () => Strip) {
     const partition = (drag.pinned ? pinned : regular)?.getBoundingClientRect();
     const bounds =
       partition && size(partition, horizontal) > 0 ? partition : listBounds;
+    const lowerBound = start(bounds, horizontal);
+    const upperBound = horizontal ? bounds.right : bounds.bottom;
     const normalized =
       pointer === undefined
         ? null
-        : normalizeTabDropPointerY(
-            pointer,
-            start(bounds, horizontal),
-            horizontal ? bounds.right : bounds.bottom,
-          );
+        : normalizeTabDropPointerY(pointer, lowerBound, upperBound);
     const mids = rows.map((row) => origin + position(row) + row.size / 2);
     const pinnedCount = rows.findIndex((row) => !row.pinned);
     const split = pinnedCount < 0 ? rows.length : pinnedCount;
     const end = drag.pinned ? split : rows.length;
     if (local) {
       if (!localId || pointer === undefined) return null;
-      const source = rows.find((row) => row.id === localId);
+      const sourceIndex = rows.findIndex((row) => row.id === localId);
+      const source = rows[sourceIndex];
       if (!source || source.pinned !== drag.pinned) return null;
+      const handle = tabs[sourceIndex];
+      const movingIds = getTabDragIds(tabs, localId);
+      let groupTargetId: string | undefined;
+      let hit = normalized;
+      if (
+        !drag.pinned &&
+        drag.count === 1 &&
+        !handle.split &&
+        !handle.multiselected &&
+        pointer >= lowerBound &&
+        pointer < upperBound
+      ) {
+        // Test the actual heading before edge snapping. Otherwise the first
+        // or last heading can fall entirely inside the magnetic reorder zone.
+        for (const [index, row] of rows.entries()) {
+          if (
+            !row.headerSize ||
+            row.pinned ||
+            row.groupId === source.groupId ||
+            tabs[index].group?.canAdd !== true
+          )
+            continue;
+          const offset = pointer - origin - before(row);
+          if (offset < 0 || offset >= row.headerSize) continue;
+          hit = pointer;
+          if (
+            offset >= row.headerSize / 4 &&
+            offset < (3 * row.headerSize) / 4
+          ) {
+            groupTargetId = row.id;
+          }
+          break;
+        }
+      }
       const targetIndex =
-        normalized === null
+        groupTargetId || hit === null
           ? null
-          : resolveTabDropIndex(tabs, localId, mids, normalized);
-      const preview = resolveTabDropPreview(tabs, localId, targetIndex);
+          : resolveTabDropIndex(tabs, localId, mids, hit, movingIds);
+      const preview = resolveTabDropPreview(
+        tabs,
+        localId,
+        targetIndex,
+        movingIds,
+      );
       let translation = null;
       if (pointerOffset !== null) {
         let first = drag.pinned ? 0 : split;
         let last = end - 1;
         const collapsed = (index: number) =>
           rows[index].size < 1 &&
-          isCollapsedDragMember(tabs, localId, rows[index].id);
+          index !== sourceIndex &&
+          movingIds.has(rows[index].id);
         while (first < last && collapsed(first)) first++;
         while (last > first && collapsed(last)) last--;
         const lower = before(rows[first]);
@@ -232,6 +276,7 @@ export function createTabDragGeometry(read: () => Strip) {
       const markerRow = preview && rows[preview.index];
       return {
         targetIndex,
+        ...(groupTargetId ? { groupTargetId } : {}),
         translation,
         preview,
         marker: !markerRow

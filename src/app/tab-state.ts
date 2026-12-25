@@ -56,6 +56,8 @@ export type TabGroupSnapshot = Readonly<{
   collapsed: boolean;
   visible: boolean;
   canToggle: boolean;
+  canEdit: boolean;
+  canAdd: boolean;
 }>;
 
 export type TabSplitSnapshot = Readonly<{
@@ -154,11 +156,13 @@ export type BrowserTabsBridge = Readonly<{
   clearMultiSelect: () => void;
   close: (tabId: string) => void;
   dropDrag: (index: number) => TabDragDropResult;
+  dropInGroup: (memberId: string) => TabDragDropResult;
   endDrag: (dragId: string, options: TabDragEndOptions) => TabDragEndResult;
   inspectDrag: () => TabDragSnapshot | null;
   move: (tabId: string, index: number) => void;
   open: (options?: OpenTabOptions) => string;
   openContextMenu: (tabId: string, point: TabContextMenuPoint) => void;
+  openGroupEditor: (memberId: string, host: unknown) => void;
   pin: (tabId: string) => void;
   select: (tabId: string) => void;
   selectRange: (tabId: string) => void;
@@ -183,11 +187,13 @@ export type BrowserTabsStateAdapter = Readonly<{
   close: (tabId: string) => void;
   dispose: () => boolean;
   dropDrag: (index: number) => TabDragDropResult;
+  dropInGroup: (memberId: string) => TabDragDropResult;
   endDrag: (dragId: string, options: TabDragEndOptions) => TabDragEndResult;
   inspectDrag: () => TabDragSnapshot | null;
   move: (tabId: string, index: number) => void;
   open: (options?: OpenTabOptions) => string;
   openContextMenu: (tabId: string, point: TabContextMenuPoint) => void;
+  openGroupEditor: (memberId: string, host: unknown) => void;
   pin: (tabId: string) => void;
   select: (tabId: string) => void;
   selectRange: (tabId: string) => void;
@@ -320,6 +326,8 @@ const copyTabGroup = (group: TabGroupSnapshot): TabGroupSnapshot => {
     typeof group.collapsed !== "boolean" ||
     typeof group.visible !== "boolean" ||
     typeof group.canToggle !== "boolean" ||
+    typeof group.canEdit !== "boolean" ||
+    typeof group.canAdd !== "boolean" ||
     (!group.visible && (!group.collapsed || !group.canToggle))
   ) {
     throw createStateError("FENNEVIA_TAB_STATE_SNAPSHOT_INVALID");
@@ -331,6 +339,8 @@ const copyTabGroup = (group: TabGroupSnapshot): TabGroupSnapshot => {
     collapsed: group.collapsed,
     visible: group.visible,
     canToggle: group.canToggle,
+    canEdit: group.canEdit,
+    canAdd: group.canAdd,
   });
 };
 
@@ -458,11 +468,13 @@ export function createBrowserTabsStateAdapter(
     typeof bridge.clearMultiSelect !== "function" ||
     typeof bridge.close !== "function" ||
     typeof bridge.dropDrag !== "function" ||
+    typeof bridge.dropInGroup !== "function" ||
     typeof bridge.endDrag !== "function" ||
     typeof bridge.inspectDrag !== "function" ||
     typeof bridge.move !== "function" ||
     typeof bridge.open !== "function" ||
     typeof bridge.openContextMenu !== "function" ||
+    typeof bridge.openGroupEditor !== "function" ||
     typeof bridge.pin !== "function" ||
     typeof bridge.select !== "function" ||
     typeof bridge.selectRange !== "function" ||
@@ -580,6 +592,10 @@ export function createBrowserTabsStateAdapter(
       return copyTabDragDropResult(requireBridge().dropDrag(index));
     },
 
+    dropInGroup(memberId: string): TabDragDropResult {
+      return copyTabDragDropResult(requireBridge().dropInGroup(memberId));
+    },
+
     endDrag(dragId: string, options: TabDragEndOptions): TabDragEndResult {
       const result = requireBridge().endDrag(dragId, options);
       if (!isTabDragEndResult(result)) {
@@ -602,6 +618,10 @@ export function createBrowserTabsStateAdapter(
 
     openContextMenu(tabId: string, point: TabContextMenuPoint): void {
       requireBridge().openContextMenu(tabId, point);
+    },
+
+    openGroupEditor(memberId: string, host: unknown): void {
+      requireBridge().openGroupEditor(memberId, host);
     },
 
     pin(tabId: string): void {

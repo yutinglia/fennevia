@@ -501,6 +501,7 @@ function createFixture() {
   const window = {
     document,
     MutationObserver: FakeMutationObserver,
+    queueMicrotask,
     toolbar: { visible: true },
     gURLBar: {
       focused: false,
@@ -833,6 +834,65 @@ test("intentional native access popups and an open unsupported sidebar hold the 
   assert.equal(controller.snapshot().revealed, false);
 
   controller.dispose();
+});
+
+test("only the live group creation panel is repositioned before popupshown", async () => {
+  const fixture = createFixture();
+  const { document, frame, window } = fixture;
+  const owner = append(
+    document,
+    document.body,
+    XUL_NAMESPACE,
+    "tabgroup-menu",
+    "tab-group-editor",
+  );
+  const panel = append(document, owner, XUL_NAMESPACE, "panel", "");
+  const controller = createNativeUiController({
+    window,
+    frame,
+    onError: assert.fail,
+  });
+  document.documentElement.setAttribute("data-fennevia-active", "");
+  const showing = () => {
+    panel.state = "showing";
+    panel.anchorNode = fixture.navTarget;
+    document.dispatch("popupshowing", panel);
+  };
+  const close = () => {
+    panel.state = "closed";
+    document.dispatch("popuphidden", panel);
+  };
+  try {
+    owner.panel = panel;
+    owner.createMode = false;
+    showing();
+    await Promise.resolve();
+    assert.equal(panel.moveToAnchorCalls.length, 0);
+    close();
+    owner.createMode = true;
+    showing();
+    close();
+    await Promise.resolve();
+    assert.equal(panel.moveToAnchorCalls.length, 0);
+    showing();
+    assert.equal(panel.moveToAnchorCalls.length, 0);
+    await Promise.resolve();
+    assert.equal(
+      panel.anchorNode,
+      document.getElementById(nativeUiPopupAnchorId),
+    );
+    assert.equal(controller.snapshot().proxiedPopupCount, 1);
+    panel.state = "open";
+    document.dispatch("popupshown", panel);
+    close();
+    assert.equal(controller.snapshot().proxiedPopupCount, 0);
+    showing();
+    controller.dispose();
+    await Promise.resolve();
+    assert.equal(panel.moveToAnchorCalls.length, 1);
+  } finally {
+    controller.dispose();
+  }
 });
 
 test("ordinary hidden-toolbox popups use the project proxy anchor without revealing native chrome", async () => {

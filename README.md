@@ -362,11 +362,22 @@ These changes require a build from the current source. The published
   parameters to remove. Both actions use the loaded page's address even if
   you edit the text in the popup. **Search tabs** opens Firefox's native
   tab search.
-- **Groups and split view.** Use the arrow on a coloured group heading to
-  collapse or expand it. When Firefox enables split view, choose
+- **Tab groups.** Use a tab's Firefox context menu to create a group. The
+  arrow on its heading folds or expands it. Right-click the heading or
+  focus it and press `Shift+F10` for Firefox's editor. Rename, recolour,
+  ungroup or use the other actions Firefox offers in that window.
+- **Preview and organise.** Hover over the preview button beside a folded
+  group or press `Enter` on it. Pick a tab from the list, or press `Esc` to
+  return to the button. To add one ordinary unpinned tab in the same window,
+  drag it onto the centre of the heading and release when highlighted.
+  Use either end to reorder. For multiple tabs use Firefox's context menu.
+- **Split view.** When Firefox enables split view, choose
   **Add split view** in the popup on a visible, unpinned tab outside a split.
   The paired tabs show their positions and the active pane. Select either
-  tab to switch panes or choose **Exit split view** to separate them.
+  tab to switch panes, right-click a tab to reverse the pair or choose
+  **Exit split view** to separate them. Dragging either side to another
+  window of the same kind moves the pair together. Normal and private
+  windows stay separate.
 - **Tab order.** With focus on a tab, use `Ctrl+Space` to toggle selection or
   `Shift+Arrow` along the strip to select a range. `Ctrl+Shift+Arrow` moves
   one position. `Ctrl+Shift+Home` and `Ctrl+Shift+End` move to the start or
