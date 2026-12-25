@@ -42,7 +42,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/firefox/BridgeBoundary.sys.mjs",
-      "sha256": "de6c999ec39e9dc3426a549ce11532b2e3426be003f0db15d82fa8ec333f7b29"
+      "sha256": "681ff20aaebcd52377654da34ae3a2be5be70babaa467d6f16620b4ee6bba28e"
     },
     {
       "scope": "profile",

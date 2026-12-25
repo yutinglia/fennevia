@@ -578,11 +578,20 @@ Firefox's method. A raw `openPopupAtScreenRect` is not used: it leaves
 Failed opens that fire `popuphidden` without showing the panel keep the
 NativeUi token so `PanelUI.show()` cannot reveal the collapsed navbar. If the
 panel still stays closed, it calls `PanelUI.show()` with the token already set
-and applies the same adaptive host placement on `popupshown`. Unified Extensions
-awaits `gUnifiedExtensions.togglePanel()` to initialize the lazy view, ignores
-that owner's fire-and-forget native-button `PanelMultiView.openPopup`, then
-opens `#unified-extensions-panel` on the project host. The top-row Extensions
-control uses `mousedown` like the native button; keyboard still uses `click`.
+and applies the same adaptive host placement on `popupshown`.
+
+Unified Extensions awaits `gUnifiedExtensions.togglePanel()` to initialize
+the lazy view, suppresses the native button's `PanelMultiView.openPopup` call,
+then opens `#unified-extensions-panel` on the project host. The top-row
+Extensions control uses `mousedown` for the mouse and `click` for keyboard
+access. Firefox chooses a separate anchor for an extension's popup.
+For a trusted action in the unpinned or overflow list,
+[`extension-menu.ts`](../src/firefox/browser-tools/extension-menu.ts) routes
+that command's `PanelUI.showSubView` from the collapsed native button to the
+same visible puzzle button. The invoking edge stays visible until the child
+popup closes or the action finishes without a popup. Firefox retains the
+original command, permissions, menus and popup contents.
+
 ADR-057's translation action calls `FullPageTranslationsPanel.open(event)` and
 routes only that owner's `PanelMultiView.openPopup` to the exact clicked host;
 missing translation support disables only the optional widget.
