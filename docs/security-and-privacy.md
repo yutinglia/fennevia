@@ -747,9 +747,22 @@ extension identity. Settings uses Firefox's current method rather than a
 project-constructed URL; native customization suspends all Fennevia hiding for
 the current Firefox lifecycle.
 
+For a Unified Extensions panel opened on a Fennevia button, the bridge
+observes trusted commands on enabled WebExtension action buttons in the same
+document's normal and overflow areas. Only the same command addressed to
+Firefox's native extensions button can use the visible host for its subview.
+The bridge restores `PanelUI.showSubView` before calling it, or on the next
+event-loop turn if the command was cancelled. It never replays a click,
+reads extension content or changes permission, context menu or disabled rows.
+Firefox owns the decision to show a popup or run a click handler.
+
 The controller has no polling loop, generic widget registry, or process-global
-state. Document-level `popupshown`/`popuphidden` listeners exist only for the
-allowlisted panel ids and are removed on dispose. Disposal hides any still-open
+state. Document-level `popupshown`/`popuphidden` listeners track allowlisted
+panels and are removed on dispose. The shared `customizationui-widget-panel`
+ID alone grants no access. During a matching command the bridge tracks only
+the child anchored to the same host, then checks panel identity on close.
+The surface hold ends on close, cancellation, failure, a bounded wait for
+the child to appear, or disposal. Disposal hides any still-open
 handoff panel, clears `gPermissionPanel.setAnchor`, ends NativeUi tokens, and
 drops the owner-window reference. Malformed input/result, missing owner, invalid
 host, or thrown native action uses only fixed

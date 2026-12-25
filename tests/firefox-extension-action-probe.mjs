@@ -10,12 +10,20 @@ async function withActions(profile, run) {
   const files = [];
   const directories = [];
   try {
-    for (const mode of ["popup", "click"]) {
+    // Keep menu fixtures separate. Firefox remembers a widget's
+    // position by extension ID across temporary uninstall and reinstall.
+    for (const mode of [
+      "popup",
+      "click",
+      "menu-popup",
+      "menu-click",
+      "overflow-popup",
+    ]) {
       const dir = await mkdtemp(join(profile, "fennevia-action-"));
       directories.push(dir);
       const id = "fennevia-" + mode + "@example.invalid";
       const name = "Fennevia fixture " + mode;
-      const popup = mode === "popup";
+      const popup = mode.endsWith("popup");
       const manifest = {
         manifest_version: 2,
         name,
@@ -23,6 +31,7 @@ async function withActions(profile, run) {
         browser_specific_settings: { gecko: { id } },
         browser_action: {
           default_title: name,
+          default_area: "menupanel",
           ...(popup ? { default_popup: "fixture.html" } : {}),
         },
         ...(!popup ? { background: { scripts: ["action.js"] } } : {}),
@@ -91,135 +100,200 @@ export async function runExtensionActionProbe(client, profile, report) {
       const requireState = async predicate => {
         if (!await wait(predicate)) throw new Error("FENNEVIA_ACTION_TIMEOUT");
       };
-      const item = i => Array.from(frame.querySelectorAll('[data-fennevia-customize-kind="extension-action"] button'))
-        .find(node => node.title === actions[i].name);
-      const button = i => Array.from(top.querySelectorAll('button[data-fennevia-toolbar-widget-kind="extension-action"]'))
-        .find(node => node.getAttribute("aria-label") === actions[i].name);
-      // Firefox 162 ext-browserAction.js builds the action on this inner button.
-      const widgetIds = actions.map(action => action.id.replace(/[^a-z0-9_-]/g, "_") + "-browser-action");
-      const click = async (i, shiftKey = false) => {
+      const [pinnedPopup, pinnedClick, menuPopup, menuClick, overflowPopup] = actions;
+      const initialTabs = new Set(gBrowser.openTabs);
+      const installed = [];
+      const evidence = { nativeCommands: true, menuCommands: true };
+      const item = action => Array.from(frame.querySelectorAll('[data-fennevia-customize-kind="extension-action"] button'))
+        .find(node => node.title === action.name);
+      const button = action => Array.from(top.querySelectorAll('button[data-fennevia-toolbar-widget-kind="extension-action"]'))
+        .find(node => node.getAttribute("aria-label") === action.name);
+      // Firefox 162 ext-browserAction.js and ExtensionPopups.sys.mjs.
+      const actionButton = action => document.getElementById(action.widgetId)?.querySelector(".unified-extensions-item-action-button");
+      const menu = () => document.getElementById("unified-extensions-panel");
+      const popupPanel = action => action.url && Array.from(document.querySelectorAll('panel browser.webextension-popup-browser'))
+        .find(browser => browser.currentURI?.spec === action.url)?.closest("panel");
+      const visible = node => {
+        const box = node?.getBoundingClientRect();
+        return !!box && box.width > 0 && box.height > 0 && getComputedStyle(node).visibility === "visible";
+      };
+      const hasPopup = action => {
+        const panel = popupPanel(action);
+        return panel?.state === "open" && visible(panel) && visible(panel.querySelector("browser.webextension-popup-browser"));
+      };
+      const hide = async panel => {
+        if (!panel?.isConnected || panel.state === "closed") return;
+        panel.hidePopup();
+        await requireState(() => !panel.isConnected || panel.state === "closed");
+      };
+      const reveal = async () => {
         if (getComputedStyle(top).opacity !== "1") {
           window.dispatchEvent(new KeyboardEvent("keydown", {
             bubbles: true, cancelable: true, altKey: true, ctrlKey: true, shiftKey: true, key: "ArrowUp",
           }));
         }
-        await requireState(() => getComputedStyle(top).opacity === "1" && button(i)?.disabled === false);
-        const node = button(i);
-        const native = document.getElementById(widgetIds[i])?.querySelector(".unified-extensions-item-action-button");
+        await requireState(() => getComputedStyle(top).opacity === "1");
+      };
+      const press = async (node, native = null, shiftKey = false) => {
+        const inMenu = node === native;
         node.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-        const bounds = node.getBoundingClientRect();
-        const x = bounds.left + bounds.width / 2;
-        const y = bounds.top + bounds.height / 2;
-        if (!native || !node.contains(document.elementFromPoint(x, y))) throw new Error("FENNEVIA_ACTION_TARGET");
+        let x, y;
+        // XUL popup content has its own hit-test surface. Check its actual
+        // trusted click and command instead of querying the underlying document.
+        await requireState(() => {
+          const bounds = node.getBoundingClientRect();
+          x = bounds.left + bounds.width / 2;
+          y = bounds.top + bounds.height / 2;
+          return visible(node) && (inMenu || node.contains(document.elementFromPoint(x, y)));
+        });
         let trusted = false;
         let commands = 0;
         const clicked = e => { trusted = e.isTrusted && e.button === 0 && e.shiftKey === shiftKey; };
-        const commanded = e => { if (e.target === native) commands++; };
+        const commanded = e => { if (e.target === native && (!inMenu || e.isTrusted)) commands++; };
         node.addEventListener("click", clicked, true);
-        native.addEventListener("command", commanded, true);
+        native?.addEventListener("command", commanded, true);
         try {
           await input.synthesizeMouseAtPoint(x, y, { shiftKey }, window);
           if (!trusted) throw new Error("FENNEVIA_ACTION_CLICK_MISSING");
-          evidence.nativeCommands &&= commands === 1;
+          if (inMenu) evidence.menuCommands &&= commands === 1;
+          else if (native) evidence.nativeCommands &&= commands === 1;
         } finally {
-          native.removeEventListener("command", commanded, true);
+          native?.removeEventListener("command", commanded, true);
           node.removeEventListener("click", clicked, true);
         }
       };
-      const initialTabs = new Set(gBrowser.openTabs);
-      const installed = [];
-      const urls = [];
-      const evidence = { nativeCommands: true };
-      // Firefox 162, ext-browserAction.js and ExtensionPopups.sys.mjs.
-      const popupBrowser = () => urls[0] && Array.from(document.querySelectorAll('panel browser.webextension-popup-browser'))
-        .find(browser => browser.currentURI?.spec === urls[0]);
       let phase = "install";
+      const activate = async (action, shiftKey = false) => {
+        await reveal();
+        if (action !== pinnedPopup && action !== pinnedClick) {
+          const puzzle = top.querySelector('button[data-fennevia-browser-tool="extensions"]');
+          const area = action === overflowPopup ? "#overflowed-extensions-list" : "#unified-extensions-area";
+          await press(puzzle);
+          await requireState(() => menu()?.state === "open" && visible(menu()) &&
+            menu().anchorNode === puzzle && menu().querySelector(area)?.contains(actionButton(action)) && visible(actionButton(action)));
+          const native = actionButton(action);
+          await press(native, native);
+          return puzzle;
+        }
+        await requireState(() => button(action)?.disabled === false && actionButton(action));
+        const host = button(action);
+        await press(host, actionButton(action), shiftKey);
+        return host;
+      };
+      const opened = action => !initialTabs.has(gBrowser.selectedTab) &&
+        gBrowser.selectedBrowser.currentURI?.spec === action.url && gBrowser.openTabs.length === initialTabs.size + 1;
+      const removeOpened = action => {
+        for (const tab of [...gBrowser.openTabs]) {
+          if (action.url && !initialTabs.has(tab) && tab.linkedBrowser.currentURI?.spec === action.url) {
+            gBrowser.removeTab(tab, { animate: false });
+          }
+        }
+      };
       try {
         for (const action of actions) {
           if (await AddonManager.getAddonByID(action.id)) throw new Error("FENNEVIA_ACTION_CONFLICT");
+          action.widgetId = action.id.replace(/[^a-z0-9_-]/g, "_") + "-browser-action";
           const file = Services.dirsvc.get("ProfD", Ci.nsIFile);
           file.append(action.leaf);
           const addon = await AddonManager.installTemporaryAddon(file);
           installed.push(addon);
-          urls.push(ExtensionParent.GlobalManager.getExtension(action.id).baseURI.resolve("fixture.html"));
+          action.url = ExtensionParent.GlobalManager.getExtension(action.id).baseURI.resolve("fixture.html");
         }
+        // ExtensionActions.sys.mjs ignores a personaltoolbar manifest default
+        // when hidden. Let Firefox overflow a real user placement instead.
+        phase = "overflow-placement";
+        CustomizableUI.addWidgetToArea(overflowPopup.widgetId, CustomizableUI.AREA_BOOKMARKS);
         phase = "palette";
         frame.querySelector('[data-fennevia-action="customize-shell"]').click();
-        for (const i of [0, 1]) {
-          await requireState(() => item(i));
-          phase = "place";
-          item(i).click();
-          await requireState(() => button(i));
-          phase = "palette";
+        for (const action of [pinnedPopup, pinnedClick]) {
+          await requireState(() => item(action));
+          item(action).click();
+          await requireState(() => button(action));
         }
         frame.querySelector("[data-fennevia-customize-close]").click();
         await requireState(() => !frame.hasAttribute("data-fennevia-customize-active"));
-        evidence.placed = [0, 1].every(i => button(i)?.disabled === false);
+        evidence.placed = [pinnedPopup, pinnedClick].every(action => button(action)?.disabled === false);
         phase = "popup-click";
-        await click(0);
-        phase = "popup-view";
-        evidence.popup = await wait(() => {
-          const browser = popupBrowser();
-          const bounds = browser?.getBoundingClientRect();
-          return browser?.closest("panel")?.state === "open" && bounds.width > 0 && bounds.height > 0 &&
-            getComputedStyle(browser).visibility === "visible";
-        });
-        const panel = popupBrowser()?.closest("panel");
-        evidence.anchored = evidence.popup && button(0).contains(panel.anchorNode);
-        if (panel) {
-          phase = "popup-close";
-          panel.hidePopup();
-          await requireState(() => !panel.isConnected || panel.state === "closed");
-        }
+        const host = await activate(pinnedPopup);
+        evidence.popup = await wait(() => hasPopup(pinnedPopup));
+        const panel = popupPanel(pinnedPopup);
+        evidence.anchored = evidence.popup && host.contains(panel.anchorNode);
+        await hide(panel);
         phase = "tab-click";
-        await click(1);
-        phase = "tab-result";
-        const badge = () => button(1)?.querySelector(".fennevia-toolbar-widgets__badge")?.textContent;
-        const opened = () => !initialTabs.has(gBrowser.selectedTab) &&
-          gBrowser.selectedBrowser.currentURI?.spec === urls[1] && gBrowser.openTabs.length === initialTabs.size + 1;
+        await activate(pinnedClick);
+        const badge = () => button(pinnedClick)?.querySelector(".fennevia-toolbar-widgets__badge")?.textContent;
         const invalid = () => ["NA", "BAD"].includes(badge());
-        await wait(() => opened() || invalid());
-        evidence.opened = opened();
+        await wait(() => opened(pinnedClick) || invalid());
+        evidence.opened = opened(pinnedClick);
         if (evidence.opened) {
           phase = "badge-click";
-          await click(1);
-          phase = "badge-result";
+          await activate(pinnedClick);
           await wait(() => badge() === "2" || invalid());
-          evidence.badgeOnly = badge() === "2" && opened();
+          evidence.badgeOnly = badge() === "2" && opened(pinnedClick);
           phase = "shift-click";
-          await click(1, true);
-          phase = "shift-result";
+          await activate(pinnedClick, true);
           await wait(() => badge() === "S" || invalid());
-          evidence.modifier = badge() === "S" && opened();
+          evidence.modifier = badge() === "S" && opened(pinnedClick);
         }
         evidence.missingInfo = badge() === "NA";
         evidence.invalidInfo = badge() === "BAD";
+        removeOpened(pinnedClick);
+        await requireState(() => gBrowser.openTabs.length === initialTabs.size);
+
+        for (const [key, action] of [["menu", menuPopup], ["overflow", overflowPopup]]) {
+          phase = key + "-popup";
+          const puzzle = await activate(action);
+          evidence[key + "Popup"] = await wait(() => menu().state === "closed" && hasPopup(action));
+          const child = popupPanel(action);
+          evidence[key + "Anchor"] = child?.anchorNode === puzzle && visible(puzzle) && getComputedStyle(top).opacity === "1";
+          await hide(child);
+          await hide(menu());
+        }
+        phase = "menu-tab";
+        await activate(menuClick);
+        evidence.menuTab = await wait(() => opened(menuClick));
+        await hide(menu());
+        if (evidence.menuTab) {
+          phase = "menu-badge";
+          await activate(menuClick);
+          evidence.menuBadge = await wait(() => actionButton(menuClick)?.getAttribute("badge") === "2") && opened(menuClick);
+          await hide(menu());
+        }
         evidence.active = document.documentElement.hasAttribute("data-fennevia-active");
       } catch {
         evidence.failure = phase;
       } finally {
         try {
-          popupBrowser()?.closest("panel")?.hidePopup();
+          popupPanel(pinnedPopup)?.hidePopup();
+          popupPanel(menuPopup)?.hidePopup();
+          popupPanel(overflowPopup)?.hidePopup();
+          menu()?.hidePopup();
           if (frame.hasAttribute("data-fennevia-customize-active")) frame.querySelector("[data-fennevia-customize-close]").click();
           if (Services.prefs.prefHasUserValue(pref)) Services.prefs.clearUserPref(pref);
-          for (const tab of [...gBrowser.openTabs]) {
-            if (urls[1] && !initialTabs.has(tab) && tab.linkedBrowser.currentURI?.spec === urls[1]) gBrowser.removeTab(tab, { animate: false });
-          }
+          removeOpened(pinnedClick);
+          removeOpened(menuClick);
         } finally {
           await Promise.all(installed.map(addon => addon.uninstall()));
         }
         evidence.restored = !Services.prefs.prefHasUserValue(pref) && gBrowser.openTabs.length === initialTabs.size &&
           (await Promise.all(actions.map(action => AddonManager.getAddonByID(action.id)))).every(addon => !addon) &&
-          await wait(() => !button(0) && !button(1) && widgetIds.every(id => !document.getElementById(id)));
+          await wait(() => actions.every(action => !button(action) && !document.getElementById(action.widgetId)));
       }
       return evidence;
     })();
   `,
-      45000,
+      75000,
     ),
   );
   report(result);
   assert.deepEqual(result, {
+    menuCommands: true,
+    menuPopup: true,
+    menuAnchor: true,
+    overflowPopup: true,
+    overflowAnchor: true,
+    menuTab: true,
+    menuBadge: true,
     placed: true,
     popup: true,
     anchored: true,

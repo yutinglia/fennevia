@@ -14,6 +14,7 @@ import {
   type IdempotentDisposer,
 } from "../bridge-boundary.ts";
 import { createBrowserToolsPanelPlacement } from "./panel-placement.ts";
+import { watchExtensionMenu } from "./extension-menu.ts";
 import { createBrowserToolsPopupActionInvoker } from "./popup-actions.ts";
 import {
   LISTENER_OPTIONS,
@@ -84,6 +85,12 @@ export function createFirefoxBrowserToolsBridge({
   let disposed = false;
   let pendingActionCount = 0;
   let pendingHandoff: PopupHandoff | null = null;
+  let extensionMenu: ReturnType<typeof watchExtensionMenu>;
+  const stopExtensionMenu = () => {
+    const menu = extensionMenu;
+    extensionMenu = undefined;
+    menu?.dispose();
+  };
   const openingPanelIds = new Set<string>();
   const listenerDisposers: IdempotentDisposer[] = [];
   const popupListeners = new Set<(event: BrowserToolsPopupEvent) => void>();
@@ -349,6 +356,7 @@ export function createFirefoxBrowserToolsBridge({
     host: unknown,
   ): Promise<PopupHandoff> => {
     const resolvedHost = requireProjectHost(host);
+    stopExtensionMenu();
     const panelId = popupPanelByAction[action][0];
     const position = panelPlacement.resolvePopupPosition(resolvedHost, action);
     panelPlacement.hideOtherPanels(new Set(popupPanelByAction[action]));
@@ -404,10 +412,14 @@ export function createFirefoxBrowserToolsBridge({
         : typeof popup?.getAttribute === "function"
           ? popup.getAttribute("id")
           : undefined;
+    const eventType = isNativeRecord(event) ? event.type : undefined;
+    if (panelId === "customizationui-widget-panel" && popup) {
+      extensionMenu?.onView(popup, eventType);
+      return;
+    }
     if (typeof panelId !== "string" || !nativePopupPanelIdSet.has(panelId)) {
       return;
     }
-    const eventType = isNativeRecord(event) ? event.type : undefined;
     if (eventType === "popupshown") {
       resolveShownWaiters(panelId, true);
       for (const id of NATIVE_POPUP_PANEL_IDS) {
@@ -431,6 +443,25 @@ export function createFirefoxBrowserToolsBridge({
           // The open panel remains Firefox-owned; the next action re-resolves.
         }
       }
+      if (
+        panelId === "unified-extensions-panel" &&
+        pendingHandoff?.panelId === panelId &&
+        isPanelElement(popup) &&
+        !extensionMenu
+      ) {
+        const menu = watchExtensionMenu(
+          boundary,
+          requireWindow(),
+          popup,
+          pendingHandoff.host,
+          () => {
+            if (extensionMenu !== menu) return;
+            extensionMenu = undefined;
+            publishPopup(false);
+          },
+        );
+        extensionMenu = menu;
+      }
       publishPopup(true);
       return;
     }
@@ -443,6 +474,10 @@ export function createFirefoxBrowserToolsBridge({
         clearPermissionAnchor();
       }
       endHandoff(panelId);
+      if (panelId === "unified-extensions-panel" && extensionMenu) {
+        extensionMenu.listHidden();
+        return;
+      }
       publishPopup(false);
     }
   };
@@ -690,6 +725,7 @@ export function createFirefoxBrowserToolsBridge({
         }
       }
       listenerDisposers.length = 0;
+      stopExtensionMenu();
       return true;
     },
 

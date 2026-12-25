@@ -12,20 +12,25 @@ let nextContextSequence = 0;
 
 function createEventTarget() {
   const listeners = new Map();
+  const key = (type, options) =>
+    options === true || options?.capture ? `capture:${type}` : type;
   return {
-    addEventListener(type, listener) {
-      const set = listeners.get(type) ?? new Set();
+    addEventListener(type, listener, options) {
+      const name = key(type, options);
+      const set = listeners.get(name) ?? new Set();
       set.add(listener);
-      listeners.set(type, set);
+      listeners.set(name, set);
     },
-    dispatch(type, target) {
-      const event = { originalTarget: target, target, type };
-      for (const listener of [...(listeners.get(type) ?? [])]) {
+    dispatch(type, target, properties, atTarget) {
+      const event = { originalTarget: target, target, type, ...properties };
+      for (const listener of [...(listeners.get(key(type, true)) ?? [])])
         listener(event);
-      }
+      atTarget?.(event);
+      for (const listener of [...(listeners.get(type) ?? [])]) listener(event);
+      return event;
     },
-    removeEventListener(type, listener) {
-      listeners.get(type)?.delete(listener);
+    removeEventListener(type, listener, options) {
+      listeners.get(key(type, options))?.delete(listener);
     },
   };
 }
@@ -720,6 +725,198 @@ test("extensions host-open ignores togglePanel's native-button PanelMultiView.op
           call[2] === "host",
       ),
     );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+function createExtensionList(native) {
+  native.window.setTimeout = setTimeout;
+  native.window.clearTimeout = clearTimeout;
+  const list = native.targets.get("unified-extensions-panel");
+  const button = native.targets.get("unified-extensions-button");
+  const action = {
+    ownerDocument: native.window.document,
+    isConnected: true,
+    disabled: false,
+    matches: (selector) =>
+      selector ===
+      ":is(#unified-extensions-area, #overflowed-extensions-list) .unified-extensions-item-action-button.webextension-browser-action",
+  };
+  Object.assign(list, createEventTarget(), {
+    ownerDocument: native.window.document,
+  });
+  return {
+    list,
+    button,
+    action,
+    view: "PanelUI-webext-example-browser-action-view",
+  };
+}
+
+for (const order of [
+  "list closes first",
+  "child opens first",
+  "no popup",
+  "view rejects",
+]) {
+  test(`unpinned extension command keeps the visible anchor and releases its hold (${order})`, async () => {
+    const native = createNativeWindow();
+    const { PanelUI } = native.window;
+    const host = native.addHost({ surface: "top" });
+    const { list, button, action, view } = createExtensionList(native);
+    const child = native.addPanel("customizationui-widget-panel");
+    const views = [];
+    const failure = new Error("EXTENSION_VIEW_REJECTED");
+    const show = async (view, anchor, event) => {
+      views.push({ view, anchor, event });
+      anchor.open = true;
+      if (order !== "child opens first") await Promise.resolve();
+      if (order === "view rejects") throw failure;
+      if (order === "no popup") anchor.open = false;
+      else child.openPopup(anchor, "after_end");
+    };
+    PanelUI.showSubView = show;
+    const pair = createController(native);
+    const tools = pair.controller.browserTools;
+    const events = [];
+    tools.subscribe(({ open }) => events.push(open));
+    try {
+      await tools.invoke("extensions", host);
+      let opening;
+      // CustomizableUI handles the same trusted command after panel capture.
+      const event = list.dispatch(
+        "command",
+        action,
+        { isTrusted: true },
+        (command) => {
+          if (order !== "child opens first") list.hidePopup();
+          opening = PanelUI.showSubView(view, button, command);
+          if (order === "child opens first") list.hidePopup();
+        },
+      );
+      if (order === "view rejects")
+        await assert.rejects(opening, (error) => error === failure);
+      else await opening;
+      assert.equal(PanelUI.showSubView, show);
+      assert.equal(views.length, 1);
+      assert.equal(views[0].view, view);
+      assert.equal(views[0].event, event);
+      assert.ok(
+        views[0].anchor === host,
+        "the view uses the visible puzzle button",
+      );
+      if (order === "list closes first" || order === "child opens first") {
+        assert.equal(child.anchorNode, host);
+        // A previous Firefox view can finish closing after this one opens.
+        native.window.document.dispatch("popuphidden", { ...child });
+        assert.deepEqual(events, [true]);
+        child.hidePopup();
+      }
+      assert.deepEqual(events, [true, false]);
+    } finally {
+      disposePair(pair);
+    }
+  });
+}
+
+test("untrusted, disabled, menu and unrelated commands keep native popup ownership", async () => {
+  const native = createNativeWindow();
+  const { list, button, action, view } = createExtensionList(native);
+  const other = native.addPanel("customizationui-widget-panel");
+  const { PanelUI } = native.window;
+  const show = async (_view, anchor) => other.openPopup(anchor, "after_end");
+  PanelUI.showSubView = show;
+  const pair = createController(native);
+  const tools = pair.controller.browserTools;
+  const events = [];
+  tools.subscribe(({ open }) => events.push(open));
+  try {
+    await tools.invoke("extensions", native.addHost());
+    for (const { target, isTrusted, unrelated } of [
+      { target: action, isTrusted: false },
+      { target: { ...action, disabled: true }, isTrusted: true },
+      { target: { ...action, matches: () => false }, isTrusted: true },
+      { target: action, isTrusted: true, unrelated: true },
+    ]) {
+      list.dispatch("command", target, { isTrusted }, (command) => {
+        const event = unrelated ? { ...command } : command;
+        void PanelUI.showSubView(view, button, event);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(PanelUI.showSubView, show);
+      assert.equal(other.state, "open");
+      assert.equal(other.anchorNode, button);
+      other.hidePopup();
+      assert.deepEqual(events, [true]);
+    }
+    list.hidePopup();
+    assert.deepEqual(events, [true, false]);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a missing popupshown releases the list hold and ignores late native panels", async () => {
+  const native = createNativeWindow();
+  const { list, button, action, view } = createExtensionList(native);
+  const host = native.addHost();
+  const timers = new Map();
+  native.window.setTimeout = (callback, delay) => {
+    timers.set(callback, delay);
+    return callback;
+  };
+  native.window.clearTimeout = (callback) => timers.delete(callback);
+  const show = async (_view, anchor) => {
+    anchor.open = true;
+  };
+  native.window.PanelUI.showSubView = show;
+  const pair = createController(native);
+  const tools = pair.controller.browserTools;
+  const events = [];
+  tools.subscribe(({ open }) => events.push(open));
+  try {
+    await tools.invoke("extensions", host);
+    list.dispatch("command", action, { isTrusted: true }, (command) => {
+      list.hidePopup();
+      void native.window.PanelUI.showSubView(view, button, command);
+    });
+    await Promise.resolve();
+    assert.equal(native.window.PanelUI.showSubView, show);
+    assert.deepEqual(events, [true]);
+    assert.deepEqual([...timers.values()], [10_000]);
+    for (const expire of timers.keys()) expire();
+    assert.equal(timers.size, 0);
+    const late = native.addPanel("customizationui-widget-panel");
+    late.openPopup(host, "after_end");
+    late.hidePopup();
+    assert.deepEqual(events, [true, false]);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("disposal during an unfinished extension command restores Firefox and clears pending work", async () => {
+  const native = createNativeWindow();
+  const { list, action } = createExtensionList(native);
+  const timers = new Set();
+  native.window.setTimeout = (callback) => {
+    timers.add(callback);
+    return callback;
+  };
+  native.window.clearTimeout = (callback) => timers.delete(callback);
+  const show = () =>
+    assert.fail("the interrupted command must not be replayed");
+  native.window.PanelUI.showSubView = show;
+  const pair = createController(native);
+  try {
+    await pair.controller.browserTools.invoke("extensions", native.addHost());
+    list.dispatch("command", action, { isTrusted: true }, () => {
+      list.hidePopup();
+      pair.controller.dispose();
+    });
+    assert.equal(native.window.PanelUI.showSubView, show);
+    assert.equal(timers.size, 0);
   } finally {
     disposePair(pair);
   }

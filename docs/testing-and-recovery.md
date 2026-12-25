@@ -2224,13 +2224,19 @@ gesture, check that the target loses its preview and transparent receiver,
 then select and reorder its tabs. Also pass the pointer across another
 window with a physical mouse when available.
 
-The second requires an unset layout preference. It installs two temporary
-local browser actions without permissions or remote content, places them
-on Top and sends trusted test clicks. Check the popup anchor and dimensions,
-the click listener's button and modifier data, a new tab, a badge-only
-action and Shift-click. Confirm that removal restores the layout and tabs.
-This test exercises Firefox's action contract without loading personal
-extensions. Test-specific extension state stays in the disposable profile.
+The second requires an unset layout preference and a collapsed bookmarks
+toolbar. It installs five temporary local browser actions without permissions
+or remote content. Two are pinned to Fennevia's Top surface, two stay in the
+Unified Extensions list and one goes on the collapsed bookmarks toolbar so
+Firefox moves it into the overflow section of that list.
+
+Check that each trusted test click delivers one native command. A pinned
+popup must open on its own button. Both list sections must open a visible
+popup on the puzzle button after the list closes. Check new-tab and
+badge-only actions through both Top and the list, plus button and modifier
+data including Shift-click on Top. Confirm that removal restores the layout
+and tabs. The test loads no personal extensions. Test-specific Firefox
+widget state stays in the disposable profile.
 
 The focused `--native-dialog-probe` mode exercises native tab/content/window
 confirmations and actual beforeunload tab close, each with accept and cancel.
