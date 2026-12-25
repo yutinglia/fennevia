@@ -49,6 +49,48 @@ function createList(horizontal = false) {
 }
 
 for (const horizontal of [false, true]) {
+  for (const collapsed of [false, true]) {
+    test(`only the middle of a ${collapsed ? "folded" : "visible"} group heading accepts a tab in a ${horizontal ? "row" : "column"}`, () => {
+      const { geometry, list, strip, rows, viewport, move } =
+        createList(horizontal);
+      const group = {
+        id: "group",
+        collapsed,
+        visible: !collapsed,
+        canAdd: true,
+      };
+      for (const index of [2, 3]) strip.tabs[index].group = group;
+      // Heading at 180..220, including the strip's first 32px magnetic zone.
+      if (collapsed) rows.pop();
+      else rows.push(viewport(240, 40));
+      strip.regular = viewport(80, 220);
+      const pointer = collapsed ? 270 : 350;
+      assert.ok(geometry.capture(list, local.id, { tabId: "d", pointer }));
+      const drop = (at) => geometry.resolve(list, local, "d", at);
+      assert.equal(drop(189).targetIndex, 2);
+      assert.equal(drop(189).marker, 80);
+      assert.deepEqual(drop(200), {
+        groupTargetId: "a",
+        targetIndex: null,
+        translation: 200 - pointer,
+        preview: null,
+        marker: null,
+      });
+      assert.equal(drop(211).targetIndex, collapsed ? 4 : 2);
+      assert.equal(drop(211).groupTargetId, undefined);
+      assert.equal(drop(230).groupTargetId, undefined);
+      strip.regular[horizontal ? "scrollLeft" : "scrollTop"] = 14;
+      assert.equal(drop(186).groupTargetId, "a");
+      assert.equal(drop(178).groupTargetId, undefined);
+      move();
+      assert.equal(drop(206).groupTargetId, "a");
+      assert.equal(
+        geometry.resolve(list, external, null, 206).groupTargetId,
+        undefined,
+      );
+    });
+  }
+
   test(`a collapsed group keeps native drop indices in a ${horizontal ? "row" : "column"}`, () => {
     const { geometry, list, strip, rows } = createList(horizontal);
     const group = {
@@ -169,6 +211,33 @@ for (const horizontal of [false, true]) {
   });
 }
 
+test("group entry requires the native capability and one ordinary tab from outside the group", () => {
+  const { geometry, list, strip, rows, viewport } = createList();
+  const group = { id: "group", collapsed: false, visible: true, canAdd: true };
+  for (const index of [2, 3]) strip.tabs[index].group = group;
+  rows.push(viewport(240, 40));
+  const drop = (tabId, drag = local) => {
+    assert.ok(geometry.capture(list, drag.id, { tabId, pointer: 310 }));
+    return geometry.resolve(list, drag, tabId, 200);
+  };
+  assert.equal(drop("p", { ...local, pinned: true }).groupTargetId, undefined);
+  assert.equal(drop("b").groupTargetId, undefined);
+  assert.equal(drop("c", { ...local, count: 2 }).groupTargetId, undefined);
+  strip.tabs[4].multiselected = true;
+  assert.equal(drop("c").groupTargetId, undefined);
+  strip.tabs[4].multiselected = false;
+  strip.tabs[4].split = { id: "pair", side: 0 };
+  strip.tabs[5].split = { id: "pair", side: 1 };
+  assert.equal(drop("c").groupTargetId, undefined);
+  delete strip.tabs[4].split;
+  delete strip.tabs[5].split;
+  assert.equal(drop("c").groupTargetId, "a");
+  group.canAdd = false;
+  assert.equal(geometry.resolve(list, local, "c", 200).targetIndex, 2);
+  delete group.canAdd;
+  assert.equal(drop("c").groupTargetId, undefined);
+});
+
 test("local drag tracks the grip after layout changes and rejects stale source rows", () => {
   const { geometry, list, strip, rows } = createList();
   const drag = (pointer) => geometry.resolve(list, local, "a", pointer);
@@ -241,6 +310,34 @@ test("collapsed group members do not extend the visible drag range", () => {
   assert.equal(end.translation, 40);
   assert.equal(end.marker, 120);
   assert.deepEqual(end.preview, { index: 4, position: "after" });
+});
+
+test("a split selected through one pane collapses both rows when dragging another selected tab", () => {
+  const { geometry, list, strip, rows, viewport } = createList();
+  strip.tabs[2].split = { id: "pair", side: 0 };
+  strip.tabs[3].split = { id: "pair", side: 1 };
+  strip.tabs[3].multiselected = strip.tabs[5].multiselected = true;
+  const grip = { tabId: "d", pointer: 310 };
+  const drag = { ...local, count: 2 };
+  assert.ok(geometry.capture(list, drag.id, grip));
+  // The native drag counts two selections, but the split moves as a unit.
+  rows.splice(
+    2,
+    4,
+    viewport(-100, 0),
+    viewport(-100, 0),
+    viewport(80, 40),
+    viewport(120, 40),
+  );
+  assert.ok(
+    geometry.capture(list, drag.id, { ...grip, preservePointerOffset: true }),
+  );
+  assert.deepEqual(geometry.resolve(list, drag, "d", 90), {
+    targetIndex: 4,
+    translation: -40,
+    marker: 80,
+    preview: { index: 4, position: "before" },
+  });
 });
 
 test("an external drop can append into a newly displayed empty pinned partition", () => {

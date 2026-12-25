@@ -12,17 +12,22 @@ collision system, glass token set, or window-global coordination layer.
 
 ## Current status
 
-[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
-fixes extension popups and cross-window drag cleanup on Windows x64 Firefox
-162.0.2 (BuildID `20261218144139`).
-See the [validation record](../docs/research/firefox-162-0.22.0-beta.1-release-validation.md) for exact package
-hashes, CI, publication and remaining manual checks.
+The [0.23.0-beta.1 Windows x64 prerelease](../docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+was checked on Firefox 162.0.2 (BuildID `20261218144139`). The isolated
+restart rehearsal verified that Firefox restores a grouped split pair
+and keeps both background tabs pending until activation.
 
 [ADR-102](../docs/architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
 adds native page and history shortcuts, keyboard navigation, group folding
-and split pane controls to the source checkout. Mini Window, Fire Button,
-group creation and editing stay with Firefox. Custom group management and
-dragging history items to the strip remain deferred.
+and split pane controls in 0.23. The [group workflow follow-up](../docs/research/firefox-162-tab-groups.md)
+adds heading drops, member previews, native editing and cross-window split
+moves. Mini Window, Fire Button and all group dialogs stay with Firefox.
+A separate group manager and dragging history items to the strip remain deferred.
+
+[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+fixed extension popups and cross-window drag cleanup. Its
+[validation record](../docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
+documents the published hashes, CI and remaining manual checks.
 
 The owner requested publication of `0.20.0-beta.1`, published on 2026-11-09.
 This release adds ADR-092 through ADR-098 and Firefox 159.0.1 compatibility metadata;
@@ -44,9 +49,10 @@ cases, including beforeunload, pass on 157.0; see
 `docs/research/firefox-157-native-dialogs.md`. Unknown modal and failure fallback
 remain intact.
 
-Validated baseline as of 2026-12-25:
+Validation baseline:
 
-- public package `0.22.0-beta.1` prerelease on Windows x64;
+- Windows x64 prerelease `0.23.0-beta.1` and earlier prerelease
+  `0.22.0-beta.1`;
 - Firefox 162.0.2 BuildID 20261218144139 automated validation, with historical
   Firefox 159.0.1 BuildID 20261102144711,
   Firefox 157.0 BuildID 20260924084938,
@@ -475,7 +481,7 @@ Issue #60 completes the remaining row-level native parity on that same strip:
 Deferred:
 
 - custom group editing, workspaces and custom split layouts (see ADR-102);
-- thumbnails/previews;
+- page thumbnails (folded groups have a text preview);
 - container icon loads from `resource://usercontext-content/`.
 
 Issue #109 adds Firefox-owned tab multi-select on the existing strip (Accel
@@ -1378,7 +1384,7 @@ The following require separate plans and issues:
 - complete bookmarks/history manager;
 - complete Downloads manager and file actions;
 - bookmark drag-and-drop/editing;
-- group editing, custom split layouts, workspaces, and container icons;
+- a custom group editor, custom split layouts, workspaces, and container icons;
 - custom titlebar and OS window controls;
 - arbitrary theme editor or CSS injection;
 - any `browser.xhtml` or internal-component override;

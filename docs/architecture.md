@@ -8,7 +8,9 @@ labels. Browser tools owns the native Back/Forward menu handoff. The tabs
 bridge maps native groups and split pairs to window-local handles. Its
 ordered snapshot keeps folded members so drag and keyboard destinations
 still refer to Firefox's tab order. Only the strip decides which rows to
-render. See [the decision](architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
+render. Folded previews reuse the same bounded titles. The group heading
+passes its own button to Firefox as a temporary editor anchor. SessionStore
+owns all restoration. See [the decision](architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
 and [native owners](firefox-internals-map.md#address-navigation-and-tab-handoffs).
 
 ## Managed local WebExtensions (ADR-098, released in 0.20)
@@ -351,8 +353,10 @@ text-only polite output announces successful pointer or keyboard moves.
 ADR-063 extends the terminal drag path without putting an identifier in the OS
 payload: a single ephemeral privileged coordinator retains the active native
 tab, while `DataTransfer` carries only a fixed custom-type marker. Same-window
-drops still move through `moveTabTo`; same-kind target windows adopt through
-their own `gBrowser.adoptTab`. A target window capture listener handles content
+drops use `moveTabTo` for sorting and the native group's `addTabs` for a
+single eligible drop on a highlighted heading. At drop time, a same-kind
+target adopts each ordinary tab or whole split once with `adoptTab` or
+`adoptSplitView`. A target window capture listener handles content
 drops before Firefox forwards them to the remote page and previews that append
 position with one fixed-label, packaged-icon tab-shaped row over a real layout
 slot. List drops move the same generic preview to the resolved insertion point;

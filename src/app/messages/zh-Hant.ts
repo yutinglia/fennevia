@@ -561,6 +561,8 @@ export const zhHant: { readonly [K in keyof typeof en]: string } = {
   "tab.groupLabel": "分頁群組，{label}",
   "tab.groupExpand": "展開「{label}」（{count}）",
   "tab.groupCollapse": "收合「{label}」（{count}）",
+  "tab.groupEditHint": "按右鍵或 Shift+F10，在 Firefox 編輯此群組。",
+  "tab.groupPreview": "預覽「{label}」的分頁（{count}）",
   "tab.splitPosition": "分割檢視，第 {position} 個，共 2 個",
   "tab.splitActive": "使用中窗格",
   "tab.unsplit": "結束分割檢視",

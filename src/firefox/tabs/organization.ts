@@ -9,6 +9,7 @@ import type { FirefoxBridgeBoundary } from "../bridge-boundary.ts";
 import {
   createTabsError,
   isFunction,
+  isOwnedElement,
   isNativeRecord,
   type NativeRecord,
   type NativeTab,
@@ -17,19 +18,6 @@ import {
 // Firefox 162: tab.mjs exposes the enclosing tab-group and split-view wrapper.
 // The active tab can be inside both. Neither Firefox's persisted IDs nor a
 // native wrapper are part of the ordinary snapshot.
-function owned(
-  node: unknown,
-  document: unknown,
-  tag: string,
-): node is NativeRecord {
-  return (
-    isNativeRecord(node) &&
-    node.localName === tag &&
-    node.isConnected === true &&
-    node.ownerDocument === document
-  );
-}
-
 function hasCollapseSetter(group: NativeRecord): boolean {
   const descriptor =
     Object.getOwnPropertyDescriptor(group, "collapsed") ??
@@ -40,13 +28,13 @@ function hasCollapseSetter(group: NativeRecord): boolean {
   return descriptor?.writable === true || isFunction(descriptor?.set);
 }
 
-function splitFor(
+export function splitFor(
   tab: NativeTab,
   document: unknown,
   open: ReadonlySet<NativeTab>,
 ) {
   const wrapper = tab.splitview;
-  if (!owned(wrapper, document, "tab-split-view-wrapper")) return;
+  if (!isOwnedElement(wrapper, document, "tab-split-view-wrapper")) return;
   const pair = wrapper.tabs;
   // SplitViewTabChange can fire with only one child while Firefox is
   // dissolving a pair. Never offer actions on that intermediate state.
@@ -64,7 +52,11 @@ function splitFor(
   ) {
     return;
   }
-  return { wrapper, side: (pair[0] === tab ? 0 : 1) as 0 | 1 };
+  return {
+    wrapper,
+    tabs: pair as readonly NativeTab[],
+    side: (pair[0] === tab ? 0 : 1) as 0 | 1,
+  };
 }
 
 export function insideNativeSplit(
@@ -89,7 +81,9 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
     tabs: readonly NativeTab[],
     document: unknown,
     selected: unknown,
+    canEditGroups: () => boolean,
   ) {
+    let editorAvailable: boolean | undefined;
     const open = new Set(tabs);
     const next = new Set<string>();
     const register = (wrapper: NativeRecord) => {
@@ -104,12 +98,13 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
         return snapshot;
       const group = tab.group;
       if (
-        owned(group, document, "tab-group") &&
+        isOwnedElement(group, document, "tab-group") &&
         isTabGroupColor(group.color) &&
         typeof group.collapsed === "boolean"
       ) {
         const isVisible = group.isTabVisibleInGroup;
         const canToggle = isFunction(isVisible) && hasCollapseSetter(group);
+        editorAvailable ??= canEditGroups();
         const visible =
           !group.collapsed ||
           !canToggle ||
@@ -123,6 +118,8 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
               : "",
           color: group.color,
           collapsed: group.collapsed,
+          canAdd: isFunction(group.addTabs),
+          canEdit: canToggle && editorAvailable,
           canToggle,
           visible,
         });
@@ -143,18 +140,75 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
     return result;
   }
 
-  function toggleGroup(
+  function currentGroup(
     tab: NativeTab,
     document: unknown,
     expected?: TabGroupSnapshot,
   ) {
     const group = tab.group;
     if (
-      !expected?.canToggle ||
+      !expected ||
       tab.ownerDocument !== document ||
-      !owned(group, document, "tab-group") ||
+      !isOwnedElement(group, document, "tab-group") ||
       registry.resolve(expected.id) !== group ||
-      group.collapsed !== expected.collapsed ||
+      group.collapsed !== expected.collapsed
+    ) {
+      throw createTabsError(
+        boundary,
+        "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
+        "firefox-tabs-action",
+        "MozTabbrowserTab.group",
+      );
+    }
+    return group;
+  }
+
+  function addToGroup(tab: NativeTab, group: NativeRecord) {
+    // Firefox 162 tabgroup.mjs addTabs also accepts foreign and pinned tabs.
+    // This gesture is only for one ordinary tab in the current window.
+    if (
+      !isFunction(group.addTabs) ||
+      tab.ownerDocument !== group.ownerDocument ||
+      tab.group === group ||
+      tab.splitview ||
+      tab.hasAttribute("pinned") ||
+      tab.hasAttribute("multiselected")
+    ) {
+      throw createTabsError(
+        boundary,
+        "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
+        "firefox-tabs-drag",
+        "MozTabbrowserTab.group",
+      );
+    }
+    try {
+      group.addTabs([tab]);
+      if (tab.group === group) return;
+    } catch (cause) {
+      throw createTabsError(
+        boundary,
+        "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
+        "firefox-tabs-drag",
+        "MozTabbrowserTabGroup.addTabs",
+        cause,
+      );
+    }
+    throw createTabsError(
+      boundary,
+      "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
+      "firefox-tabs-drag",
+      "MozTabbrowserTabGroup.addTabs",
+    );
+  }
+
+  function toggleGroup(
+    tab: NativeTab,
+    document: unknown,
+    expected?: TabGroupSnapshot,
+  ) {
+    const group = currentGroup(tab, document, expected);
+    if (
+      !expected?.canToggle ||
       !isFunction(group.isTabVisibleInGroup) ||
       !hasCollapseSetter(group)
     ) {
@@ -232,6 +286,8 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
 
   return {
     project,
+    currentGroup,
+    addToGroup,
     toggleGroup,
     unsplit,
     dispose() {

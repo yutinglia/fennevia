@@ -530,6 +530,87 @@ test("interaction ranges expose the default values, bounds, labels and help text
   }
 });
 
+test("a group header keeps one drag target and exposes only available actions", () => {
+  const group = {
+    id: "opaque-group-handle",
+    canEdit: true,
+    canToggle: true,
+    collapsed: true,
+    color: "blue",
+  };
+  const props = {
+    count: 2,
+    group,
+    label: "Research",
+    tabs: [{ title: "First tab" }, { title: "Second tab" }],
+  };
+  const html = view("TabGroupHeader", props);
+  const toggle = tag(html, 'data-fennevia-action="toggle-tab-group"');
+  const preview = tag(html, 'data-fennevia-action="preview-tab-group"');
+  assert.equal(html.match(/data-fennevia-tab-group=/gu)?.length, 1);
+  assert.match(toggle, /data-fennevia-tab-group=/u);
+  assert.match(toggle, /aria-keyshortcuts="Shift\+F10 ContextMenu"/u);
+  assert.match(toggle, /aria-expanded="false"/u);
+  assert.match(preview, /aria-label="Preview tabs in Research \(2\)"/u);
+  assert.match(preview, /aria-expanded="false"/u);
+  assert.doesNotMatch(html, /opaque-group-handle|First tab|preview-group-tab/u);
+
+  const drag = view("TabGroupHeader", {
+    ...props,
+    dragActive: true,
+    dropTarget: true,
+  });
+  assert.match(
+    tag(drag, 'data-fennevia-action="toggle-tab-group"'),
+    /data-fennevia-group-drop-target="true"/u,
+  );
+  assert.match(
+    tag(drag, 'data-fennevia-action="preview-tab-group"'),
+    /disabled/u,
+  );
+  const expanded = view("TabGroupHeader", {
+    ...props,
+    group: { ...group, collapsed: false, canEdit: false },
+  });
+  assert.match(expanded, /aria-expanded="true"/u);
+  assert.doesNotMatch(
+    expanded,
+    /aria-keyshortcuts|preview-tab-group|Shift\+F10/u,
+  );
+  const unavailable = view("TabGroupHeader", {
+    ...props,
+    group: { ...group, canToggle: false, canEdit: false },
+  });
+  assert.match(unavailable, /Research/u);
+  assert.doesNotMatch(unavailable, /<button/u);
+});
+
+test("group preview offers ordered, localized member buttons without native IDs or URLs", () => {
+  const html = view("TabGroupPreview", {
+    label: "預覽分頁",
+    localeId: "zh-Hant",
+    tabs: [
+      { id: "first-id", selected: true, title: "A < B" },
+      {
+        id: "second-id",
+        split: { side: 1 },
+        title: "",
+        faviconUrl: "page-icon:fixture",
+      },
+    ],
+  });
+  assert.equal(
+    html.match(/data-fennevia-action="preview-group-tab"/gu)?.length,
+    2,
+  );
+  assert.match(html, /aria-current="page"[\s\S]*A &lt; B[\s\S]*未命名分頁/u);
+  assert.match(html, /data-fennevia-firefox-icon="split-view"/u);
+  assert.doesNotMatch(
+    html,
+    /first-id|second-id|page-icon:|data-fennevia-tab-(?:group|item)=/u,
+  );
+});
+
 test("page actions follow native availability and keep the address overlay XHTML-only", () => {
   const empty = view("PageActions", { coverage: {} });
   assert.doesNotMatch(empty, /<button|role="group"/u);

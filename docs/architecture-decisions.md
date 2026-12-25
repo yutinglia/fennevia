@@ -4604,3 +4604,23 @@ all prompts. The full native controls and fail-open path remain available.
 This narrows the earlier deferral of group and split support. A separate
 group manager, session mirror and new external drag formats remain out of
 scope. See the [source and live checks](research/firefox-162-native-workflows.md).
+
+## ADR-103: Keep group editing and split transfers in Firefox
+
+2026-12-26. Extends ADR-102 and narrows the popup timing rule of ADR-056
+for the new-group panel only. The [live checks](research/firefox-162-tab-groups.md)
+showed that Firefox discards a new group when its editor closes before it
+can be shown. For this panel alone, move to the existing popup proxy while
+it is still showing. The toolbar, permission and security popup rules
+and the native fallback path remain unchanged.
+
+Use Firefox's panel for all editing. Only available actions and the
+existing bounded group and tab labels reach the controls. A folded group
+can expose an inline list of its members using those same snapshots.
+Treat the centre of a heading as a group drop only for one eligible local
+tab. The edges remain insertion points.
+
+Resolve native split membership at the instant a same-kind destination
+accepts a drop. The destination receives its own handles after Firefox
+moves each pair. This preserves ADR-063's normal/private separation and
+fixed drag marker, without a second transfer registry or a session store.

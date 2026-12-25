@@ -52,6 +52,8 @@ import type {
 } from "./support.ts";
 import type { FirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 import { createTabOrganization, insideNativeSplit } from "./organization.ts";
+import { adoptDraggedTabs } from "./split-transfer.ts";
+import { createTabGroupActions } from "./group-actions.ts";
 export { createFirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 
 export type FirefoxTabsBridgeController = Readonly<{
@@ -396,6 +398,14 @@ export function createFirefoxTabsBridge({
     );
   };
 
+  const groupActions = createTabGroupActions({
+    boundary,
+    onError,
+    onPopupChange: (open) =>
+      publish(Object.freeze({ open, type: "context-menu" })),
+  });
+  disposers.push(groupActions.dispose);
+
   const reconcile = (notify: boolean): boolean => {
     const browser = requireGBrowser();
     const nativeTabs = readOpenTabs();
@@ -404,6 +414,7 @@ export function createFirefoxTabsBridge({
       nativeTabs,
       requireWindow().document,
       selected,
+      () => groupActions.canEdit(requireWindow()),
     );
     const nextTabs = nativeTabs.map((tab, index) =>
       createSnapshot(tab, selected, structures[index]),
@@ -610,7 +621,7 @@ export function createFirefoxTabsBridge({
       pinned: boolean;
       tab: NativeTab;
     }>,
-    presentIn: readonly NativeTab[] | null,
+    presentIn: readonly NativeTab[],
   ): NativeTab[] => {
     const captured = transfer.movingTabs ?? [transfer.tab];
     const live = captured.filter((tab) => {
@@ -620,13 +631,10 @@ export function createFirefoxTabsBridge({
       ) {
         return false;
       }
-      return presentIn ? presentIn.includes(tab) : true;
+      return presentIn.includes(tab);
     });
-    if (presentIn) {
-      const ordered = presentIn.filter((tab) => live.includes(tab));
-      return ordered.includes(transfer.tab) ? ordered : [];
-    }
-    return live.length > 0 ? live : [transfer.tab];
+    const ordered = presentIn.filter((tab) => live.includes(tab));
+    return ordered.includes(transfer.tab) ? ordered : [];
   };
 
   const normalizeOpenOptions = (
@@ -869,6 +877,62 @@ export function createFirefoxTabsBridge({
       reconcile(true);
     },
 
+    dropInGroup(memberId: string): TabDragDropResult {
+      const transfer = dragCoordinator.resolve({ contextId, windowKind });
+      if (!transfer || transfer.sourceContextId !== contextId) {
+        throw createTabsError(
+          boundary,
+          "FENNEVIA_FIREFOX_TAB_DRAG_UNAVAILABLE",
+          "firefox-tabs-drag",
+          "tabs.dropInGroup.transfer",
+        );
+      }
+      try {
+        const member = requireOwnedTab(memberId);
+        const expected = currentTabs.find(
+          (item) => item.id === memberId,
+        )?.group;
+        const group = organization.currentGroup(
+          member,
+          requireWindow().document,
+          expected,
+        );
+        const tab = transfer.tab;
+        if (
+          !expected?.canAdd ||
+          transfer.pinned ||
+          transfer.movingTabs.length !== 1 ||
+          transfer.movingTabs[0] !== tab ||
+          !readOpenTabs().includes(tab)
+        ) {
+          throw createTabsError(
+            boundary,
+            "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
+            "firefox-tabs-drag",
+            "tabs.dropInGroup.source",
+          );
+        }
+        organization.addToGroup(tab, group);
+        reconcile(true);
+        const index = readOpenTabs().indexOf(tab);
+        if (index < 0) {
+          throw createTabsError(
+            boundary,
+            "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
+            "firefox-tabs-drag",
+            "MozTabbrowserTabGroup.addTabs",
+          );
+        }
+        return Object.freeze({
+          index,
+          kind: "moved",
+          tabId: registry.register(tab),
+        });
+      } finally {
+        dragCoordinator.consume(transfer.id);
+      }
+    },
+
     dropDrag(index: number): TabDragDropResult {
       const nativeTabs = readOpenTabs();
       const requestedIndex = normalizeDragDropIndex(index, nativeTabs.length);
@@ -944,56 +1008,20 @@ export function createFirefoxTabsBridge({
         : Math.min(Math.max(requestedIndex, pinnedCount), nativeTabs.length);
       if (insideNativeSplit(nativeTabs, boundedIndex, requireWindow().document))
         boundedIndex++;
-      const moving = readLiveMovingTabs(transfer, null);
-      let insertAt = boundedIndex;
-      let selectedMover: NativeTab | undefined;
-      let selectedDest = boundedIndex;
-      let adoptedHandle: NativeTab | undefined;
-      const adoptOne = (
-        mover: NativeTab,
-        tabIndex: number,
-        selectTab: boolean,
-      ): NativeTab => {
-        let adoptedCandidate: unknown;
-        try {
-          adoptedCandidate = callTabMethod("adoptTab", [
-            mover,
-            {
-              selectTab,
-              tabIndex,
-            },
-          ]);
-        } catch (error) {
-          throw createTabsError(
-            boundary,
-            "FENNEVIA_FIREFOX_TAB_ADOPT_REJECTED",
-            "firefox-tabs-drag",
-            "window.gBrowser.adoptTab",
-            error,
-          );
-        }
-        return asNativeTab(boundary, adoptedCandidate);
-      };
-      for (const mover of moving) {
-        if (hasAttribute(mover, "selected") && selectedMover === undefined) {
-          selectedMover = mover;
-          selectedDest = insertAt;
-          continue;
-        }
-        const adopted = adoptOne(mover, insertAt, false);
-        if (mover === transfer.tab) {
-          adoptedHandle = adopted;
-        }
-        insertAt += 1;
+      let adoptedTab: NativeTab;
+      try {
+        adoptedTab = adoptDraggedTabs(
+          boundary,
+          transfer,
+          requireGBrowser(),
+          requireWindow().document,
+          boundedIndex,
+        );
+      } finally {
+        // A rejected or partial native adoption must never fall through to
+        // detaching the original tab again at dragend.
+        dragCoordinator.consume(transfer.id, contextId);
       }
-      if (selectedMover) {
-        const adopted = adoptOne(selectedMover, selectedDest, true);
-        if (selectedMover === transfer.tab) {
-          adoptedHandle = adopted;
-        }
-      }
-      const adoptedTab =
-        adoptedHandle ?? adoptOne(transfer.tab, boundedIndex, true);
       const adoptedTabs = readOpenTabs();
       const actualIndex = adoptedTabs.indexOf(adoptedTab);
       if (actualIndex < 0) {
@@ -1005,7 +1033,6 @@ export function createFirefoxTabsBridge({
         );
       }
       const tabId = registry.register(adoptedTab);
-      dragCoordinator.consume(transfer.id, contextId);
       reconcile(true);
       return Object.freeze({
         index: actualIndex,
@@ -1173,6 +1200,26 @@ export function createFirefoxTabsBridge({
         );
       }
       return id;
+    },
+
+    openGroupEditor(memberId: string, host: unknown): void {
+      const member = requireOwnedTab(memberId);
+      const window = requireWindow();
+      const expected = currentTabs.find((item) => item.id === memberId)?.group;
+      const group = organization.currentGroup(
+        member,
+        window.document,
+        expected,
+      );
+      if (!expected?.canEdit) {
+        throw createTabsError(
+          boundary,
+          "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
+          "firefox-tabs-action",
+          "window.gBrowser.tabGroupMenu",
+        );
+      }
+      groupActions.open(window, member, group, host);
     },
 
     openContextMenu(tabId: string, point: TabContextMenuPoint): void {

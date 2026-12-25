@@ -14,10 +14,12 @@ install is not a working promise.
 
 ## Supported versions
 
-The current public prerelease is [0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
-for Windows x64, with [Firefox 162.0.2 release evidence](docs/research/firefox-162-0.22.0-beta.1-release-validation.md).
-See [current status](docs/current-status.md) for candidate and historical
-builds. Please include the affected version in private reports.
+The [0.23.0-beta.1 prerelease](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+was checked on Windows x64 with Firefox 162.0.2. The published
+[0.22.0-beta.1 prerelease](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+has a separate [release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md).
+See [current status](docs/current-status.md) for build details. Please
+include the affected version in private reports.
 
 The installer accepts release-channel Firefox 153 and newer after a
 compatibility warning. Linux, macOS, Firefox ESR, Beta and Nightly remain

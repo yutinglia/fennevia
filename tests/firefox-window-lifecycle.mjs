@@ -66,6 +66,10 @@ const SESSION_RESTORE_EXPECTED_PENDING = Object.freeze([
   "lazy-a",
   "lazy-b",
 ]);
+const SESSION_RESTORE_GROUP = Object.freeze({
+  color: "blue",
+  label: "Fennevia restore fixture group",
+});
 const FRONTEND_TEXT_BY_LOCALE = Object.freeze({
   en: Object.freeze({
     addressFieldLabel: "Enter an address or search",
@@ -586,6 +590,16 @@ async function prepareSessionRestoreFixture(client) {
           }],
         }));
         await restored;
+        // Firefox 162 restores both sides of an active split immediately.
+        // Keep the pair in the background and let Firefox assign its own IDs.
+        const tabs = gBrowser.openTabs;
+        if (tabs.length !== fixtures.length || tabs[1] !== gBrowser.selectedTab) {
+          throw new Error("FENNEVIA_SESSION_RESTORE_PREPARE_ORDER");
+        }
+        const split = gBrowser.addTabSplitView([tabs[2], tabs[3]]);
+        if (!split || !gBrowser.addTabGroup([split], ${JSON.stringify(SESSION_RESTORE_GROUP)})) {
+          throw new Error("FENNEVIA_SESSION_RESTORE_PREPARE_ORGANIZATION");
+        }
         await TabStateFlusher.flushWindow(window);
         return true;
       })();
@@ -624,7 +638,26 @@ async function collectSessionRestoreFixtureState(client) {
         item.querySelector('[data-fennevia-tab]')?.getAttribute("title")
       ) ?? "unexpected"
     );
+    const expected = ${JSON.stringify(SESSION_RESTORE_GROUP)};
+    const group = nativeTabs[2]?.group;
+    const split = nativeTabs[2]?.splitview;
+    const samePair = tabs => tabs.length === 2 &&
+      tabs[0] === nativeTabs[2] && tabs[1] === nativeTabs[3];
+    const headers = document.querySelectorAll("[data-fennevia-tab-group]");
     return {
+      nativeOrganization: !!group && !!split && !gBrowser.activeSplitView &&
+        group.label === expected.label && group.color === expected.color &&
+        !group.collapsed && samePair(group.tabs) && samePair(split.tabs),
+      frontendOrganization: headers.length === 1 &&
+        headers[0].getAttribute("aria-expanded") === "true" &&
+        headers[0].getAttribute("data-fennevia-group-color") === expected.color &&
+        headers[0].querySelector(".fennevia-tab-strip__group-label")?.textContent === expected.label &&
+        frontendItems.every((item, index) => index < 2
+          ? !item.hasAttribute("data-fennevia-group-color") &&
+            !item.hasAttribute("data-fennevia-split-position")
+          : item.getAttribute("data-fennevia-group-color") === expected.color &&
+            item.getAttribute("data-fennevia-split-position") === String(index - 1) &&
+            item.getAttribute("data-fennevia-split-active") === "false"),
       frontendOrder,
       frontendPinnedIds: frontendItems
         .filter(item => item.getAttribute("data-fennevia-pinned") === "true")
@@ -671,7 +704,12 @@ async function waitForSessionRestoreFixture(client, frontendExpected) {
       : state.frontendOrder.length === 0 &&
         state.frontendPinnedIds.length === 0 &&
         state.frontendSelectedId === null;
-    if (nativeReady && frontendReady) {
+    if (
+      nativeReady &&
+      frontendReady &&
+      state.nativeOrganization &&
+      state.frontendOrganization === frontendExpected
+    ) {
       return state;
     }
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -782,16 +820,19 @@ async function exerciseFailOpenRestoredTab(client) {
       const pending = gBrowser.openTabs.find(
         tab => fixtureIdForTab(tab) === "lazy-a" && tab.hasAttribute("pending")
       );
-      if (!pending) {
+      if (!pending?.splitview) {
         throw new Error("FENNEVIA_SESSION_RESTORE_PENDING_TAB_MISSING");
       }
+      const split = pending.splitview;
+      const activated = () => gBrowser.selectedTab === pending &&
+        gBrowser.activeSplitView === split && split.tabs.length === 2 &&
+        split.tabs.every(tab => !tab.hasAttribute("pending"));
       gBrowser.selectedTab = pending;
       const deadline = Date.now() + 10000;
-      while (Date.now() < deadline && pending.hasAttribute("pending")) {
+      while (Date.now() < deadline && !activated()) {
         await new Promise(resolve => window.setTimeout(resolve, 20));
       }
-      const pendingActivated =
-        gBrowser.selectedTab === pending && !pending.hasAttribute("pending");
+      const pendingActivated = activated();
       gBrowser.selectedTab = original;
       return {
         pendingActivated,
@@ -865,6 +906,7 @@ async function cleanupSessionRestoreFixture(client, state) {
       const baseline =
         gBrowser.openTabs.length === 1 &&
         gBrowser.selectedTab === gBrowser.openTabs[0] &&
+        gBrowser.tabGroups.length === 0 && gBrowser.splitViews.length === 0 &&
         JSON.parse(SessionStore.getTabState(gBrowser.openTabs[0])).entries[0]
           ?.url === "about:blank";
       return { baseline, preferencesRestored };
@@ -5577,6 +5619,8 @@ async function exerciseFrontendUnmountRemount(client) {
         move() {},
         open() { return "tab-registry-1-handle-1"; },
         openContextMenu() {},
+        openGroupEditor() {},
+        dropInGroup() { throw new Error("Unexpected group drop in lifecycle fixture"); },
         pin() {},
         select() {},
         selectRange() {},
@@ -7815,9 +7859,9 @@ async function run() {
         options.sessionRestore === "prepare"
           ? "PASS: fixed synthetic tabs were prepared and persisted through a clean Firefox shutdown."
           : options.sessionRestore === "verify"
-            ? "PASS: a new Firefox process restored native and Fennevia tab state while leaving background tabs pending."
+            ? "PASS: Firefox restored the grouped split in both tab strips with background tabs still pending."
             : options.sessionRestore === "fail-open"
-              ? "PASS: restored native tabs remained usable while a missing frontend removed every project host."
+              ? "PASS: the restored native split activated both panes with the frontend absent."
               : "PASS: the session rehearsal restored preferences, one blank tab, and removed its test state.",
       );
       return;

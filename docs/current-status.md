@@ -1,24 +1,28 @@
 # Current Project Status
 
-[**Fennevia 0.22.0-beta.1**](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
-is the Windows x64 prerelease published on 2026-12-25 (Taipei). It fixes
-extension popups in the Extensions list and keeps tabs usable when a drag
-passes through another window. Setup validates its offline runtime and
+[**Fennevia 0.23.0-beta.1**](research/firefox-162-0.23.0-beta.1-release-validation.md)
+is a Windows x64 prerelease. Its [page and navigation controls](research/firefox-162-native-workflows.md)
+include current-page actions, tab search, modified Enter shortcuts and
+Firefox's Back/Forward history menu. The address editor marks sponsored
+results. Firefox retains ownership of VPN status.
+
+The [tab strip](research/firefox-162-tab-groups.md) supports folded group
+previews, drops on group headings, Firefox's group editor and moving split
+pairs between windows. `Ctrl+Shift+Home` and `Ctrl+Shift+End` move tabs
+within their pinned or regular section.
+
+[0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+was published on 2026-12-25 (Taipei). It fixed extension popups and
+cross-window drag cleanup and added checks for the offline runtime and
 Windows directory permissions. See the [English](../README.md) or
 [繁體中文](../README.zh-Hant.md) guide for upgrades and installation.
-
-The [source checkout](research/firefox-162-native-workflows.md) additionally
-supports modified Enter, current-page actions, tab search, the native
-Back/Forward history menu, tab group folding, split views and keyboard
-reordering to either end of a tab section. It also marks sponsored results
-and leaves VPN status to Firefox. These changes are outside the published ZIP.
 
 ## At a glance
 
 | Question | Answer |
 | --- | --- |
 | Which browser was checked? | Stock Firefox 162.0.2 release, Windows x64, BuildID `20261218144139`. |
-| Which package was published? | Annotated tag `v0.22.0-beta.1` at `b6faa9b`. Check the ZIP against its own checksum. The local candidate from `0342b88` has a different digest. |
+| Which files do I need? | Use the Windows ZIP and matching checksum from [v0.23.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1). Keep each version together for recovery. |
 | Can I install on a different build? | The installer accepts Firefox 153+ after a warning. The [package metadata](../release/release-config.json) also lists historical 153, 154, 157 and 159 builds. This prerelease does not establish support for other versions, channels or operating systems. |
 | How do I recover? | Try `Ctrl+Alt+Shift+F12` for native Firefox controls. If necessary close Firefox and use [Disable](installation.md#7-hard-disable-uninstall-and-startup-cache). Keep the original ZIP and use the same installation tool for Enable or one-sided Repair. |
 
@@ -42,6 +46,12 @@ and leaves VPN status to Firefox. These changes are outside the published ZIP.
   [technical overview](technical-overview.md) for how the components interact.
 
 ## Validation status
+
+The [0.23 feature tree](research/firefox-162-0.23.0-beta.1-release-validation.md)
+passed 653 automated tests and browser checks on a copied Firefox 162.0.2
+installation with a marker-owned profile. After a restart, Firefox and
+Fennevia showed the same grouped split pair with both background tabs
+still pending. With the frontend absent, selecting one pane loaded both.
 
 The [0.22 validation record](research/firefox-162-0.22.0-beta.1-release-validation.md)
 separates local checks from [publication checks](research/firefox-162-0.22.0-beta.1-release-validation.md#published-prerelease).
@@ -83,6 +93,7 @@ To update, download a release and run Setup.
 - [Master plan](../plans/000-master-plan.md) and [shell roadmap](../plans/002-shell-roadmap.md)
   cover sequencing and historical milestones.
 - [Research records](research/) preserve build-specific evidence, including
+  [0.22](research/firefox-162-0.22.0-beta.1-release-validation.md),
   [0.21](research/firefox-162-0.21.0-beta.1-release-validation.md),
   [0.20](research/firefox-159-0.20.0-beta.1-release-validation.md),
   [0.19](research/firefox-157-0.19.0-beta.1-release-validation.md) and

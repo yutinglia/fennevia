@@ -1610,6 +1610,27 @@ export function createNativeUiController({ window, frame, onError }) {
       }
       if (canProxyPopup(popup)) {
         pendingPopupProxies.add(popup);
+        // Firefox 162 cancels a new group if its editor loses the collapsed
+        // tab-strip anchor before popupshown. Retarget this one native panel
+        // after openPopup returns, while it is still showing.
+        const owner = popup.parentElement;
+        if (
+          owner?.id === "tab-group-editor" &&
+          document.getElementById("tab-group-editor") === owner &&
+          owner.panel === popup &&
+          owner.createMode === true
+        ) {
+          window.queueMicrotask(() => {
+            if (
+              pendingPopupProxies.has(popup) &&
+              popup.state === "showing" &&
+              owner.createMode === true &&
+              canProxyPopup(popup)
+            ) {
+              proxyPopup(popup);
+            }
+          });
+        }
         return;
       }
       if (

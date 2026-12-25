@@ -9,12 +9,33 @@ import { runSettingsTransferProbe } from "../firefox-settings-transfer-probe.mjs
 import { runBackgroundPanelProbe } from "../firefox-background-panel-probe.mjs";
 import { runNativeDialogProbe } from "../firefox-native-dialog-probe.mjs";
 import { runTabOrganizationProbe } from "../firefox-tab-organization-probe.mjs";
+import { runSplitTransferProbe } from "../firefox-split-transfer-probe.mjs";
+import { runGroupWorkflowsProbe } from "../firefox-group-workflows-probe.mjs";
 import { runNavigationKeysProbe } from "../firefox-navigation-keys-probe.mjs";
 import { runHistoryMenuProbe } from "../firefox-history-menu-probe.mjs";
 import { runPageActionsProbe } from "../firefox-page-actions-probe.mjs";
 
 // Each mode gets its own process, startup checks, evidence and shutdown.
 const probes = new Map([
+  [
+    "--split-transfer-probe",
+    {
+      name: "splitTransfer",
+      run: ({ client, originalHandle }) =>
+        runSplitTransferProbe(client, originalHandle),
+      summary:
+        "cross-window split cancellation, transfer, selection and cleanup.",
+    },
+  ],
+  [
+    "--group-workflows-probe",
+    {
+      name: "groupWorkflows",
+      run: ({ client }) => runGroupWorkflowsProbe(client),
+      summary:
+        "native group editor, collapsed group preview and drag into a group.",
+    },
+  ],
   [
     "--page-actions-probe",
     {

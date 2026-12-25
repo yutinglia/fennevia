@@ -127,6 +127,7 @@ function createNativeWindow({ privateWindow = false } = {}) {
       options.triggeringPrincipal ??= { testPrincipal: true };
       actionCalls.push(["addTrustedTab", uri, options]);
       const tab = createTab("New Tab");
+      tab.ownerDocument = window.document;
       tabs.push(tab);
       nativeTabOwners.set(tab, { gBrowser: this, tabContainer, tabs });
       tabContainer.dispatch("TabOpen", tab, {});
@@ -134,6 +135,25 @@ function createNativeWindow({ privateWindow = false } = {}) {
         this.selectedTab = tab;
       }
       return tab;
+    },
+    adoptSplitView(split, options) {
+      actionCalls.push(["adoptSplitView", split, options]);
+      const active = split.ownerDocument.defaultView.gBrowser.selectedTab;
+      const members = split.tabs.map((tab, side) =>
+        this.adoptTab(tab, {
+          selectTab: options.selectTab && active === tab,
+          tabIndex: options.tabIndex + side,
+        }),
+      );
+      const wrapper = {
+        ...split,
+        ownerDocument: window.document,
+        tabs: members,
+      };
+      split.isConnected = false;
+      for (const tab of members) tab.splitview = wrapper;
+      tabContainer.dispatch("SplitViewCreated", wrapper);
+      return wrapper;
     },
     adoptTab(tab, options) {
       actionCalls.push(["adoptTab", tab, options]);
@@ -148,6 +168,7 @@ function createNativeWindow({ privateWindow = false } = {}) {
       source.tabs.splice(sourceIndex, 1);
       source.tabContainer.dispatch("TabClose", tab, {});
       const targetIndex = Math.min(Math.max(options.tabIndex, 0), tabs.length);
+      tab.ownerDocument = window.document;
       tabs.splice(targetIndex, 0, tab);
       nativeTabOwners.set(tab, { gBrowser: this, tabContainer, tabs });
       tabContainer.dispatch("TabOpen", tab, {});
@@ -288,7 +309,7 @@ function createNativeWindow({ privateWindow = false } = {}) {
       if (selectedTab && !selectedTab.hasAttribute("multiselected")) {
         selectedTab.setAttribute("multiselected", "true");
       }
-      this.dispatch("TabMultiSelect", this);
+      tabContainer.dispatch("TabMultiSelect", tabContainer);
     },
     lockClearMultiSelectionOnce() {
       actionCalls.push(["lockClearMultiSelectionOnce"]);
@@ -459,6 +480,7 @@ function createNativeWindow({ privateWindow = false } = {}) {
     gBrowser,
   };
   window.document.defaultView = window;
+  for (const tab of tabs) tab.ownerDocument = window.document;
   return {
     gBrowser,
     getOpenTabsReadCount: () => openTabsReads,
@@ -563,6 +585,120 @@ test("initial snapshots preserve native order with stable opaque IDs and safe fi
     );
   } finally {
     disposePair(pair);
+  }
+});
+
+test("native multiselection is published by the tab container after the active tab joins", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const tabs = pair.controller.tabs;
+    const changes = [];
+    tabs.subscribe((event) => changes.push(event));
+    native.tabs[1].setAttribute("multiselected", "true");
+    native.gBrowser.finishMultiSelectChange();
+    assert.equal(changes.length, 1);
+    assert.deepEqual(
+      changes[0].tabs.map((tab) => tab.multiselected),
+      [true, true],
+    );
+    native.gBrowser.finishMultiSelectChange();
+    assert.equal(changes.length, 1);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("only a live single tab can be dropped on a local group, without expanding it", () => {
+  const native = createNativeWindow();
+  const { group } = organizeTabs(native);
+  const moving = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  group.collapsed = true;
+  const pair = createController(native);
+  const { tabs } = pair.controller;
+  try {
+    const [member, , source] = tabs.snapshot();
+    assert.equal(member.group.canEdit, false);
+    assert.equal(member.group.canAdd, false);
+    assert.throws(() => tabs.openGroupEditor(member.id, {}), /GROUP_STALE/u);
+    let calls = 0;
+    group.addTabs = ([tab]) => {
+      calls++;
+      assert.equal(tab, moving);
+      tab.group = group;
+    };
+    native.tabContainer.dispatch("TabGroupUpdate", group);
+    assert.equal(tabs.snapshot()[0].group.canAdd, true);
+    const reject = () => {
+      tabs.beginDrag(source.id);
+      assert.throws(() => tabs.dropInGroup(member.id), /GROUP_STALE/u);
+      assert.equal(tabs.inspectDrag(), null);
+    };
+    moving.setAttribute("pinned", "true");
+    reject();
+    moving.removeAttribute("pinned");
+    moving.splitview = {};
+    reject();
+    moving.splitview = null;
+    moving.setAttribute("multiselected", "true");
+    reject();
+    moving.removeAttribute("multiselected");
+    native.tabs[0].group = { ...group };
+    reject();
+    native.tabs[0].group = group;
+    assert.equal(calls, 0);
+    tabs.beginDrag(source.id);
+    assert.deepEqual(tabs.dropInGroup(member.id), {
+      index: 2,
+      kind: "moved",
+      tabId: source.id,
+    });
+    assert.equal(tabs.snapshot()[2].group.id, member.group.id);
+    assert.equal(group.collapsed, true);
+    assert.equal(tabs.inspectDrag(), null);
+    reject();
+    assert.equal(calls, 1);
+    delete moving.group;
+    group.addTabs = () => {};
+    tabs.beginDrag(source.id);
+    assert.throws(() => tabs.dropInGroup(member.id), /GROUP_REJECTED/u);
+    assert.equal(tabs.inspectDrag(), null);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a foreign group cannot consume a drag from another window", () => {
+  const drag = { dragCoordinator: createTestDragCoordinator() };
+  const source = createController(
+    createNativeWindow(),
+    [],
+    undefined,
+    {},
+    drag,
+  );
+  const target = createNativeWindow();
+  const { group } = organizeTabs(target);
+  group.addTabs = () => assert.fail("unexpected adoption");
+  const receiver = createController(target, [], undefined, {}, drag);
+  try {
+    const sender = source.controller.tabs;
+    const id = sender.beginDrag(sender.snapshot()[0].id);
+    const tabs = receiver.controller.tabs;
+    assert.throws(
+      () => tabs.dropInGroup(tabs.snapshot()[0].id),
+      /DRAG_UNAVAILABLE/u,
+    );
+    assert.equal(sender.inspectDrag().id, id);
+    assert.equal(
+      sender.endDrag(id, { cancelled: true, screenX: 0, screenY: 0 }),
+      "cancelled",
+    );
+  } finally {
+    disposePair(source);
+    disposePair(receiver);
   }
 });
 
@@ -988,8 +1124,8 @@ test("disposal removes listeners, clears mappings, and prevents callbacks", () =
   pair.controller.tabs.subscribe(() => {
     callbackCount += 1;
   });
-  assert.equal(native.tabContainer.listenerCount(), 20);
-  assert.equal(native.gBrowser.listenerCount(), 3);
+  assert.equal(native.tabContainer.listenerCount(), 21);
+  assert.equal(native.gBrowser.listenerCount(), 2);
   assert.equal(native.tabContextMenu.listenerCount(), 2);
 
   assert.equal(pair.controller.dispose(), true);
@@ -1372,10 +1508,9 @@ test("multiselection moves a split once, even if only its second side is selecte
   }
 });
 
-test("external drops avoid the seam of a destination split without expanding the source selection", () => {
+test("cross-window drops adopt the live pair once and resolve the dragged side outside another split", () => {
   const source = createNativeWindow();
   const target = createNativeWindow();
-  organizeTabs(source);
   organizeTabs(target);
   const drag = { dragCoordinator: createTestDragCoordinator() };
   const sender = createController(source, [], undefined, {}, drag);
@@ -1383,13 +1518,133 @@ test("external drops avoid the seam of a destination split without expanding the
   try {
     const sourceTabs = sender.controller.tabs;
     const targetTabs = receiver.controller.tabs;
-    sourceTabs.beginDrag(sourceTabs.snapshot()[1].id);
-    assert.equal(targetTabs.inspectDrag().count, 1);
-    assert.equal(targetTabs.dropDrag(1).index, 2);
+    const id = sourceTabs.beginDrag(sourceTabs.snapshot()[1].id);
+    const preview = targetTabs.inspectDrag();
+    const { split } = organizeTabs(source);
+    source.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+    assert.deepEqual(targetTabs.inspectDrag(), preview);
+    assert.equal(preview.count, 1);
+    const result = targetTabs.dropDrag(1);
+    assert.equal(result.index, 3);
     assert.equal(source.tabs.length, 1);
-    assert.equal(target.tabs.length, 3);
-    const [first, second] = targetTabs.snapshot();
+    assert.equal(target.tabs.length, 4);
+    const [first, second, left, right] = targetTabs.snapshot();
     assert.equal(first.split.id, second.split.id);
+    assert.notEqual(left.split.id, first.split.id);
+    assert.equal(left.split.id, right.split.id);
+    assert.equal(left.split.active, true);
+    assert.equal(right.split.active, false);
+    assert.equal(result.tabId, right.id);
+    assert.notEqual(target.tabs[2].splitview, split);
+    assert.equal(targetTabs.inspectDrag(), null);
+    assert.equal(
+      sourceTabs.endDrag(id, { cancelled: false, screenX: 0, screenY: 0 }),
+      "consumed",
+    );
+  } finally {
+    disposePair(receiver);
+    disposePair(sender);
+  }
+});
+
+test("private-to-private adoption preserves selected split order and counts both panes only once", () => {
+  const source = createNativeWindow({ privateWindow: true });
+  const target = createNativeWindow({ privateWindow: true });
+  const { split } = organizeTabs(source);
+  const initial = source.gBrowser.addTrustedTab("about:newtab", {
+    inBackground: true,
+  });
+  source.gBrowser.moveNativeTab(initial, 0);
+  source.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+  source.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+  const drag = { dragCoordinator: createTestDragCoordinator() };
+  const sender = createController(source, [], undefined, {}, drag);
+  const receiver = createController(target, [], undefined, {}, drag);
+  try {
+    const tabs = sender.controller.tabs;
+    const [first, left, right, last] = tabs.snapshot();
+    tabs.select(right.id);
+    tabs.toggleMultiSelect(first.id);
+    tabs.toggleMultiSelect(left.id);
+    tabs.toggleMultiSelect(last.id);
+    const original = source.tabs.slice(0, 4);
+    tabs.beginDrag(right.id);
+    const result = receiver.controller.tabs.dropDrag(1);
+    assert.equal(result.index, 3);
+    assert.deepEqual(target.tabs.slice(1, 5), original);
+    assert.equal(source.tabs.length, 1);
+    assert.equal(target.gBrowser.selectedTab, original[2]);
+    const splitCalls = target.gBrowser.actionCalls.filter(
+      ([name]) => name === "adoptSplitView",
+    );
+    assert.deepEqual(splitCalls, [
+      ["adoptSplitView", split, { tabIndex: 2, selectTab: true }],
+    ]);
+  } finally {
+    disposePair(receiver);
+    disposePair(sender);
+  }
+});
+
+test("unavailable, stale or rejected split adoption never falls back to moving one side or detaching", () => {
+  const source = createNativeWindow();
+  const target = createNativeWindow();
+  const { split } = organizeTabs(source);
+  const before = source.gBrowser.addTrustedTab("about:newtab", {
+    inBackground: true,
+  });
+  source.gBrowser.moveNativeTab(before, 0);
+  const drag = { dragCoordinator: createTestDragCoordinator() };
+  const sender = createController(source, [], undefined, {}, drag);
+  const receiver = createController(target, [], undefined, {}, drag);
+  try {
+    const tabs = sender.controller.tabs;
+    const [first, left, right] = tabs.snapshot();
+    tabs.toggleMultiSelect(first.id);
+    delete target.gBrowser.adoptSplitView;
+    const id = tabs.beginDrag(left.id);
+    assert.throws(
+      () => receiver.controller.tabs.dropDrag(0),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_TABS_CAPABILITY_MISSING" &&
+        error.fenneviaSymbol === "window.gBrowser.adoptSplitView",
+    );
+    assert.equal(
+      tabs.endDrag(id, { cancelled: false, screenX: 10, screenY: 20 }),
+      "consumed",
+    );
+    tabs.clearMultiSelect();
+    target.gBrowser.adoptSplitView = () => null;
+    tabs.beginDrag(right.id);
+    assert.throws(
+      () => receiver.controller.tabs.dropDrag(0),
+      /FENNEVIA_FIREFOX_TAB_ADOPT_REJECTED/u,
+    );
+    target.gBrowser.adoptSplitView = () => {
+      throw new Error("refused");
+    };
+    tabs.beginDrag(right.id);
+    assert.throws(
+      () => receiver.controller.tabs.dropDrag(0),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_TAB_ADOPT_REJECTED" &&
+        error.fenneviaSymbol === "window.gBrowser.adoptSplitView",
+    );
+    tabs.beginDrag(right.id);
+    split.ownerDocument = target.window.document;
+    assert.throws(
+      () => receiver.controller.tabs.dropDrag(0),
+      /FENNEVIA_FIREFOX_TAB_STALE/u,
+    );
+    assert.equal(drag.dragCoordinator.snapshot().active, false);
+    assert.equal(source.tabs.length, 3);
+    assert.equal(target.tabs.length, 2);
+    assert.equal(
+      target.gBrowser.actionCalls.some(([name]) => name === "adoptTab"),
+      false,
+    );
   } finally {
     disposePair(receiver);
     disposePair(sender);
@@ -1683,8 +1938,11 @@ test("a shared drag coordinator adopts a tab into another same-kind window", () 
 
 test("normal and private windows cannot inspect or adopt each other's drag", () => {
   const coordinator = createTestDragCoordinator();
+  const source = createNativeWindow();
+  const target = createNativeWindow({ privateWindow: true });
+  organizeTabs(source);
   const sourcePair = createController(
-    createNativeWindow(),
+    source,
     [],
     undefined,
     {},
@@ -1693,28 +1951,30 @@ test("normal and private windows cannot inspect or adopt each other's drag", () 
     },
   );
   const privatePair = createController(
-    createNativeWindow({ privateWindow: true }),
+    target,
     [],
     undefined,
     {},
     { dragCoordinator: coordinator },
   );
   try {
-    const sourceId = sourcePair.controller.tabs.snapshot()[0].id;
-    const dragId = sourcePair.controller.tabs.beginDrag(sourceId);
-    assert.equal(privatePair.controller.tabs.inspectDrag(), null);
-    assert.throws(
-      () => privatePair.controller.tabs.dropDrag(0),
-      /FENNEVIA_FIREFOX_TAB_DRAG_UNAVAILABLE/u,
-    );
-    assert.equal(
-      sourcePair.controller.tabs.endDrag(dragId, {
-        cancelled: true,
-        screenX: 0,
-        screenY: 0,
-      }),
-      "cancelled",
-    );
+    for (const [sender, receiver] of [
+      [sourcePair.controller.tabs, privatePair.controller.tabs],
+      [privatePair.controller.tabs, sourcePair.controller.tabs],
+    ]) {
+      const dragId = sender.beginDrag(sender.snapshot()[0].id);
+      assert.equal(receiver.inspectDrag(), null);
+      assert.throws(
+        () => receiver.dropDrag(0),
+        /FENNEVIA_FIREFOX_TAB_DRAG_UNAVAILABLE/u,
+      );
+      assert.equal(
+        sender.endDrag(dragId, { cancelled: true, screenX: 0, screenY: 0 }),
+        "cancelled",
+      );
+    }
+    assert.equal(source.gBrowser.actionCalls.length, 0);
+    assert.equal(target.gBrowser.actionCalls.length, 0);
   } finally {
     disposePair(privatePair);
     disposePair(sourcePair);

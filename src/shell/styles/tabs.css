@@ -242,9 +242,24 @@
   --fennevia-tab-group-color: #ff613d;
 }
 
-#fennevia-shell-frame-host .fennevia-tab-strip__group {
+/* Keep the preview in the partition's scroll flow, outside the measured row. */
+#fennevia-shell-frame-host .fennevia-tab-strip__group-block {
   display: flex;
   flex: none;
+  flex-direction: column;
+  min-inline-size: 0;
+  gap: var(--fennevia-space-1);
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-toggle {
+  display: flex;
+  grid-area: 1 / 1;
   align-items: center;
   gap: var(--fennevia-space-2);
   min-inline-size: 0;
@@ -260,6 +275,82 @@
   border-inline-start: 4px solid var(--fennevia-tab-group-color);
   border-radius: var(--fennevia-control-radius);
   font-weight: 600;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-drop-target="true"] {
+  background: color-mix(
+    in srgb,
+    var(--fennevia-tab-group-color) 32%,
+    transparent
+  );
+  outline: 2px solid var(--fennevia-tab-group-color);
+  outline-offset: -2px;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-member,
+#fennevia-shell-frame-host .fennevia-tab-strip__group-preview-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--fennevia-space-1);
+  min-inline-size: 0;
+  padding-inline: var(--fennevia-space-1);
+  background: transparent;
+  border-color: transparent;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__group-toggle[aria-expanded="false"] {
+  padding-inline-end: calc(
+    var(--fennevia-control-height) +
+    var(--fennevia-space-2)
+  );
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-preview-trigger {
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: center;
+  justify-content: center;
+  inline-size: var(--fennevia-control-height);
+  margin-inline-end: var(--fennevia-space-1);
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fennevia-space-1);
+  min-inline-size: 0;
+  padding-inline-start: var(--fennevia-space-2);
+  border-inline-start: 2px solid var(--fennevia-tab-group-color);
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-member[aria-current],
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__group-preview-trigger[aria-expanded="true"] {
+  background: color-mix(
+    in srgb,
+    var(--fennevia-tab-group-color) 20%,
+    transparent
+  );
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__group-block
+  button:focus-visible {
+  outline-offset: -2px;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip--horizontal
+  :is(.fennevia-tab-strip__group-block, .fennevia-tab-strip__group-preview) {
+  flex-direction: row;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip--horizontal
+  .fennevia-tab-strip__group-member {
+  flex: none;
+  inline-size: clamp(132px, 18vw, 260px);
 }
 
 #fennevia-shell-frame-host

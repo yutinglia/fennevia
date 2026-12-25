@@ -16,8 +16,9 @@ browser package digest on Install and Update. Older native records require
 their exact release for Enable and one-sided Repair. See the
 [ownership and registration rules](../docs/installation.md#4-ownership-and-conflicts).
 
-Default profiles require extra confirmation. Firefox stable 153+ is accepted
-with a warning; the 0.22 package has browser evidence for 162 with earlier 153/154/157/159 records.
+Default profiles require extra confirmation. Setup accepts Firefox stable
+153+ with a warning. The 0.23.0-beta.1 browser package was checked with Firefox
+162.0.2 on Windows x64. The 153, 154, 157 and 159 records are historical.
 Source-tree writes remain restricted to marked development targets.
 
 Saving persists only local paths and random IDs, at most ten pairs, in the
@@ -115,5 +116,6 @@ PowerShell for cross-engine fixtures; neither shipping executable does so.
 Current evidence and unrun manual release checks are in
 [`tauri-installer-release-validation.md`](../docs/research/tauri-installer-release-validation.md).
 Initial and transaction-only records describe earlier increments. The first
-native-installer public prerelease was `0.20.0-beta.1`. For current browser
-evidence and published assets, see [Firefox 162 release validation](../docs/research/firefox-162-0.22.0-beta.1-release-validation.md).
+native-installer public prerelease was `0.20.0-beta.1`. See the
+[0.23 browser checks](../docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+and the [published 0.22 package record](../docs/research/firefox-162-0.22.0-beta.1-release-validation.md).

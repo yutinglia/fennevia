@@ -286,6 +286,12 @@ function sameSplit(left?: TabSnapshot, right?: TabSnapshot): boolean {
   );
 }
 
+function selectedForMove(tabs: readonly TabSnapshot[], handle: TabSnapshot) {
+  return handle.multiselected
+    ? tabs.filter((tab) => tab.multiselected && tab.pinned === handle.pinned)
+    : [handle];
+}
+
 // Firefox moves an entire split, even when only one side is selected.
 function includeSplitPartners(
   tabs: readonly TabSnapshot[],
@@ -361,34 +367,37 @@ export function countMultiSelectedTabs(tabs: readonly TabSnapshot[]): number {
   );
 }
 
+// Reuse this set across rows. Firefox also moves the other side of every
+// selected split, including pairs that do not contain the drag handle.
+export function getTabDragIds(
+  tabs: readonly TabSnapshot[],
+  draggingTabId: string | null,
+): ReadonlySet<string> {
+  const handle = draggingTabId && tabs.find((tab) => tab.id === draggingTabId);
+  if (!handle) return new Set();
+  if (!handle.multiselected && !handle.split) return new Set([handle.id]);
+  const moving = includeSplitPartners(tabs, selectedForMove(tabs, handle));
+  return new Set(moving.map((tab) => tab.id));
+}
+
 export function isTabInDragGroup(
   tabs: readonly TabSnapshot[],
   draggingTabId: string | null,
   tabId: string,
 ): boolean {
-  if (!draggingTabId) {
-    return false;
-  }
-  if (tabId === draggingTabId) {
-    return true;
-  }
-  const handle = tabs.find((tab) => tab.id === draggingTabId);
-  const tab = tabs.find((candidate) => candidate.id === tabId);
-  if (sameSplit(handle, tab)) return true;
-  return Boolean(
-    handle?.multiselected && tab?.multiselected && handle.pinned === tab.pinned,
-  );
+  return getTabDragIds(tabs, draggingTabId).has(tabId);
 }
 
 export function isCollapsedDragMember(
   tabs: readonly TabSnapshot[],
   draggingTabId: string | null,
   tabId: string,
+  movingIds?: ReadonlySet<string>,
 ): boolean {
   return (
     draggingTabId !== null &&
     tabId !== draggingTabId &&
-    isTabInDragGroup(tabs, draggingTabId, tabId)
+    (movingIds?.has(tabId) ?? isTabInDragGroup(tabs, draggingTabId, tabId))
   );
 }
 
@@ -435,6 +444,7 @@ export function resolveTabDropIndex(
   draggingTabId: string,
   itemMids: readonly number[],
   pointerY: number,
+  movingIds = getTabDragIds(tabs, draggingTabId),
 ): number | null {
   const draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId);
   if (
@@ -453,7 +463,7 @@ export function resolveTabDropIndex(
   let insertBefore = tabs.length;
   for (const [index, midpoint] of itemMids.entries()) {
     const tab = tabs[index];
-    if (tab && isCollapsedDragMember(tabs, draggingTabId, tab.id)) {
+    if (tab && isCollapsedDragMember(tabs, draggingTabId, tab.id, movingIds)) {
       continue;
     }
     if (pointerY < midpoint) {
@@ -485,6 +495,7 @@ export function resolveTabDropPreview(
   tabs: readonly TabSnapshot[],
   draggingTabId: string,
   targetIndex: number | null,
+  movingIds = getTabDragIds(tabs, draggingTabId),
 ): TabDropPreview {
   const draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId);
   if (
@@ -501,12 +512,9 @@ export function resolveTabDropPreview(
   let position: "after" | "before" =
     targetIndex < draggingIndex ? "before" : "after";
   const marker = tabs[markerIndex];
-  if (marker && isCollapsedDragMember(tabs, draggingTabId, marker.id)) {
+  if (marker && movingIds.has(marker.id)) {
     const remainingAfter = tabs.findIndex(
-      (tab, index) =>
-        index >= markerIndex &&
-        tab.id !== draggingTabId &&
-        !isCollapsedDragMember(tabs, draggingTabId, tab.id),
+      (tab, index) => index >= markerIndex && !movingIds.has(tab.id),
     );
     if (remainingAfter >= 0) {
       markerIndex = remainingAfter;
@@ -514,11 +522,7 @@ export function resolveTabDropPreview(
     } else {
       for (let index = markerIndex; index >= 0; index -= 1) {
         const tab = tabs[index];
-        if (
-          tab &&
-          tab.id !== draggingTabId &&
-          !isCollapsedDragMember(tabs, draggingTabId, tab.id)
-        ) {
+        if (tab && !movingIds.has(tab.id)) {
           markerIndex = index;
           position = "after";
           break;
@@ -537,8 +541,9 @@ export function resolveTabDragShift(
   draggingTabId: string,
   targetIndex: number | null,
   itemIndex: number,
+  movingIds = getTabDragIds(tabs, draggingTabId),
+  draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId),
 ): TabDragShift {
-  const draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId);
   const item = tabs[itemIndex];
   if (
     draggingIndex < 0 ||
@@ -551,7 +556,7 @@ export function resolveTabDragShift(
     itemIndex < 0 ||
     itemIndex >= tabs.length ||
     !item ||
-    isCollapsedDragMember(tabs, draggingTabId, item.id)
+    movingIds.has(item.id)
   ) {
     return null;
   }
@@ -679,9 +684,7 @@ export function getTabStripKeyAction(
       return target ? Object.freeze({ tabId: target.id, type: "range" }) : null;
     }
     const current = visible[currentIndex];
-    const selected = current.multiselected
-      ? tabs.filter((tab) => tab.multiselected && tab.pinned === current.pinned)
-      : [current];
+    const selected = selectedForMove(tabs, current);
     const moving = includeSplitPartners(tabs, selected);
     const tabId = current.multiselected ? selected[0].id : moving[0].id;
     if (boundary) {

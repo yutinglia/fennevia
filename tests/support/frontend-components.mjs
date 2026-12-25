@@ -6,6 +6,8 @@ export { default as CustomizePanel } from "../../src/shell/CustomizePanel.svelte
 export { default as FirefoxIcon } from "../../src/shell/FirefoxIcon.svelte";
 export { default as FirefoxTrustIcon } from "../../src/shell/FirefoxTrustIcon.svelte";
 export { default as PageActions } from "../../src/shell/features/address/PageActions.svelte";
+export { default as TabGroupHeader } from "../../src/shell/features/tabs/TabGroupHeader.svelte";
+export { default as TabGroupPreview } from "../../src/shell/features/tabs/TabGroupPreview.svelte";
 export { default as ComposableLayout } from "../../src/shell/features/composable-layout/ComposableLayout.svelte";
 export { default as FirefoxToolbarWidget } from "../../src/shell/features/composable-layout/FirefoxToolbarWidget.svelte";
 export { default as ProjectWidget } from "../../src/shell/features/composable-layout/ProjectWidget.svelte";
