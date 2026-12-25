@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-import assert from "node:assert/strict";
+
 import { test } from "bun:test";
+import assert from "node:assert/strict";
 import { selectChecks } from "../scripts/ci-scope.mjs";
+
+test("Windows CI checks pull requests once and still allows manual runs", async () => {
+  const path = new URL("../.github/workflows/ci.yml", import.meta.url);
+  const workflow = Bun.YAML.parse(await Bun.file(path).text());
+  assert.ok(Object.hasOwn(workflow.on, "pull_request"));
+  assert.ok(!Object.hasOwn(workflow.on, "push"));
+  assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+});
 
 test("ordinary docs use focused checks while shipped inputs retain release gates", () => {
   const docs = [
