@@ -513,6 +513,9 @@ applying the aggregate thresholds.
 When changing [CI selection](development-workflow.md#windows-ci), run
 `bun test --no-install --no-env-file ./tests/ci-scope.test.mjs`. Check both
 the Windows scope and the Rust CodeQL decision for mixed changes.
+After merging, verify that the PR ran the Windows gate and the push to
+`main` did not schedule it again. The separate CodeQL push run is expected.
+
 Each fixed-list PowerShell suite logs its engine, file name, status and
 `elapsedMs` under `event=powershell.suite`. Use that duration to compare
 the two hosts. CI collects their output after the parallel work finishes,

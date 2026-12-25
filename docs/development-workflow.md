@@ -69,10 +69,17 @@ TypeScript and Svelte.
 
 ### Windows CI
 
-[CI](../.github/workflows/ci.yml) always reports the same Windows check.
-[Change selection](../scripts/ci-scope.mjs) compares the checked-out commit
-with the pull request base or previous push tip. It includes both paths of
-a rename. Missing history, empty diffs and unknown inputs run the full job.
+[Windows CI](../.github/workflows/ci.yml) runs automatically on pull
+requests. Wait for **Frontend and package gates** on the current PR
+merge result before merging. A push to `main`, including a PR merge,
+does not start another Windows run. CodeQL has separate triggers below.
+
+For a direct push or a merged tree that differs from the tested one,
+run `gh workflow run ci.yml --ref main` and check the run's commit.
+Manual runs use the full suite. [Change selection](../scripts/ci-scope.mjs)
+compares the checked-out PR merge result to its base and includes both
+paths of a rename. Missing history, empty diffs and unknown inputs also
+run the full job.
 
 | Changed inputs | Checks |
 | --- | --- |
@@ -147,7 +154,8 @@ waiver for unrun optional checks.
 ## Publishing when requested
 
 The repository is public. Pushing a matching version tag triggers publication.
-Only do this when the owner requests it. Check CI and use an annotated
+Only do this when the owner requests it. Confirm the release tree matches
+the passing PR check or a successful manual Windows run. Use an annotated
 `v<VERSION>` tag on the intended merged commit. The canonical version is
 `package.json`. Use a numbered alpha, beta or rc for a prerelease.
 
