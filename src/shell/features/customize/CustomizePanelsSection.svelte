@@ -212,8 +212,9 @@
       value={props.panels.topProgressLight}
     >
       <option value="loading">{t("customize.progressLight.loading")}</option>
-      <option value="downloads">{t("customize.progressLight.downloads")}</option
-      >
+      <option value="downloads">
+        {t("customize.progressLight.downloads")}
+      </option>
       <option value="off">{t("customize.progressLight.off")}</option>
     </select>
   </label>
@@ -227,8 +228,9 @@
       value={props.panels.bottomProgressLight}
     >
       <option value="loading">{t("customize.progressLight.loading")}</option>
-      <option value="downloads">{t("customize.progressLight.downloads")}</option
-      >
+      <option value="downloads">
+        {t("customize.progressLight.downloads")}
+      </option>
       <option value="off">{t("customize.progressLight.off")}</option>
     </select>
   </label>
@@ -276,7 +278,7 @@
           data-fennevia-customize-clean-cancel=""
           onclick={cancelClean}
           type="button"
-          use:focusOnMount
+          {@attach focusOnMount}
         >
           {t("customize.cleanPanelsCancel")}
         </button>

@@ -131,7 +131,7 @@
 >
   <h3 class="fennevia-customize__heading">{t("heading")}</h3>
   <p class="fennevia-customize__interaction-help">{t("help")}</p>
-  {#if !snapshot || snapshot.status !== "ready"}
+    {#if snapshot?.status !== "ready"}
     <p role="status">{t(snapshot?.status ?? "unavailable")}</p>
   {:else}
     <div class="fennevia-customize__confirm-actions">
@@ -144,8 +144,10 @@
         onclick={(event) => {
           remember(event);
           void run({ type: "prepare", source: "file", title: t("addFile") });
-        }}>{t("addFile")}</button
+        }}
       >
+        {t("addFile")}
+      </button>
       <button
         class="fennevia-control"
         type="button"
@@ -158,8 +160,10 @@
             source: "folder",
             title: t("addFolder"),
           });
-        }}>{t("addFolder")}</button
+        }}
       >
+        {t("addFolder")}
+      </button>
       <button
         class="fennevia-control"
         type="button"
@@ -167,13 +171,14 @@
           confirming ||
           (!snapshot.enabled && !snapshot.rows.some(canDisableLocalExtension))}
         onclick={() => void run({ type: "disable-all" })}
-        >{t("disableAll")}</button
       >
+        {t("disableAll")}
+      </button>
     </div>
     {#if !snapshot.rows.length}<p>{t("empty")}</p>{/if}
     <ul class="extension-list">
       {#each snapshot.rows as row, index (index)}
-        {@const canDisable = canDisableLocalExtension(row)}
+        {const canDisable = $derived(canDisableLocalExtension(row))}
         <li class="extension-row">
           <p><strong>{row.name}</strong> <span>{row.version}</span></p>
           <p>{t("state." + row.state)}</p>
@@ -187,15 +192,18 @@
                 void run({
                   type: canDisable ? "disable" : "enable",
                   token: row.token,
-                })}>{t(canDisable ? "disable" : "enable")}</button
+                })}
             >
+              {t(canDisable ? "disable" : "enable")}
+            </button>
             <button
               class="fennevia-control"
               type="button"
               disabled={busy || confirming || !row.enabled}
               onclick={() => void run({ type: "reload", token: row.token })}
-              >{t("reload")}</button
             >
+              {t("reload")}
+            </button>
             <button
               class="fennevia-control"
               type="button"
@@ -208,8 +216,10 @@
                   title: t("updateFile"),
                   token: row.token,
                 });
-              }}>{t("updateFile")}</button
+              }}
             >
+              {t("updateFile")}
+            </button>
             <button
               class="fennevia-control"
               type="button"
@@ -222,8 +232,10 @@
                   title: t("updateFolder"),
                   token: row.token,
                 });
-              }}>{t("updateFolder")}</button
+              }}
             >
+              {t("updateFolder")}
+            </button>
             <button
               class="fennevia-control"
               type="button"
@@ -231,8 +243,10 @@
               onclick={(event) => {
                 remember(event);
                 removal = row;
-              }}>{t("remove")}</button
+              }}
             >
+              {t("remove")}
+            </button>
           </div>
         </li>
       {/each}
@@ -277,13 +291,15 @@
       {/if}
       <div class="fennevia-customize__confirm-actions">
         <button
-          use:focusCancel
+          {@attach focusCancel}
           class="fennevia-control"
           type="button"
           disabled={busy}
           data-fennevia-local-cancel=""
-          onclick={cancel}>{t("cancel")}</button
+          onclick={cancel}
         >
+          {t("cancel")}
+        </button>
         <button
           class="fennevia-control"
           type="button"
@@ -293,33 +309,37 @@
             removal
               ? void run({ type: "remove", token: removal.token })
               : preview && void run({ type: "confirm", token: preview.token })}
-          >{removal
+        >
+          {removal
             ? t("remove")
             : preview?.update
               ? t("update")
-              : t("addEnable")}</button
-        >
+              : t("addEnable")}
+        </button>
       </div>
     </div>
   {/if}
-  <output aria-live="polite" data-fennevia-local-result=""
-    >{busy ? t("working") : message}</output
-  >
+  <output aria-live="polite" data-fennevia-local-result="">
+    {busy ? t("working") : message}
+  </output>
   {#if props.bridge}
     <div class="fennevia-customize__confirm-actions">
       <button
         class="fennevia-control"
         type="button"
         disabled={confirming}
-        onclick={() => void run({ type: "open-addons" })}>{t("native")}</button
+        onclick={() => void run({ type: "open-addons" })}
       >
+        {t("native")}
+      </button>
       <button
         class="fennevia-control"
         type="button"
         disabled={confirming}
         onclick={() => void run({ type: "open-debugging" })}
-        >{t("debugging")}</button
       >
+        {t("debugging")}
+      </button>
     </div>
   {/if}
 </section>

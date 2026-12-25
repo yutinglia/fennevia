@@ -275,7 +275,8 @@ still omits `locale`. Firefox Fluent widget names (ADR-046) and Places root
 titles stay Firefox-owned. Frame, overlay, and surface roots set `lang` to
 the mapped id; both catalogs are LTR.
 
-ESLint applies a static boundary to `src/shell/` and ordinary `src/app/` code:
+Biome checks the boundary in `src/shell/` and ordinary `src/app/` code,
+including Svelte scripts and templates.
 Firefox implementation imports, privileged globals, and direct Firefox-owned
 properties such as `gBrowser` are rejected. Future public bridge contracts must
 contain ordinary snapshots/events/actions only and remain separate from the
@@ -1326,10 +1327,10 @@ tool output must never enter the package inventory accidentally.
 
 Windows has two installation paths. [Native Setup](../installer/README.md)
 uses a Tauri host, Rust planner and separate worker. The WebView stays
-unelevated. The [PowerShell console](../scripts/fennevia.ps1) and
-[scripted CLI](../scripts/fennevia-package.ps1) use their own installer
-module. The WinForms launcher from ADR-049 is a legacy fallback. ADR-095
-through ADR-097 define the native release path.
+unelevated. The [PowerShell console](../scripts/fennevia.ps1),
+[scripted CLI](../scripts/fennevia-package.ps1) and manual
+[WinForms fallback](../scripts/fennevia-gui.ps1) share the PowerShell
+installer module. ADR-095 through ADR-097 define the native release path.
 
 Both engines require explicit targets, plan confirmation, paired ownership
 records for ordinary changes, same-volume staging, journals and rollback.

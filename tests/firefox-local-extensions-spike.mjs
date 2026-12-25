@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-/* eslint-disable no-console -- This manual harness emits only fixture counts and closed evidence. */
 // Explicit, disposable-profile feasibility test; never part of the installed package.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

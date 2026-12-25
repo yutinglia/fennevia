@@ -87,7 +87,7 @@ function createHarness(mode = "multiple-dynamic", useChromeActive = true) {
     }),
   );
   onTestFinished(() => {
-    unsubscribers.forEach((unsubscribe) => unsubscribe());
+    for (const unsubscribe of unsubscribers) unsubscribe();
     focus.clear();
     shell.dispose();
     assert.equal(pending.size, 0);

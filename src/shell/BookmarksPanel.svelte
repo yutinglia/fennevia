@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, tick, untrack } from "svelte";
+  import { fromAction } from "svelte/attachments";
 
   import {
     getVisibleBookmarkRows,
@@ -318,11 +319,11 @@
     }
   };
 
-  const setFaviconSource = (node: HTMLImageElement, source: string) => {
-    const assign = (nextSource: string): void => {
+  const setFaviconSource = (node: HTMLImageElement, source?: string) => {
+    const assign = (nextSource?: string): void => {
       node.hidden = true;
       node.removeAttribute("src");
-      node.src = nextSource;
+      if (nextSource) node.src = nextSource;
     };
     node.onload = () => {
       node.hidden = false;
@@ -567,8 +568,10 @@
   aria-busy={current.phase === "loading"}
   aria-label={t("bookmarks.panelAria")}
   lang={localeId}
-  class="fennevia-bookmarks"
-  class:fennevia-bookmarks--horizontal={props.orientation === "row"}
+  class={[
+    "fennevia-bookmarks",
+    { "fennevia-bookmarks--horizontal": props.orientation === "row" },
+  ]}
   data-fennevia-bookmarks=""
   data-fennevia-orientation={props.orientation === "row"
     ? "horizontal"
@@ -594,8 +597,10 @@
         <option
           selected={current.selectedRootId === root.id}
           data-fennevia-bookmark-root=""
-          value={root.id}>{root.title}</option
+          value={root.id}
         >
+          {root.title}
+        </option>
       {/each}
     </select>
   </div>
@@ -637,7 +642,7 @@
               style:--fennevia-bookmark-depth={row.depth}
             >
               <button
-                use:registerBookmarkButton={row.node.id}
+                {@attach fromAction(registerBookmarkButton, () => row.node.id)}
                 aria-busy={current.openingBookmarkId === row.node.id}
                 aria-expanded={row.node.kind === "folder"
                   ? row.expanded
@@ -667,7 +672,10 @@
                 <span aria-hidden="true" class="fennevia-bookmarks__item-icon">
                   {#if row.node.kind === "bookmark" && row.node.faviconUrl}
                     <img
-                      use:setFaviconSource={row.node.faviconUrl}
+                      {@attach fromAction(
+                        setFaviconSource,
+                        () => row.node.faviconUrl,
+                      )}
                       alt=""
                       class="fennevia-bookmarks__item-favicon"
                       decoding="async"
@@ -700,8 +708,10 @@
                   onclick={() =>
                     reportAsyncError(openBookmark(row.node.id, "new-tab"))}
                   title={t("bookmarks.openNewTab")}
-                  type="button"><FirefoxIcon name="open-in-new" /></button
+                  type="button"
                 >
+                  <FirefoxIcon name="open-in-new" />
+                </button>
               {/if}
             </div>
           {/if}
@@ -722,8 +732,10 @@
                   reportAsyncError(
                     runAction(() => props.bookmarks.retry(row.parentId)),
                   )}
-                type="button">{t("bookmarks.retry")}</button
+                type="button"
               >
+                {t("bookmarks.retry")}
+              </button>
             {:else if row.branch.phase === "stale"}
               <span>{t("bookmarks.folderChanged")}</span>
             {:else if row.branch.items.length === 0}
@@ -733,6 +745,7 @@
               <div
                 aria-label={t("bookmarks.folderPages")}
                 class="fennevia-bookmarks__pager"
+                role="group"
               >
                 <button
                   disabled={row.branch.offset === 0}
@@ -742,8 +755,10 @@
                         props.bookmarks.page(row.parentId, "previous"),
                       ),
                     )}
-                  type="button">{t("bookmarks.previous")}</button
+                  type="button"
                 >
+                  {t("bookmarks.previous")}
+                </button>
                 <span>
                   {t("bookmarks.pageRange", {
                     start: row.branch.offset + 1,
@@ -759,8 +774,10 @@
                         props.bookmarks.page(row.parentId, "next"),
                       ),
                     )}
-                  type="button">{t("bookmarks.next")}</button
+                  type="button"
                 >
+                  {t("bookmarks.next")}
+                </button>
               </div>
             {/if}
           </div>
@@ -772,8 +789,10 @@
   <output
     aria-live="polite"
     class="fennevia-bookmarks__status"
-    data-fennevia-bookmark-status="">{noticeText()}</output
+    data-fennevia-bookmark-status=""
   >
+    {noticeText()}
+  </output>
 
   {#if contextMenu}
     <div
@@ -795,29 +814,36 @@
         <button
           onclick={() => activateContextMenuAction("open-current")}
           role="menuitem"
-          type="button">{t("bookmarks.openCurrent")}</button
+          type="button"
         >
+          {t("bookmarks.openCurrent")}
+        </button>
         <button
           onclick={() => activateContextMenuAction("open-new-tab")}
           role="menuitem"
-          type="button">{t("bookmarks.openNewTab")}</button
+          type="button"
         >
+          {t("bookmarks.openNewTab")}
+        </button>
       {:else}
         <button
           onclick={() => activateContextMenuAction("toggle-folder")}
           role="menuitem"
           type="button"
-          >{contextMenu.expanded
-            ? t("bookmarks.collapseFolder")
-            : t("bookmarks.expandFolder")}</button
         >
+          {contextMenu.expanded
+            ? t("bookmarks.collapseFolder")
+            : t("bookmarks.expandFolder")}
+        </button>
       {/if}
       <div class="fennevia-bookmarks__context-separator" role="separator"></div>
       <button
         onclick={() => activateContextMenuAction("manage-bookmarks")}
         role="menuitem"
-        type="button">{t("bookmarks.manage")}</button
+        type="button"
       >
+        {t("bookmarks.manage")}
+      </button>
     </div>
   {/if}
 </section>

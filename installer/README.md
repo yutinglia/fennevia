@@ -26,10 +26,11 @@ targets again. Forget/clear never deletes Firefox or a profile. The release
 PowerShell console scans registry/common locations and offers the same saved
 pairs without requiring the native GUI or worker.
 
-Build on Windows x64 with [Bun 1.5.0](../.bun-version), Rust 1.99.1 and Visual
-Studio C++ build tools. The root and `installer/` use the same Bun version
+Build on Windows x64 with [Bun 1.5.0](../.bun-version),
+[Rust 1.101.0](rust-toolchain.toml) and Visual Studio C++ build tools.
+The root and `installer/` use the same Bun version
 and separate [root](../bun.lock) and [installer](bun.lock) lockfiles.
-The installer lint command uses the root ESLint installation. Start in
+The installer lint command uses the root Biome installation. Start in
 the repository root with PowerShell 7 and stop if any command fails.
 
 ```powershell
@@ -54,13 +55,22 @@ bun run smoke:native
 ```
 
 The packaging output must be empty. Packaging downloads the pinned Microsoft
-WebView2 CAB on the build host only, verifies it and all 257 runtime files,
+[WebView2 158.0.4370.61 x64 CAB](runtime/webview2.json) on the build host
+only, verifies it and all 258 runtime files,
 builds both executables, embeds the worker hash in the GUI, and assembles notices
 and `INSTALLER-MANIFEST.json`. Repeated builds reuse the verified CAB cache.
 The application itself does not download a runtime. Debug builds use an installed
 WebView2; distributed builds require the complete fixed runtime. Review
 `WEBVIEW2-LICENSE.txt` and `INSTALLER-NOTICES.txt` before use. The proprietary
 runtime's redistribution terms are separate from Fennevia's MPL-2.0 license.
+
+[WebView2 159](https://learn.microsoft.com/en-us/microsoft-edge/webview2/release-notes/runtime/159)
+requires applications that deploy a fixed runtime outside a Windows-managed
+package to set and verify runtime folder permissions on Windows 10 and 11.
+The ZIP installer leaves those permissions unchanged. Review that deployment
+requirement before upgrading beyond 158. Windows 10 already has a
+[permission requirement from version 120](https://learn.microsoft.com/en-us/microsoft-edge/webview2/release-notes/sdk/1-0-2210-55).
+If the GUI fails to start, use the [PowerShell console](../scripts/fennevia.ps1).
 
 For a complete release, use the [local packaging commands](../docs/installation.md#local-prerelease)
 from the repository root. `build:native` produces a debug build.
@@ -74,8 +84,11 @@ build hosts report `nativeSmokeStatus=not-run` without weakening the GUI guard.
 For [personal prereleases](../docs/testing-and-recovery.md#personal-prereleases),
 manual GUI/UAC checks are optional unless the change requires them.
 Preflight does not publish a release.
-The old C#/WinForms launcher is retained
-only for legacy fixtures/explicit fallback packaging, not the default release.
+
+Every release build uses the native `FenneviaSetup.exe`. The
+[WinForms script](../scripts/fennevia-gui.ps1) remains a manual fallback
+in extracted releases. Use each archive's own tools for
+[verification and recovery](../docs/installation.md#4-ownership-and-conflicts).
 
 The GUI grants only bounded custom commands to the local window. Paths remain
 behind host tokens, and apply consumes a single-use approval bound to source,

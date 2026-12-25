@@ -61,13 +61,12 @@ const STATIC: &[&str] = &[
     "INSTALL.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "FenneviaSetup.exe",
+    "INSTALLER-MANIFEST.json",
     "package-manifest.json",
     "scripts/fennevia.ps1",
     "scripts/fennevia-gui.ps1",
     "scripts/fennevia-package.ps1",
     "scripts/verify-release.ps1",
-    "scripts/gui/FenneviaSetup.cs",
     "scripts/lib/FenneviaConsole.psm1",
     "scripts/lib/FenneviaGui.psm1",
     "scripts/lib/FenneviaTui.psm1",
@@ -80,10 +79,9 @@ const STATIC: &[&str] = &[
     "scripts/lib/installer/Planning.ps1",
     "scripts/lib/installer/Transaction.ps1",
     "scripts/lib/installer/Public.ps1",
-];
-const LOCATIONS: &[&str] = &[
     "scripts/lib/FenneviaLocations.psm1",
     "scripts/lib/ConsoleLocations.ps1",
+    "scripts/lib/NativeDistribution.ps1",
 ];
 
 pub fn file_hash(path: &Path, size: u64) -> Result<String> {
@@ -203,12 +201,6 @@ pub fn validate(package: &Package) -> Result<VerifiedRelease> {
         tested_majors.insert(major);
     }
     let mut expected: BTreeSet<String> = STATIC.iter().map(|p| (*p).into()).collect();
-    if LOCATIONS.iter().any(|p| root.join(p).exists()) {
-        expected.extend(LOCATIONS.iter().map(|p| (*p).into()));
-    }
-    if root.join("scripts/lib/NativeDistribution.ps1").exists() {
-        expected.insert("scripts/lib/NativeDistribution.ps1".into());
-    }
     for item in &package.manifest.files {
         let scope = if item.scope == Scope::Program {
             "program"
@@ -219,14 +211,8 @@ pub fn validate(package: &Package) -> Result<VerifiedRelease> {
             return Err(Error::InvalidData);
         }
     }
-    let native = if root.join("INSTALLER-MANIFEST.json").try_exists()? {
-        expected.insert("INSTALLER-MANIFEST.json".into());
-        let verified = crate::distribution::validate(root)?;
-        expected.extend(verified.keys().cloned());
-        verified
-    } else {
-        Default::default()
-    };
+    let native = crate::distribution::validate(root)?;
+    expected.extend(native.keys().cloned());
     if manifest.files.len() != expected.len() {
         return Err(Error::Conflict);
     }

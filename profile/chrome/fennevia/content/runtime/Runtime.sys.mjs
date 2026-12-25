@@ -212,7 +212,7 @@ export function createProcessRuntime({
     snapshot,
   };
 
-  const shutdownObserver = (subject, topic) => {
+  const shutdownObserver = (_subject, topic) => {
     if (topic === SHUTDOWN_TOPIC) {
       runtime.stop("application-shutdown");
     }

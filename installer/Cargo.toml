@@ -11,14 +11,15 @@ webview2-com = { path = "vendor/webview2-com" }
 version = "0.21.0-beta.1"
 edition = "2024"
 license = "MPL-2.0"
-rust-version = "1.99"
+rust-version = "1.101"
 
 [workspace.dependencies]
+regex = "=1.13.2"
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = "=1.0.157"
-sha2 = "=0.11.1"
-uuid = { version = "=1.29.1", features = ["v4", "serde"] }
-windows-sys = { version = "=0.61.2", features = ["Wdk_Storage_FileSystem", "Wdk_Foundation", "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_Diagnostics_ToolHelp", "Win32_System_SystemServices", "Win32_System_Pipes", "Win32_System_IO", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+sha2 = "=0.11.3"
+uuid = { version = "=1.30.0", features = ["v4", "serde"] }
+windows-sys = { version = "=0.101.0", features = ["Wdk_Storage_FileSystem", "Wdk_Foundation", "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_Diagnostics_ToolHelp", "Win32_System_SystemServices", "Win32_System_Pipes", "Win32_System_IO", "Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 strip = "debuginfo"

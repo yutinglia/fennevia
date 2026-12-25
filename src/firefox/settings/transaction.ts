@@ -209,11 +209,11 @@ function commit(
       }
     }
     for (const change of placed
-      .filter((change) => change.before !== null)
+      .flatMap(({ id, before }) => (before ? [{ id, before }] : []))
       .sort(
         (a, b) =>
-          a.before!.area.localeCompare(b.before!.area) ||
-          a.before!.position - b.before!.position,
+          a.before.area.localeCompare(b.before.area) ||
+          a.before.position - b.before.position,
       )) {
       try {
         store.place(change.id, change.before);

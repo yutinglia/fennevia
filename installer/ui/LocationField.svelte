@@ -27,14 +27,16 @@
     <select {id} bind:value disabled={busy}>
       <option value="">{text.choose}</option>
       {#each choices as choice (choice.token)}
-        <option value={choice.token} disabled={!choice.available}
-          >{choice.label}{choice.isDefault
+        <option value={choice.token} disabled={!choice.available}>
+          {choice.label}{choice.isDefault
             ? ` · ${text.default}`
-            : ""}{!choice.available ? ` · ${text.unavailable}` : ""}</option
-        >
+            : ""}{!choice.available ? ` · ${text.unavailable}` : ""}
+        </option>
       {/each}
     </select>
-    <button onclick={browse} disabled={busy}>{text.browse}</button>
+    <button type="button" onclick={browse} disabled={busy}>
+      {text.browse}
+    </button>
   </div>
   {#if !choices.length}<p class="hint">{text.empty}</p>{/if}
   {#if showPaths && selected}<p class="local-path">{selected.detail}</p>{/if}

@@ -369,7 +369,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 `bun run verify` runs the following checks.
 
 - Prettier check for configured source/build files;
-- ESLint and the Firefox-boundary rules;
+- Biome and the Firefox boundary tests, including Svelte templates
 - Svelte/TypeScript checking;
 - pure and component tests with aggregate LCOV coverage of at least 80%
   of lines and 80% of functions in loaded `src/app` and `src/firefox` modules;
@@ -421,8 +421,12 @@ without restart) is a real-Firefox release check and is `not run`.
 The fixed-list PowerShell suites include `fennevia-gui.Tests.ps1`,
 `release-packaging.Tests.ps1` and `release-installer.Tests.ps1` on PowerShell
 7 and Windows PowerShell 5.1. The GUI event, layout, confirmation and
-protected elevation-file fixtures cover the **legacy WinForms fallback**.
-Use the native tests above for the Tauri GUI and worker.
+protected elevation-file fixtures cover the manual
+[WinForms fallback](../scripts/fennevia-gui.ps1).
+Use the native tests above for the Tauri GUI and worker. The
+[Rust release inventory test](../installer/crates/installer-core/tests/release.rs)
+checks that even a correctly hashed copy of the retired C# launcher source
+is rejected as an extra file.
 
 Packaging checks cover deterministic archive comparison, sorted entries,
 strict extracted inventory under a Unicode path with spaces, checksums,

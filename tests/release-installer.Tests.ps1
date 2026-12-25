@@ -208,15 +208,27 @@ try {
     $env:USERPROFILE = Join-Path $canonicalTestRoot "user"
     New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA, $env:USERPROFILE -Force | Out-Null
 
-    Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaRelease.psm1") -Force
+    . (Join-Path $PSScriptRoot "native-distribution.fixture.ps1")
+    $fixture = New-TestNativeDistribution -TestRoot $canonicalTestRoot
+    Import-Module (Join-Path $fixture.Tools "FenneviaRelease.psm1") -Force
     $release = New-FenneviaReleaseArtifacts `
         -RepositoryRoot $repositoryRoot `
+        -NativeInstallerDirectory $fixture.Directory `
         -OutputDirectory (Join-Path $canonicalTestRoot "release output") `
         -SourceCommit "0123456789abcdef0123456789abcdef01234567" `
         -ExpectedTag "v0.21.0-beta.1" `
         -TestAllowDirtySource
+    # The staged CLI loads its own sibling verifier. Keep that disposable
+    # copy and its release record consistent with the isolated test tools.
+    $policyPath = Join-Path $release.PackageRoot 'scripts\lib\NativeDistribution.ps1'
+    Copy-Item -LiteralPath (Join-Path $fixture.Tools 'NativeDistribution.ps1') -Destination $policyPath -Force
+    $manifest = Get-Content -Raw -LiteralPath $release.ManifestPath | ConvertFrom-Json
+    $record = $manifest.files | Where-Object { $_.path -ceq 'scripts/lib/NativeDistribution.ps1' }
+    $record.sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $policyPath).Hash.ToLowerInvariant()
+    $record.size = (Get-Item -LiteralPath $policyPath).Length
+    [IO.File]::WriteAllText($release.ManifestPath, ($manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
     Remove-Module FenneviaRelease -ErrorAction SilentlyContinue
-    Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaInstaller.psm1") -Force
+    Import-Module (Join-Path $fixture.Tools "FenneviaInstaller.psm1") -Force
 
     $interruptedTarget = New-TestFirefoxTarget -Name "interrupted" -RegisterProfile
     $interruptedRoot = Join-Path $interruptedTarget.ProgramRoot ".fennevia-transaction-test"

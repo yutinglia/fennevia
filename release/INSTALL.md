@@ -130,7 +130,11 @@ older than the tested baseline, or a release tree whose recorded bytes changed.
 
 ## Hard disable, repair, enable, and uninstall
 
-Keep the original ZIP. Setup and PowerShell use the browser package manifest
+Keep the original ZIP and use its own tools for verification and recovery.
+Extract each release separately. Current tools reject older inventories
+that include the retired C# launcher source.
+
+Setup and PowerShell use the browser package manifest
 to identify new installations. Older native records can require the exact
 original release, including the release manifest. Repair or Enable preserves
 that identity. A reviewed Update with both records present migrates the pair.

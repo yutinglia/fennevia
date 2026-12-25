@@ -440,6 +440,7 @@
       <footer
         aria-label={t("nav.keyboardShortcut")}
         class="fennevia-edge-panel__footer"
+        role="group"
       >
         <kbd>{edgeKeyboardBindings[props.edge]}</kbd>
       </footer>

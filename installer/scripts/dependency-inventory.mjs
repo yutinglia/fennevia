@@ -101,7 +101,7 @@ const { schemaVersion, ...frontend } = readBunDependencies(root);
 const inventory = {
   schemaVersion,
   target: "x86_64-pc-windows-msvc",
-  reviewStatus: "windows-distribution-reviewed-see-tauri-installer-2026-11-09",
+  reviewStatus: "windows-distribution-reviewed-see-2026-12-toolchain",
   cargoLockSha256: sha256(cargoLock),
   crates,
   ...frontend,

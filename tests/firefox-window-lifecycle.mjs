@@ -384,7 +384,6 @@ async function validateTarget(
   expectStock,
   expectDisabled,
   expectSafeStart,
-  expectShellFailOpen,
   expectShellMissingFailOpen,
 ) {
   if (!path.isAbsolute(firefoxPath) || !path.isAbsolute(profilePath)) {
@@ -7787,7 +7786,6 @@ async function run() {
     options.expectStock || options.inspectDom,
     options.expectDisabled || options.performanceStockBaseline,
     options.expectSafeStart,
-    options.expectShellFailOpen,
     options.expectShellMissingFailOpen || sessionRestoreFailOpen,
   );
   const sessionRestoreState = options.sessionRestore

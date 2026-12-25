@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "bun:test";
-import { fileURLToPath } from "node:url";
-
-import { ESLint } from "eslint";
 
 import {
   createFirefoxBridgeBoundary,
@@ -15,10 +21,6 @@ import {
 } from "../src/firefox/bridge-boundary.ts";
 
 const BROWSER_URI = "chrome://browser/content/browser.xhtml";
-const projectRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
 
 const errorContext = Object.freeze({
   buildId: "20260810162159",
@@ -404,22 +406,99 @@ test("a boundary validates its exact native window without exposing it", () => {
   }
 });
 
-test("ESLint rejects Firefox imports and globals in shell and app modules", async () => {
-  const eslint = new ESLint({ cwd: projectRoot });
-  const [shellResult] = await eslint.lintText(
-    'import { unsafe } from "../firefox/bridge-boundary";\nvoid unsafe;\nvoid gBrowser;\nvoid globalThis.gBrowser;\n',
-    { filePath: path.join(projectRoot, "src", "shell", "violation.ts") },
-  );
-  assert.deepEqual(
-    shellResult.messages.map((message) => message.ruleId).sort(),
-    ["no-restricted-globals", "no-restricted-imports", "no-restricted-syntax"],
-  );
-
-  const [appResult] = await eslint.lintText("void Services;\n", {
-    filePath: path.join(projectRoot, "src", "app", "violation.ts"),
-  });
-  assert.deepEqual(
-    appResult.messages.map((message) => message.ruleId),
-    ["no-restricted-globals"],
-  );
+test("Biome enforces the Firefox boundary in TypeScript and Svelte and rejects unsafe code", async () => {
+  // The stdin interface does not return individual diagnostics. Use one
+  // isolated source tree so path overrides and the real config are exercised.
+  const project = path.resolve(import.meta.dir, "..");
+  const parent = await realpath(tmpdir());
+  const root = await mkdtemp(path.join(parent, "fennevia-biome-"));
+  const fixtures = {
+    "src/app/state.ts": [
+      ['import "../firefox";', "noRestrictedImports"],
+      ["void Services;", "noRestrictedGlobals"],
+      ["void Cc;", "noRestrictedGlobals"],
+      ["void Ci;", "noRestrictedGlobals"],
+      ["void Cr;", "noRestrictedGlobals"],
+      ["void Cu;", "noRestrictedGlobals"],
+      ["void Downloads;", "noRestrictedGlobals"],
+      ["void PlacesUtils;", "noRestrictedGlobals"],
+      ["void SessionStore;", "noRestrictedGlobals"],
+      ["void owner?.PlacesUtils;", "noJsRestrictedProperties"],
+      ['void owner?.["SessionStore"];', "noJsRestrictedProperties"],
+    ],
+    "src/shell/fixture.ts": [
+      [
+        'import { unsafe } from "../firefox/bridge-boundary";',
+        "noRestrictedImports",
+      ],
+      ["void unsafe;"],
+      ["void gBrowser;", "noRestrictedGlobals"],
+      ["void globalThis.gBrowser;", "noJsRestrictedProperties"],
+      ['void owner["Downloads"];', "noJsRestrictedProperties"],
+      ['eval("0");', "noGlobalEval"],
+      ['setTimeout("0", 0);', "noImpliedEval"],
+      ['new Function("return 0");', "noImpliedEval"],
+      ["console.log(0);", "noConsole"],
+      ["export const value: any = 0;", "noExplicitAny"],
+    ],
+    "src/shell/Fixture.svelte": [
+      ['<script lang="ts">'],
+      ['import "../firefox/bridge-boundary";', "noRestrictedImports"],
+      ["void ChromeUtils;", "noRestrictedGlobals"],
+      ['void window["Services"];', "noJsRestrictedProperties"],
+      ["</script>"],
+      ["<p>{Services}</p>", "noRestrictedGlobals"],
+      ["<p>{window.gBrowser}</p>", "noJsRestrictedProperties"],
+    ],
+    "src/firefox/bridge.ts": [
+      ["void Services;"],
+      ["void owner.gBrowser;"],
+      // Ensure the bridge was scanned even though Firefox access is allowed.
+      ['eval("0");', "noGlobalEval"],
+    ],
+  };
+  try {
+    await copyFile(
+      path.join(project, "biome.json"),
+      path.join(root, "biome.json"),
+    );
+    const expected = [];
+    for (const [name, rows] of Object.entries(fixtures)) {
+      const file = path.join(root, name);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, rows.map(([source]) => source).join("\n"));
+      for (const [index, [, rule]] of rows.entries()) {
+        if (rule) expected.push(`${name}:${index + 1}:${rule}`);
+      }
+    }
+    const result = Bun.spawnSync({
+      cwd: root,
+      cmd: [
+        process.execPath,
+        "--no-install",
+        "--no-env-file",
+        path.join(project, "node_modules/@biomejs/biome/bin/biome"),
+        "lint",
+        "--reporter=json",
+        "--diagnostic-level=error",
+        "--max-diagnostics=none",
+        "src",
+      ],
+    });
+    assert.equal(result.exitCode, 1);
+    const actual = [];
+    for (const { category, location, severity } of JSON.parse(
+      result.stdout.toString(),
+    ).diagnostics) {
+      assert.equal(severity, "error");
+      actual.push(
+        `${location.path.replaceAll("\\", "/")}:${location.start.line}:${category.split("/").at(-1)}`,
+      );
+    }
+    assert.deepEqual(actual.sort(), expected.sort());
+  } finally {
+    assert.equal(path.dirname(root), parent);
+    assert.equal(await realpath(root), root);
+    await rm(root, { recursive: true, force: true });
+  }
 });

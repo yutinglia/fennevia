@@ -110,14 +110,18 @@ $canonicalTestRoot = [IO.Path]::GetFullPath($testRoot).TrimEnd("\", "/")
 Assert-True -Condition ($canonicalTestRoot.StartsWith($canonicalTempRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) -Message "The GUI test root must remain inside the OS temporary directory."
 New-Item -ItemType Directory -Path $canonicalTestRoot | Out-Null
 
-$releaseRoot = Join-Path $canonicalTestRoot "release"
+$releaseRoot = Join-Path $canonicalTestRoot "release & (offline)"
 New-Item -ItemType Directory -Path $releaseRoot | Out-Null
 [IO.File]::WriteAllText((Join-Path $releaseRoot "RELEASE-MANIFEST.json"), "{}" + [Environment]::NewLine)
 [IO.File]::WriteAllText((Join-Path $releaseRoot "LICENSE"), "Mozilla Public License 2.0" + [Environment]::NewLine)
 
-Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaGui.psm1") -Force
-Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaConsole.psm1") -Force
-Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaInstaller.psm1") -Force
+# Load from the same package as the fixed GUI entry. No executable is copied.
+$scripts = New-Item -ItemType Directory -Path (Join-Path $releaseRoot "scripts")
+Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts\lib") -Destination $scripts.FullName -Recurse
+Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts\fennevia-gui.ps1") -Destination $scripts.FullName
+Import-Module (Join-Path $releaseRoot "scripts\lib\FenneviaGui.psm1") -Force
+Import-Module (Join-Path $releaseRoot "scripts\lib\FenneviaConsole.psm1") -Force
+Import-Module (Join-Path $releaseRoot "scripts\lib\FenneviaInstaller.psm1") -Force
 
 try {
     Assert-Throws -Message "A source tree without RELEASE-MANIFEST.json must refuse the GUI." -Operation {
@@ -179,6 +183,9 @@ try {
 
     Assert-True -Condition (-not (Test-FenneviaGuiNeedsElevation -Action "Status" -Status $session.Status)) -Message "Status must never request elevation."
     Assert-True -Condition (-not (Test-FenneviaGuiNeedsElevation -Action "Install" -Status $session.Status)) -Message "A writable program directory must not request elevation."
+    Assert-Throws -Message "A writable target cannot produce a privileged continuation." -Operation {
+        New-FenneviaGuiElevationState -Session $session
+    }
     $unwritable = [pscustomobject]@{ ProgramWritable = $false; SelectedFirefoxRunning = $false }
     Assert-True -Condition (Test-FenneviaGuiNeedsElevation -Action "Install" -Status $unwritable) -Message "An unwritable program directory should request elevation after confirmation."
 
@@ -339,9 +346,17 @@ try {
             }
         }
         StartElevated = {
-            param($StatePath)
+            param($StatePath, $StartInfo)
             $script:Elevated.Add("started")
             Assert-True -Condition (Test-FenneviaGuiLineHasPath -Line $StatePath) -Message "The elevation hook receives a real state path internally."
+            $shell = [IO.Path]::Combine([Environment]::SystemDirectory, "WindowsPowerShell\v1.0\powershell.exe")
+            $entry = Join-Path $canonicalRelease "scripts\fennevia-gui.ps1"
+            $expected = '-NoProfile -Sta -ExecutionPolicy Bypass -File "{0}" -PackageRoot "{1}" -ResumeStatePath "{2}"' -f $entry, $canonicalRelease, $StatePath
+            Assert-True -Condition ($StartInfo -is [Diagnostics.ProcessStartInfo]) -Message "The mock must intercept the prepared process without starting it."
+            Assert-True -Condition ($StartInfo.FileName -ceq $shell) -Message "Only system Windows PowerShell may handle the legacy continuation."
+            Assert-True -Condition ($StartInfo.Arguments -ceq $expected) -Message "Pass the fixed entry and only the quoted release and state paths as file arguments."
+            Assert-True -Condition ($StartInfo.WorkingDirectory -ceq $canonicalRelease) -Message "The launch directory must be the same release."
+            Assert-True -Condition ($StartInfo.UseShellExecute -and $StartInfo.Verb -ceq "runas") -Message "The confirmed continuation must request Windows elevation."
             return [pscustomobject]@{ Started = $true; Cancelled = $false }
         }
     }
@@ -415,6 +430,43 @@ try {
     try {
         $started = Start-FenneviaGuiElevatedHost -PackageRoot $canonicalRelease -StatePath $elevPath -Hooks $resolved
         Assert-True -Condition ([bool] $started.Started) -Message "The GUI must invoke the elevation hook instead of self-elevating in tests."
+        Assert-Throws -Message "A state path cannot append host arguments." -Operation {
+            Start-FenneviaGuiElevatedHost -PackageRoot $canonicalRelease -StatePath ($elevPath + '" -Other') -Hooks $resolved
+        }
+        Assert-Throws -Message "The shell must refuse a missing continuation file." -Operation {
+            Start-FenneviaGuiElevatedHost -PackageRoot $canonicalRelease -StatePath $missingStatePath -Hooks $resolved
+        }
+        $entry = Join-Path $canonicalRelease "scripts\fennevia-gui.ps1"
+        [IO.File]::Delete($entry)
+        try {
+            Assert-Throws -Message "A missing GUI entry must fail before the handoff." -Operation {
+                Start-FenneviaGuiElevatedHost -PackageRoot $canonicalRelease -StatePath $elevPath -Hooks $resolved
+            }
+        }
+        finally {
+            Copy-Item -LiteralPath (Join-Path $repositoryRoot "scripts\fennevia-gui.ps1") -Destination $entry
+        }
+        $altered = Get-Content -Raw -LiteralPath $elevPath | ConvertFrom-Json
+        $altered.planConfirmed = "false"
+        [IO.File]::WriteAllText($elevPath, ($altered | ConvertTo-Json -Compress))
+        Assert-Throws -Message "A string must not count as plan confirmation." -Operation {
+            Start-FenneviaGuiElevatedHost -PackageRoot $canonicalRelease -StatePath $elevPath -Hooks $resolved
+        }
+
+        # Even a self-consistent state and marker must not select another script.
+        $otherRoot = Join-Path $canonicalTestRoot "other"
+        $otherScripts = New-Item -ItemType Directory -Path (Join-Path $otherRoot "scripts") -Force
+        Copy-Item -LiteralPath $entry -Destination $otherScripts.FullName
+        foreach ($name in @("LICENSE", "RELEASE-MANIFEST.json")) {
+            Copy-Item -LiteralPath (Join-Path $canonicalRelease $name) -Destination $otherRoot
+        }
+        $altered.planConfirmed = $true
+        $altered.packageRoot = $otherRoot
+        [IO.File]::WriteAllText($elevPath, ($altered | ConvertTo-Json -Compress))
+        Assert-True -Condition (Test-FenneviaGuiElevationState -Path $elevPath -ExpectedPackageRoot $otherRoot).Valid -Message "The alternate state must otherwise be valid."
+        Assert-Throws -Message "The loaded module must never elevate another package's GUI." -Operation {
+            Start-FenneviaGuiElevatedHost -PackageRoot $otherRoot -StatePath $elevPath -Hooks $resolved
+        }
         Assert-Equal -Actual $script:Elevated.Count -Expected 1 -Message "Elevation should be requested once after an explicit continue."
     }
     finally {

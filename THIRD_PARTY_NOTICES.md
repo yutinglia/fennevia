@@ -49,35 +49,38 @@ MPL-2.0. No external image, font or icon library is used. Reproduction and
 provenance are recorded in `docs/media/PROVENANCE.md`; this does not add a
 separate trademark license.
 
-### Svelte 5.56.9 runtime subset
+### Svelte 5.63.0 runtime subset
 
-- Classification: compiler-selected third-party runtime code bundled into a
-  generated executable-form artifact; no upstream source file is manually
-  copied into this repository.
-- Package: `svelte@5.56.9`.
-- Source repository: `https://github.com/sveltejs/svelte`.
-- Source tag and commit:
-  `svelte@5.56.9`, `20b341f10048cf1016a2028ac7eee5595cfef6a5`.
-- Published source unit: the runtime modules in the npm package selected by the
-  Svelte compiler and deterministic Vite/Rolldown tree-shaking process.
-- Registry tarball:
-  `https://registry.npmjs.org/svelte/-/svelte-5.56.9.tgz`.
-- Integrity:
-  `sha512-VT8kSnlEg8069w7AiCcAk3Yf5xvMnrGTagVOmU/OpOLHaHnNqXhWZCH/4EVga/bT/HtWhvE6/fHrXLErx7OnJA==`.
-- License: MIT.
-- Copyright notice: `Copyright (c) 2016-2025 Svelte Contributors`.
-- Fennevia artifact:
-  `profile/chrome/fennevia/content/shell/ShellApp.js`.
-- Modifications: compiler selection, bundling, and minification; Fennevia's
-  build also replaces the exact reviewed Svelte diagnostic URLs with fixed
-  local error codes. No upstream Svelte source file is edited in place.
-- Required notice:
-  `profile/chrome/fennevia/content/shell/THIRD_PARTY_NOTICES.txt`, generated from
-  the pinned package license and included in the installed artifact inventory.
-- Update/removal record:
-  `docs/dependency-reviews/frontend-toolchain-2026-08-15.md`.
+Both frontends bundle compiler-selected modules from
+[`svelte@5.63.0`](https://github.com/sveltejs/svelte/tree/cd687687b668404ffce62be97e1887e1e3521ed1/packages/svelte).
+The release tag `svelte@5.63.0` resolves to that commit.
+The [registry tarball](https://registry.npmjs.org/svelte/-/svelte-5.63.0.tgz)
+has integrity
+`sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q==`.
+
+- License: MIT. The package's `LICENSE.md` preserves
+  `Copyright (c) 2016-2026 Svelte Contributors`.
+- Vite and Rolldown bundle and minify the selected runtime modules. The
+  Firefox build also replaces reviewed diagnostic URLs with local error codes
+  in `profile/chrome/fennevia/content/shell/ShellApp.js`.
+- The Firefox package includes the license in
+  `profile/chrome/fennevia/content/shell/THIRD_PARTY_NOTICES.txt`. The
+  installer includes it in `INSTALLER-NOTICES.txt`.
+
+The [December toolchain review](docs/dependency-reviews/2026-12-toolchain.md)
+records the review and update procedure for both frontend packages.
 
 ## Native installer dependencies
+
+The installer frontend also bundles the imported modules from
+[`@tauri-apps/api@2.13.0`](https://github.com/tauri-apps/tauri/tree/fa3ee9f3994658b4c3553fbae2a992ea2ee8fe30/packages/api)
+in `FenneviaSetup.exe`. The release tag `@tauri-apps/api-v2.13.0` resolves to
+that commit. The [registry tarball](https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz)
+has integrity
+`sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==`.
+The package declares `Apache-2.0 OR MIT`. The installer preserves
+`LICENSE-APACHE-2.0` and `LICENSE-MIT`, including
+`Copyright (c) 2017 - Present Tauri Apps Contributors`, in `INSTALLER-NOTICES.txt`.
 
 The native installer uses separate Cargo and Bun locks. Its binaries
 contain selected Tauri, Windows bindings, serialization, hashing and other crate
@@ -99,7 +102,7 @@ reporting on by default to prevent crash dumps uploading to Microsoft. Original
 source, copyright and license are retained; `FENNEVIA-PATCH.md` records removal.
 
 New Windows packages bundle Microsoft WebView2 Fixed Version Runtime
-157.0.4341.42 x64, unmodified. `installer/runtime/webview2.json` pins the official
+158.0.4370.61 x64, unmodified. `installer/runtime/webview2.json` pins the official
 CAB URL, SHA-256 and every distributed file. `WEBVIEW2-LICENSE.txt` accompanies
 the package; the runtime is redistributed only with this application under those
 Microsoft terms, not relicensed as MPL. Its upstream third-party credits remain
@@ -113,9 +116,9 @@ and SDK third-party notice. Provenance and hashes are in the dependency review.
 are used only on development and CI hosts. Neither the Bun executable nor
 its tooling, shims or declaration packages ship in either product.
 
-The [Firefox 162 build-tool review](docs/dependency-reviews/firefox-162-build-tools.md)
-covers the Vite, Rolldown, lint and native installer crate updates in
-the 0.21 candidate. The two-bar
+The [December toolchain review](docs/dependency-reviews/2026-12-toolchain.md)
+covers TypeScript 7.1.2, Svelte's content mapper, Biome 2.6.12, Vite,
+Rolldown and the native installer dependency updates. The two-bar
 pause mark is original project geometry. No Mozilla asset was bundled.
 
 The remaining resolved npm packages execute only on development and CI hosts;

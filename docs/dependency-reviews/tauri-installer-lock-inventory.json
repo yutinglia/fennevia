@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "target": "x86_64-pc-windows-msvc",
-  "reviewStatus": "windows-distribution-reviewed-see-tauri-installer-2026-11-09",
-  "cargoLockSha256": "f099f0bbf1f4735beac0ac9350cda8011666edf27b82a8b6f4948160d3c58616",
+  "reviewStatus": "windows-distribution-reviewed-see-2026-12-toolchain",
+  "cargoLockSha256": "ca949537c1307cb1367c3329753e3508c26501be326f24fb6e77fe4616a33d1c",
   "crates": [
     {
       "name": "adler2",
@@ -101,15 +101,15 @@
     },
     {
       "name": "anyhow",
-      "version": "1.0.104",
-      "checksum": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+      "version": "1.0.105",
+      "checksum": "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/anyhow",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1dbe1862aae650423e3361fbd20b7d17c5109cc3"
+          "sha1": "c89c9b82b155f701a20eb4a9d3609ad09df5a62f"
         },
         "path_in_vcs": ""
       },
@@ -122,32 +122,6 @@
         {
           "name": "LICENSE-MIT",
           "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "autocfg",
-      "version": "1.5.1",
-      "checksum": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/cuviper/autocfg",
-      "license": "Apache-2.0 OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "2799b09c24e6632f8e653c5cd8fc303e85a906ba"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac"
         }
       ]
     },
@@ -179,17 +153,17 @@
     },
     {
       "name": "bit-set",
-      "version": "0.8.0",
-      "checksum": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
+      "version": "0.11.1",
+      "checksum": "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/contain-rs/bit-set",
+      "repository": "https://github.com/contain-rs/bit-vec",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "2b8861d23b53d63d326d2694ddabde6e7b19fbd0"
+          "sha1": "cd5b4392be151fb507f3bdbf71ce1e73885dbc28"
         },
-        "path_in_vcs": ""
+        "path_in_vcs": "set"
       },
       "buildScript": false,
       "notices": [
@@ -205,17 +179,17 @@
     },
     {
       "name": "bit-vec",
-      "version": "0.8.0",
-      "checksum": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+      "version": "0.10.2",
+      "checksum": "72503af1e72be411d74ca45cd6b309878fcb35354e252fc2a3a8bda3a97082a0",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/contain-rs/bit-vec",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "16d8d5ed27e9d379ae5d531ffcf7535cd02ef8f3"
+          "sha1": "3de27646deb47a4bd01a6ebfc29e973f5fa32506"
         },
-        "path_in_vcs": ""
+        "path_in_vcs": "vec"
       },
       "buildScript": false,
       "notices": [
@@ -257,41 +231,15 @@
     },
     {
       "name": "block-buffer",
-      "version": "0.10.4",
-      "checksum": "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71",
+      "version": "0.12.3",
+      "checksum": "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/RustCrypto/utils",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "6d35952d3d3b124bc1049ad6fb406b42b1ce4bfe"
-        },
-        "path_in_vcs": "block-buffer"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "d5c22aa3118d240e877ad41c5d9fa232f9c77d757d4aac0c2f943afc0a95e0ef"
-        }
-      ]
-    },
-    {
-      "name": "block-buffer",
-      "version": "0.12.1",
-      "checksum": "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/RustCrypto/utils",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "cbd0963c685df025c42bed31f78c50d1bada3805"
+          "sha1": "12dd7b667648e2b290140bba3513ca24b0212df4"
         },
         "path_in_vcs": "block-buffer"
       },
@@ -309,15 +257,15 @@
     },
     {
       "name": "brotli",
-      "version": "9.1.1",
-      "checksum": "627b7cfb0578f0eafce087a90fcd40add1231900b69e4d4de2d456260a4f5d81",
+      "version": "9.1.6",
+      "checksum": "3f0a0059e8bade81e72d4f7f1c4a13f23b8463f325e2c847b0eb144fd795d8d2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dropbox/rust-brotli",
       "license": "BSD-3-Clause AND MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "a3cb9311ac6874a379c56b62b61885cc09a5c0d1"
+          "sha1": "013d682bc5b8b80208e27e461c747018d1f59aa3"
         },
         "path_in_vcs": ""
       },
@@ -335,15 +283,15 @@
     },
     {
       "name": "brotli-decompressor",
-      "version": "6.3.0",
-      "checksum": "97d9071e5b45944c5a9c06baf13a7a65ffa2c88c204015967852c90869692c05",
+      "version": "6.4.2",
+      "checksum": "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dropbox/rust-brotli-decompressor",
       "license": "BSD-3-Clause/MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "8d921076cbd51dd98525eb2c67505ad763020ef0"
+          "sha1": "e41b4179f5c500f1d7d4df8c38ac8d6d616fab4e"
         },
         "path_in_vcs": ""
       },
@@ -356,42 +304,16 @@
       ]
     },
     {
-      "name": "bs58",
-      "version": "0.5.1",
-      "checksum": "bf88ba1141d185c399bee5288d850d63b8369520c1eafc32a0430b5b6c287bf4",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/Nullus157/bs58-rs",
-      "license": "MIT/Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "7d3c9282d2595612e5474df93dd0e017db9b684f"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "42d3bf7e7d4d49d72c0555d14ed99c3ee7ce9ce3cbffbc38bbafe8c103f50969"
-        }
-      ]
-    },
-    {
       "name": "byteorder",
-      "version": "1.5.0",
-      "checksum": "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b",
+      "version": "1.5.1",
+      "checksum": "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/BurntSushi/byteorder",
       "license": "Unlicense OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ec068eefa042d494475db125c4b034bd8e9e34dd"
+          "sha1": "26fab7072f690578170fec7dc1563d8a7b0e15a6"
         },
         "path_in_vcs": ""
       },
@@ -409,15 +331,15 @@
     },
     {
       "name": "bytes",
-      "version": "1.12.1",
-      "checksum": "fc652a48c352aef3ea3aed32080501cf3ef6ed5da78602a020c991775b0aff04",
+      "version": "1.12.2",
+      "checksum": "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tokio-rs/bytes",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "76c0fbb54ed4336caf9d2311658a2f4a5627c21d"
+          "sha1": "67edc2b999d669eb4f471aff576e213dbcb58871"
         },
         "path_in_vcs": ""
       },
@@ -457,15 +379,15 @@
     },
     {
       "name": "cargo_metadata",
-      "version": "0.19.2",
-      "checksum": "dd5eb614ed4c27c5d706420e4320fbe3216ab31fa1c33cd8246ac36dae4479ba",
+      "version": "0.23.1",
+      "checksum": "ef987d17b0a113becdd19d3d0022d04d7ef41f9efe4f3fb63ac44ba61df3ade9",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/oli-obk/cargo_metadata",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "0b4be024c57d7855a2dfbdf2ec2a48f3e16e9f78"
+          "sha1": "c08e66cdf534313085ef810ce6f2e0df8a83fc50"
         },
         "path_in_vcs": ""
       },
@@ -501,15 +423,15 @@
     },
     {
       "name": "cargo-platform",
-      "version": "0.1.9",
-      "checksum": "e35af189006b9c0f00a064685c727031e3ed2d8020f7ba284d78cc2671bd36ea",
+      "version": "0.3.5",
+      "checksum": "f0aa8ee19b1d5c1b18522f23aa3a3d34781aea3ea82de3332bbb588df666b2b7",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/cargo",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "5ffbef3211a8c378857905775a15c5b32a174d3b"
+          "sha1": "6b5fa4792519f6f5da5af5cc67d7f00ae8170532"
         },
         "path_in_vcs": "crates/cargo-platform"
       },
@@ -527,15 +449,15 @@
     },
     {
       "name": "cc",
-      "version": "1.11.1",
-      "checksum": "4ff2a8126fff0f8c839080d619675a585e61720bb12d2baceae45769fd66f155",
+      "version": "1.16.0",
+      "checksum": "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/cc-rs",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "401b5a63050f33d86e58b2e303c1e7b0a1e8ff19"
+          "sha1": "1adf7d5ac5626081cfe141473eb9b4646e90dad7"
         },
         "path_in_vcs": ""
       },
@@ -600,38 +522,16 @@
       ]
     },
     {
-      "name": "chrono",
-      "version": "0.4.45",
-      "checksum": "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/chronotope/chrono",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "170338250e836976a211e64728ec956e45e78a39"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE.txt",
-          "sha256": "946c9835d8034d24404f8cfec5f4654cee5dad17e944afc3d06d742cf2882831"
-        }
-      ]
-    },
-    {
       "name": "const-oid",
-      "version": "0.10.2",
-      "checksum": "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c",
+      "version": "0.10.3",
+      "checksum": "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/RustCrypto/formats",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "385ef739bcec785472c7c971c57f26f87caca3b8"
+          "sha1": "3c35e972cd4bbaf72c947364fdb964f8f95c3e9a"
         },
         "path_in_vcs": "const-oid"
       },
@@ -649,15 +549,15 @@
     },
     {
       "name": "cookie",
-      "version": "0.18.3",
-      "checksum": "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a",
+      "version": "0.18.4",
+      "checksum": "6d1051564d50bd034562c2205b1757823903e6bdf5f9cc4b0bb1d3d757889010",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/SergioBenitez/cookie-rs",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1ab14faf1243d853a0294a3d3c11837705fbcd13"
+          "sha1": "583059dead6d14ccbc31ce4941047a7bb8c7601e"
         },
         "path_in_vcs": ""
       },
@@ -675,45 +575,19 @@
     },
     {
       "name": "cpufeatures",
-      "version": "0.2.17",
-      "checksum": "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280",
+      "version": "0.3.2",
+      "checksum": "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/RustCrypto/utils",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "9d92d5e95ab4c07c5d8bfd024bf2a17e96d20feb"
+          "sha1": "2fc6c859c8ae574a73a5f7adec530b0d92e9c3dd"
         },
         "path_in_vcs": "cpufeatures"
       },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985"
-        }
-      ]
-    },
-    {
-      "name": "cpufeatures",
-      "version": "0.3.1",
-      "checksum": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/RustCrypto/utils",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "e3ac92bfd33051e146025baa2d0ce79891b7fc73"
-        },
-        "path_in_vcs": "cpufeatures"
-      },
-      "buildScript": false,
+      "buildScript": true,
       "notices": [
         {
           "name": "LICENSE-APACHE",
@@ -727,15 +601,15 @@
     },
     {
       "name": "crc32fast",
-      "version": "1.5.4",
-      "checksum": "5f97d3416d5337d15c4b0d78c8c91df922ca143f57ec20e2d1c188333047ef04",
+      "version": "1.5.6",
+      "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/srijs/rust-crc32fast",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "118796a864d40beed113e887522531d5474b8abc"
+          "sha1": "1cc840080a9f59b95018683890a0bf870fb64526"
         },
         "path_in_vcs": ""
       },
@@ -809,32 +683,6 @@
     },
     {
       "name": "crypto-common",
-      "version": "0.1.7",
-      "checksum": "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/RustCrypto/traits",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "66a997ccf5776ce873da5a48e2885a9908e940f6"
-        },
-        "path_in_vcs": "crypto-common"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "3521672491a3479422d5fe1aca6645dd2984090f85da6e5205abfb18fb7a6897"
-        }
-      ]
-    },
-    {
-      "name": "crypto-common",
       "version": "0.2.2",
       "checksum": "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
@@ -861,15 +709,15 @@
     },
     {
       "name": "cssparser",
-      "version": "0.37.0",
-      "checksum": "8c9cdaae01d5ed7882b04d795e7f752f46ff52d2fa3b50a20d28c464510bba98",
+      "version": "0.38.0",
+      "checksum": "11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/rust-cssparser",
       "license": "MPL-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "4c49486494fb24dc01390e3baca9698ef1744c71"
+          "sha1": "d128a90e1203fc4afb959420d6dc5e24f77a3191"
         },
         "path_in_vcs": ""
       },
@@ -905,15 +753,15 @@
     },
     {
       "name": "ctor",
-      "version": "1.0.13",
-      "checksum": "914a755b7c2d4af2bdcff7ce1739e2db9a1b81a9b07123d8015786ae03c0980d",
+      "version": "1.0.15",
+      "checksum": "634fddd2efdd9320b175eef51a91fa8c787e76f8f848024daf372cf4fd286392",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/mmastrac/linktime",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "00ca36a7ed6d959d01866feeeec078a79b6dfa3f"
+          "sha1": "ceb76f98158bf136058b0a9e11a9efe9f17c482a"
         },
         "path_in_vcs": "ctor"
       },
@@ -1067,32 +915,6 @@
     },
     {
       "name": "digest",
-      "version": "0.10.7",
-      "checksum": "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/RustCrypto/traits",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "344389411fd9718a0742435152e933a9e71461ee"
-        },
-        "path_in_vcs": "digest"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "9e0dfd2dd4173a530e238cb6adb37aa78c34c6bc7444e0e10c1ab5d8881f63ba"
-        }
-      ]
-    },
-    {
-      "name": "digest",
       "version": "0.11.3",
       "checksum": "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
@@ -1197,15 +1019,15 @@
     },
     {
       "name": "dom_query",
-      "version": "0.28.0",
-      "checksum": "fac5fca71e65e94cc718a6e2af65d6e0f9c6027751c2aa562fbb5087fda639bc",
+      "version": "0.30.1",
+      "checksum": "8e6286eca0cd183d236fad42b846e59e925d6cba6e948173d0b2335531346c94",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/niklak/dom_query",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "186c02d9359762404054fbc8af3a5b07cdf795a9"
+          "sha1": "c3bd9eba577919bda5e936f360a6f6c0525d80bc"
         },
         "path_in_vcs": ""
       },
@@ -1389,15 +1211,15 @@
     },
     {
       "name": "erased-serde",
-      "version": "0.4.11",
-      "checksum": "1e59b668157f32d3459d4bd634861a06ffa2503a461ca5f0916b9f0252605e66",
+      "version": "0.4.12",
+      "checksum": "8c54bb9649de9c5a40d6b8cca14d0f3d5e785b4351af73ba52de5e3b98809075",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/erased-serde",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "b902641e923f79ac8afe906d71fdfa5b8b344521"
+          "sha1": "fdc0ccb156be7d4d1cb17cf5e680e690125c341d"
         },
         "path_in_vcs": ""
       },
@@ -1467,15 +1289,15 @@
     },
     {
       "name": "find-msvc-tools",
-      "version": "0.1.15",
-      "checksum": "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48",
+      "version": "0.1.18",
+      "checksum": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/cc-rs",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ffbb10da608f715ed69a4561c4cbdca7c6fbbba6"
+          "sha1": "5935be10609d2bbd2ad19da8d7bea6efffd12e32"
         },
         "path_in_vcs": "find-msvc-tools"
       },
@@ -1591,28 +1413,6 @@
       ]
     },
     {
-      "name": "generic-array",
-      "version": "0.14.7",
-      "checksum": "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/fizyk20/generic-array.git",
-      "license": "MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "1397d2bb40c406901b7827161b73b34b056cbe3a"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": true,
-      "notices": [
-        {
-          "name": "LICENSE",
-          "sha256": "c09aae9d3c77b531f56351a9947bc7446511d6b025b3255312d3e3442a9a7583"
-        }
-      ]
-    },
-    {
       "name": "getrandom",
       "version": "0.3.4",
       "checksum": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
@@ -1640,15 +1440,15 @@
     },
     {
       "name": "getrandom",
-      "version": "0.4.3",
-      "checksum": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
+      "version": "0.4.4",
+      "checksum": "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-random/getrandom",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "5e7cd5733536844a9856dc7259bd4696bbe5e3ae"
+          "sha1": "c825e843b9fc1dd4b9b678241faeb4114efc0bf3"
         },
         "path_in_vcs": ""
       },
@@ -1692,41 +1492,15 @@
     },
     {
       "name": "hashbrown",
-      "version": "0.12.3",
-      "checksum": "8a9ee70c43aaf417c914396645a0fa852624801b24ebb7ae78fe8272889ac888",
+      "version": "0.17.2",
+      "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/hashbrown",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1d2c1a81d1b53285decbd64410a21a90112613d7"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
-        }
-      ]
-    },
-    {
-      "name": "hashbrown",
-      "version": "0.17.1",
-      "checksum": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/rust-lang/hashbrown",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "c62a63a61b7caf2de8f9ecb7b06a66b0ab6bdf3d"
+          "sha1": "838464314d0fac9e797c9dc1da99e5a4c07c54ae"
         },
         "path_in_vcs": ""
       },
@@ -1769,41 +1543,16 @@
       ]
     },
     {
-      "name": "hex",
-      "version": "0.4.3",
-      "checksum": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/KokaKiwi/rust-hex",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "b2b4370b5bf021b98ee7adc92233e8de3f2de792"
-        }
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9"
-        }
-      ]
-    },
-    {
       "name": "html5ever",
-      "version": "0.39.0",
-      "checksum": "46a1761807faccc9a19e86944bbf40610014066306f96edcdedc2fb714bcb7b8",
+      "version": "0.40.1",
+      "checksum": "456a1a377e608e555d22ddab27ac0114bc7a7b4199078108e34c2aeae6c9b130",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/html5ever",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ce64836c685025a5fef0860fa2e9c80b2683e8d0"
+          "sha1": "d7232d746d3112f08926d169591576bd12fe2fdf"
         },
         "path_in_vcs": "html5ever"
       },
@@ -1821,16 +1570,15 @@
     },
     {
       "name": "http",
-      "version": "1.5.0",
-      "checksum": "918d3568bebf352712bc2ef3d46a8bcf1a75b373be6539de198e9105cbbf9ce0",
+      "version": "1.6.0",
+      "checksum": "a07dc2d082802d1782faa5b3c8ac252f3a4fc89f51e76c3f37dc2d1a5b857c05",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/hyperium/http",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "e559023f67e3fad6ecc3ee91307be178e0f13626",
-          "dirty": true
+          "sha1": "91b02a18413b9fe27eab7c1978953abb6445be7d"
         },
         "path_in_vcs": ""
       },
@@ -1848,15 +1596,15 @@
     },
     {
       "name": "hybrid-array",
-      "version": "0.4.15",
-      "checksum": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+      "version": "0.4.16",
+      "checksum": "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/RustCrypto/hybrid-array",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "09310c55b75e2cd408951c7e2e86dba16c63fc68"
+          "sha1": "88165faad1f7e0cc8c27f35498820b04b4522655"
         },
         "path_in_vcs": ""
       },
@@ -2124,41 +1872,15 @@
     },
     {
       "name": "indexmap",
-      "version": "1.9.3",
-      "checksum": "bd070e393353796e801d209ad339e89596eb4c8d430d18ede6a1cced8fafbd99",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/bluss/indexmap",
-      "license": "Apache-2.0 OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "861fad73de14b7f08d2dc56ed83607aef621b42e"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": true,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
-        }
-      ]
-    },
-    {
-      "name": "indexmap",
-      "version": "2.14.2",
-      "checksum": "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855",
+      "version": "2.15.0",
+      "checksum": "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/indexmap-rs/indexmap",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "41a870887c4c77adf665886e63df08f406bfe37a"
+          "sha1": "ddc939061a3edc33f5e4d55645b0385631e81dcd"
         },
         "path_in_vcs": ""
       },
@@ -2198,15 +1920,15 @@
     },
     {
       "name": "itoa",
-      "version": "1.0.18",
-      "checksum": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+      "version": "1.0.19",
+      "checksum": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/itoa",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "af77385d0daf4d0e949e81f2588be2e44f69f086"
+          "sha1": "9339ca99a43c550b5ee36e2afe524d1c90413461"
         },
         "path_in_vcs": ""
       },
@@ -2223,120 +1945,16 @@
       ]
     },
     {
-      "name": "jiff",
-      "version": "0.2.40",
-      "checksum": "14ed8250fe4472173a765b89fea4b46f2c4aa12adc12a3e310f1dc6c108e041b",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/BurntSushi/jiff",
-      "license": "Unlicense OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "721339b48397c7ddab3e8cfe45c1cff9c0f85e8f"
-        },
-        "path_in_vcs": "crates/jiff"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
-      "name": "jiff-core",
-      "version": "0.1.3",
-      "checksum": "ecfc96f3a325d3a9b0ee6db9a81a83b40b94e781021c044a0a7f4c4630a1e482",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/BurntSushi/jiff",
-      "license": "Unlicense OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "721339b48397c7ddab3e8cfe45c1cff9c0f85e8f"
-        },
-        "path_in_vcs": "crates/jiff-core"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
-      "name": "jiff-tzdb",
-      "version": "0.1.9",
-      "checksum": "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/BurntSushi/jiff",
-      "license": "Unlicense OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "4ce3e20ecd3930b6f18cee5b9e4f0270287ea2d9"
-        },
-        "path_in_vcs": "crates/jiff-tzdb"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
-      "name": "jiff-tzdb-platform",
-      "version": "0.1.3",
-      "checksum": "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/BurntSushi/jiff",
-      "license": "Unlicense OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "939549520e6004b051b02c8b5f74973b833f3670"
-        },
-        "path_in_vcs": "crates/jiff-tzdb-platform"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
       "name": "json-patch",
-      "version": "4.2.0",
-      "checksum": "7421438de105a0827e44fadd05377727847d717c80ce29a229f85fd04c427b72",
+      "version": "5.0.0",
+      "checksum": "aa295c8f71b9bad32d060e0e145f96dcba0cc6c6171e129646140d1c96b05617",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/idubrov/json-patch",
       "license": "MIT/Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1b0f707f9f4aad1009f0364f6ca73c5e88cdd85c"
+          "sha1": "ca51de425bb3cedcc6f56ab06dd14ddd51c00702"
         },
         "path_in_vcs": ""
       },
@@ -2354,15 +1972,15 @@
     },
     {
       "name": "jsonptr",
-      "version": "0.7.1",
-      "checksum": "a5a3cc660ba5d72bce0b3bb295bf20847ccbb40fd423f3f05b61273672e561fe",
+      "version": "0.8.2",
+      "checksum": "72c22d99362c7aac7d77efab6b49c2181674b165d7e6e7c755b3432ded64bf51",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/chanced/jsonptr",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "c0201c7c45ab3f9982601cfe6947c64a0106d589"
+          "sha1": "41a813bd4e7e89a0251bf2fc559c7159933a1066"
         },
         "path_in_vcs": ""
       },
@@ -2406,15 +2024,15 @@
     },
     {
       "name": "libc",
-      "version": "0.2.191",
-      "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+      "version": "0.2.192",
+      "checksum": "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/libc",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ccc2ff4aaab962f7fde7b8edda7379c045b1ca12"
+          "sha1": "898887761a5cc756e40aedf055397feb7a77adce"
         },
         "path_in_vcs": ""
       },
@@ -2506,15 +2124,15 @@
     },
     {
       "name": "markup5ever",
-      "version": "0.39.0",
-      "checksum": "7122d987ec5f704ee56f6e5b41a7d93722e9aae27ae07cafa4036c4d3f9757de",
+      "version": "0.40.0",
+      "checksum": "0ab3dc68ac4a0f5719e560136778c1ee716e296030d75dbd4484e37e39e3a842",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/html5ever",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ce64836c685025a5fef0860fa2e9c80b2683e8d0"
+          "sha1": "a193ea7f2492d1e51eb32955a09c241345348dba"
         },
         "path_in_vcs": "markup5ever"
       },
@@ -2532,15 +2150,15 @@
     },
     {
       "name": "memchr",
-      "version": "2.8.3",
-      "checksum": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "version": "2.8.4",
+      "checksum": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/BurntSushi/memchr",
       "license": "Unlicense OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "5fdb40c054e1fff359a2f7bdf7f87a13b34b465d"
+          "sha1": "9a179612d1a534ccd33546b9b21b44cc4ab3dfa6"
         },
         "path_in_vcs": ""
       },
@@ -2652,15 +2270,15 @@
     },
     {
       "name": "mio",
-      "version": "1.2.4",
-      "checksum": "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee",
+      "version": "1.2.6",
+      "checksum": "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tokio-rs/mio",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "79d1417c94e3a45c8bdd796e5422e22e8c488086"
+          "sha1": "b6b7167781c1e6627d68896793782ed19d4064fe"
         },
         "path_in_vcs": ""
       },
@@ -2674,15 +2292,15 @@
     },
     {
       "name": "muda",
-      "version": "0.20.0",
-      "checksum": "cca139e57da4383727f189e43e66e84fa372347027fc996f9f1a007ec0a37996",
+      "version": "0.22.3",
+      "checksum": "a5073c48b89ec3e90a41614d8cce4872454709a1247ff1dd7e78796fd7ff6343",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/muda",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "87a3560b386243b50812cf0fa2836f3d07062a57"
+          "sha1": "855ec93042987b7c1c55596689bb6b3d8c7ff7e7"
         },
         "path_in_vcs": ""
       },
@@ -2747,58 +2365,6 @@
         {
           "name": "LICENSE-MIT",
           "sha256": "e2e245f2b566d0bfafb0f6a04c16b82d710c4e6e7d799e39bb4ef6e541b85b98"
-        }
-      ]
-    },
-    {
-      "name": "num-traits",
-      "version": "0.2.19",
-      "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/rust-num/num-traits",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "7ec3d41d39b28190ec1d42db38021107b3951f3a"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": true,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
-        }
-      ]
-    },
-    {
-      "name": "once_cell",
-      "version": "1.21.4",
-      "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/matklad/once_cell",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "80fe900b21f6d76c1a2ed74d3343e8a3a88c46d0"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
         }
       ]
     },
@@ -2905,15 +2471,15 @@
     },
     {
       "name": "phf",
-      "version": "0.13.1",
-      "checksum": "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf",
+      "version": "0.14.0",
+      "checksum": "010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-phf/rust-phf",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1e518a6e94a2444b8df7d89078cfc69859537971"
+          "sha1": "1620d169aad09b02ef02a97b272470152e100bd6"
         },
         "path_in_vcs": "phf"
       },
@@ -2927,15 +2493,15 @@
     },
     {
       "name": "phf_codegen",
-      "version": "0.13.1",
-      "checksum": "49aa7f9d80421bca176ca8dbfebe668cc7a2684708594ec9f3c0db0805d5d6e1",
+      "version": "0.14.0",
+      "checksum": "41b585a510fb76fdebead6897982ef2a03a21d8e6cbcca904999742a4afc6ffe",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-phf/rust-phf",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1e518a6e94a2444b8df7d89078cfc69859537971"
+          "sha1": "1620d169aad09b02ef02a97b272470152e100bd6"
         },
         "path_in_vcs": "phf_codegen"
       },
@@ -2949,15 +2515,15 @@
     },
     {
       "name": "phf_generator",
-      "version": "0.13.1",
-      "checksum": "135ace3a761e564ec88c03a77317a7c6b80bb7f7135ef2544dbe054243b89737",
+      "version": "0.14.0",
+      "checksum": "aeb62e0959d5a1bebc965f4d15d9e2b7cea002b6b0f5ba8cde6cc26738467100",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-phf/rust-phf",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1e518a6e94a2444b8df7d89078cfc69859537971"
+          "sha1": "1620d169aad09b02ef02a97b272470152e100bd6"
         },
         "path_in_vcs": "phf_generator"
       },
@@ -2971,15 +2537,15 @@
     },
     {
       "name": "phf_macros",
-      "version": "0.13.1",
-      "checksum": "812f032b54b1e759ccd5f8b6677695d5268c588701effba24601f6932f8269ef",
+      "version": "0.14.0",
+      "checksum": "5fa8d0ca26d424d27630da600c6624696e7dec8bf7b3b492b383c5dc49e5e085",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-phf/rust-phf",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1e518a6e94a2444b8df7d89078cfc69859537971"
+          "sha1": "1620d169aad09b02ef02a97b272470152e100bd6"
         },
         "path_in_vcs": "phf_macros"
       },
@@ -2993,15 +2559,15 @@
     },
     {
       "name": "phf_shared",
-      "version": "0.13.1",
-      "checksum": "e57fef6bc5981e38c2ce2d63bfa546861309f875b8a75f092d1d54ae2d64f266",
+      "version": "0.14.0",
+      "checksum": "c6fd9027e2d9319be6349febd1db4e8d02aa544921200c9b777720ac34a3aa89",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-phf/rust-phf",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "1e518a6e94a2444b8df7d89078cfc69859537971"
+          "sha1": "1620d169aad09b02ef02a97b272470152e100bd6"
         },
         "path_in_vcs": "phf_shared"
       },
@@ -3041,15 +2607,15 @@
     },
     {
       "name": "plist",
-      "version": "1.10.3",
-      "checksum": "327a4cb2ad49dc48adfdc9da89e22c64d488b508c67a044d71ba729e4521a285",
+      "version": "1.11.0",
+      "checksum": "24b7d8d5181a0c291c2d97c98490da4bc3bd8968c4826523d80f6f5b04e60a0e",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/ebarnard/rust-plist/",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "a2d3e61cb9956965e89b7541f21ab965cdb6d9fa"
+          "sha1": "4c6c22204cdf655e1c5bf5ea9d59118d8fb77330"
         },
         "path_in_vcs": ""
       },
@@ -3257,68 +2823,16 @@
       ]
     },
     {
-      "name": "ref-cast",
-      "version": "1.0.27",
-      "checksum": "7e440fb4e4b4147295338efb76001ab9e4efc0e5839df2c47fc5ac2381d365c3",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/dtolnay/ref-cast",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "971b90557fc096216a52b2672a6ab5d39523162c"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": true,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
-      "name": "ref-cast-impl",
-      "version": "1.0.27",
-      "checksum": "92ecd8964f8453721699a1ed72037b0db49ce2f5a5138486ee89bed6f67cdf3a",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/dtolnay/ref-cast",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "971b90557fc096216a52b2672a6ab5d39523162c"
-        },
-        "path_in_vcs": "derive"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
-        }
-      ]
-    },
-    {
       "name": "regex",
-      "version": "1.13.1",
-      "checksum": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+      "version": "1.13.2",
+      "checksum": "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/regex",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "2b527599eb9eea0dcc288c704584f242f26a5c61"
+          "sha1": "4226f214c56e584304520adb9080bcc4c792390e"
         },
         "path_in_vcs": ""
       },
@@ -3336,15 +2850,15 @@
     },
     {
       "name": "regex-automata",
-      "version": "0.4.18",
-      "checksum": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+      "version": "0.4.19",
+      "checksum": "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/regex",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "e6ad938198e68339a593f85d228f2d44cb54718f"
+          "sha1": "4226f214c56e584304520adb9080bcc4c792390e"
         },
         "path_in_vcs": "regex-automata"
       },
@@ -3362,15 +2876,15 @@
     },
     {
       "name": "regex-syntax",
-      "version": "0.8.11",
-      "checksum": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+      "version": "0.8.12",
+      "checksum": "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/regex",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "140167995737fa11dfe11b8af8b9aa143b790b4e"
+          "sha1": "4226f214c56e584304520adb9080bcc4c792390e"
         },
         "path_in_vcs": "regex-syntax"
       },
@@ -3436,15 +2950,15 @@
     },
     {
       "name": "rustc-hash",
-      "version": "2.1.3",
-      "checksum": "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d",
+      "version": "2.1.5",
+      "checksum": "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/rustc-hash",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "c13e7ccca705e6255387a2ebc6dca142d6881621"
+          "sha1": "10a4c073f35fa1d18d7b9d7b4389ecd92d4a9225"
         },
         "path_in_vcs": ""
       },
@@ -3508,50 +3022,6 @@
       ]
     },
     {
-      "name": "schemars",
-      "version": "0.9.0",
-      "checksum": "4cd191f9397d57d581cddd31014772520aa448f65ef991055d7f61582c65165f",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/GREsau/schemars",
-      "license": "MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "643a4c0248ebd607f8a80a5a06db3e905fcdc0cb"
-        },
-        "path_in_vcs": "schemars"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE",
-          "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
-        }
-      ]
-    },
-    {
-      "name": "schemars",
-      "version": "1.2.3",
-      "checksum": "ab508826f74a77ca9d5aba6ff19b522583ee3eaf28a19384ff3d0e5835fadf6e",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/GREsau/schemars",
-      "license": "MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "4791bb7352555d339e45658ca09c092ed9fa1f5d"
-        },
-        "path_in_vcs": "schemars"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE",
-          "sha256": "1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30"
-        }
-      ]
-    },
-    {
       "name": "schemars_derive",
       "version": "0.8.22",
       "checksum": "32e265784ad618884abaea0600a9adf15393368d840e0222d101a072f3f7534d",
@@ -3601,19 +3071,19 @@
     },
     {
       "name": "selectors",
-      "version": "0.38.0",
-      "checksum": "8adfa1c298912827b8a28b223b3b874357397ae706e6190acd9bf28cee99114d",
+      "version": "0.41.0",
+      "checksum": "8322aebea94a6cc288ff884e8a49bdbceef60206c400c6c46d22e62fc4fd91a6",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/stylo",
       "license": "MPL-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "572ecba2d1600e7c3d490586692a209faf703baa"
+          "sha1": "34d25f741765a0bdb894f8271852e633299352d8"
         },
         "path_in_vcs": "selectors"
       },
-      "buildScript": true,
+      "buildScript": false,
       "notices": []
     },
     {
@@ -3826,15 +3296,15 @@
     },
     {
       "name": "serde_with",
-      "version": "3.24.0",
-      "checksum": "df9adc193c780ef8f159aee8b61e2d5801aaa555e6eb0947fe45530ec506296f",
+      "version": "3.25.0",
+      "checksum": "56cb1ca7c93ae63d6439b5250f6b6b040f7e121f32e5dd2f5d523dd4149b3204",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/jonasbb/serde_with/",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "35ac84c8faf34d6822991bbf2397056994c9208b"
+          "sha1": "d32ab8afca00a5cb56bf522de7340217f8661748"
         },
         "path_in_vcs": "serde_with"
       },
@@ -3852,15 +3322,15 @@
     },
     {
       "name": "serde_with_macros",
-      "version": "3.24.0",
-      "checksum": "3e17bbc68e28663bbbb90df47e058aa7eda4fb445b89fe70457bb94fbccf6e49",
+      "version": "3.25.0",
+      "checksum": "cff15a7c864bbec77d9586ca6822bc7c369bdf19e9243134a62b0b51ce26b31f",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/jonasbb/serde_with/",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "35ac84c8faf34d6822991bbf2397056994c9208b"
+          "sha1": "d32ab8afca00a5cb56bf522de7340217f8661748"
         },
         "path_in_vcs": "serde_with_macros"
       },
@@ -3956,15 +3426,15 @@
     },
     {
       "name": "servo_arc",
-      "version": "0.4.3",
-      "checksum": "170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930",
+      "version": "0.5.0",
+      "checksum": "b4eceb519ec34d8290aaf6e46f435102f2bfa63f22b05a144fb16ab266d3b198",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/stylo",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "f319793c6989dba83994fbd10d560b21ad4a0c85"
+          "sha1": "34d25f741765a0bdb894f8271852e633299352d8"
         },
         "path_in_vcs": "servo_arc"
       },
@@ -3982,41 +3452,15 @@
     },
     {
       "name": "sha2",
-      "version": "0.10.9",
-      "checksum": "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283",
+      "version": "0.11.3",
+      "checksum": "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/RustCrypto/hashes",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "82c36a428f8d6f05f3bfccdedb243e9d1f85359d"
-        },
-        "path_in_vcs": "sha2"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1"
-        }
-      ]
-    },
-    {
-      "name": "sha2",
-      "version": "0.11.1",
-      "checksum": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/RustCrypto/hashes",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "138dc5a05b93f8e49cda177fc6cfd7cc43673e5d"
+          "sha1": "9efc7ca3478f4618751e7ad3391f86e774d753f1"
         },
         "path_in_vcs": "sha2"
       },
@@ -4082,15 +3526,15 @@
     },
     {
       "name": "siphasher",
-      "version": "1.0.4",
-      "checksum": "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+      "version": "1.0.6",
+      "checksum": "cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/jedisct1/rust-siphash",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ed028f01a16205b0819fa83b0cdc052e2d5ac3b7"
+          "sha1": "8c4b8af6f5b0d072af32639115f5812c83891028"
         },
         "path_in_vcs": ""
       },
@@ -4112,15 +3556,15 @@
     },
     {
       "name": "smallvec",
-      "version": "1.16.5",
-      "checksum": "149309498a5f7334b12ddae0cad8aba81ce785fe91755068867e017cf98fee46",
+      "version": "1.16.7",
+      "checksum": "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/servo/rust-smallvec",
+      "repository": "https://github.com/smallvec/smallvec",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "6e900059c51b7c0f5580e13e9e215a50b6be9d27"
+          "sha1": "e159bb3369c2271e2138d65bd805f6bf3c890af3"
         },
         "path_in_vcs": ""
       },
@@ -4138,15 +3582,15 @@
     },
     {
       "name": "socket2",
-      "version": "0.6.5",
-      "checksum": "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4",
+      "version": "0.6.7",
+      "checksum": "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/rust-lang/socket2",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "239dd83a4ced08e514d2c38942aab99791119f0d"
+          "sha1": "4104b6ab46442f9de31bb8452b2d78143b0cb3ee"
         },
         "path_in_vcs": ""
       },
@@ -4159,32 +3603,6 @@
         {
           "name": "LICENSE-MIT",
           "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
-        }
-      ]
-    },
-    {
-      "name": "softbuffer",
-      "version": "0.4.8",
-      "checksum": "aac18da81ebbf05109ab275b157c22a653bb3c12cf884450179942f81bcbf6c3",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/rust-windowing/softbuffer",
-      "license": "MIT OR Apache-2.0",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "d871852faa1137d4615b99b9ad31c3ba80f345b5"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE",
-          "sha256": "a4445427440043e8ce6fadf7a43fb906cb0d7f6c573a560a9f142cf9f9bf8ff4"
-        },
-        {
-          "name": "LICENSE-MIT",
-          "sha256": "0463bfa47d6d763d8c824333efb0e6d6df3946c13c3b077c78ed9f23ca50d0f2"
         }
       ]
     },
@@ -4250,15 +3668,15 @@
     },
     {
       "name": "string_cache",
-      "version": "0.9.0",
-      "checksum": "a18596f8c785a729f2819c0f6a7eae6ebeebdfffbfe4214ae6b087f690e31901",
+      "version": "0.11.0",
+      "checksum": "ffa8a5dbe8b3f0bbe29d4c3225daafaeead63afdc1b65fc4c01a1384166038e6",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/string-cache",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "eb5ad11b53a8e132fa09781f062c47ce352f80d6"
+          "sha1": "0f6acf1c394f326dbf2adf9dfad2089cbdcf38ad"
         },
         "path_in_vcs": ""
       },
@@ -4276,15 +3694,15 @@
     },
     {
       "name": "string_cache_codegen",
-      "version": "0.6.1",
-      "checksum": "585635e46db231059f76c5849798146164652513eb9e8ab2685939dd90f29b69",
+      "version": "0.11.2",
+      "checksum": "928dcdf75e47626b3617a976ec205d9f057584c371c1f23b782129268d0e6edc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/string-cache",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "fd1475d07d5ff30e5d2ca343671577c77ab5679a"
+          "sha1": "5f845e2cdf504e76a53d6827a6f6d4bfcced1c93"
         },
         "path_in_vcs": "string-cache-codegen"
       },
@@ -4350,15 +3768,15 @@
     },
     {
       "name": "syn",
-      "version": "3.0.9",
-      "checksum": "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b",
+      "version": "3.0.10",
+      "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/syn",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "7c44a5565b4421035101cc16184e9af08ab5fc77"
+          "sha1": "97ec37dda8a893a460066da694fd1eb7cb30538a"
         },
         "path_in_vcs": ""
       },
@@ -4398,15 +3816,15 @@
     },
     {
       "name": "tao",
-      "version": "0.37.2",
-      "checksum": "d5777b06fe6435126ae8d816eba269e050e1e10d302cf5461e9c49eccabc3548",
+      "version": "0.38.0",
+      "checksum": "018765afffb658648fbdfa825af8f117ceee0499296811802d8359663932e7b7",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tao",
       "license": "Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "2d9b2ba15247879787878ae565e350bcc1b9f622",
+          "sha1": "1a6ec5fe71df07ecf24603b2de0cb84c5915cb98",
           "dirty": true
         },
         "path_in_vcs": ""
@@ -4425,15 +3843,15 @@
     },
     {
       "name": "tauri",
-      "version": "2.12.5",
-      "checksum": "5fb0244332cfb9cee7e2a568bf5da29a36ed8fdbd717f6f47a66b6b7b358c072",
+      "version": "2.13.1",
+      "checksum": "f32140a0823ba467697848cbe41f0b5dd1f90daf82bcef4ac35f37c59ad220cf",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri"
       },
@@ -4451,15 +3869,15 @@
     },
     {
       "name": "tauri-build",
-      "version": "2.7.4",
-      "checksum": "adddb0e648752aaac5da9c3c3c6a68e1e87cab55e3b757b18a9441ef8c3ac614",
+      "version": "2.8.1",
+      "checksum": "a797d51e2e7e59c3679aa4b32019ce5c6c21769eaf05846364d41024c76ab9c1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-build"
       },
@@ -4477,15 +3895,15 @@
     },
     {
       "name": "tauri-codegen",
-      "version": "2.7.4",
-      "checksum": "fb37631cf71dab5e8ab55e1bdd701e18a52653d90b78e71d0e5598b1e0a61316",
+      "version": "2.8.1",
+      "checksum": "9c8908ff0e39e23bcec88b9a4690378b1065b33e087d2fbf1d36c2401afab899",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-codegen"
       },
@@ -4503,15 +3921,15 @@
     },
     {
       "name": "tauri-macros",
-      "version": "2.7.4",
-      "checksum": "0cc38db58854c10fb5f91a887ed8bf82d3239bb92b5d8db86eda09e96d9963d1",
+      "version": "2.8.1",
+      "checksum": "87e5d52e34fceb07fedb6588d448922ac8111027bb505da6af848956e15e1872",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-macros"
       },
@@ -4529,15 +3947,15 @@
     },
     {
       "name": "tauri-runtime",
-      "version": "2.12.2",
-      "checksum": "7c55766d99cea69055904d1735b93c2049302b2e09effd462120deb5581d78e9",
+      "version": "2.13.1",
+      "checksum": "3b97aa45bcc3530bd699cd8d329fa113fdfb98d24742cf035a54da269d7423e3",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "59b63ab500da9859f12d8888c3298bc29bba0b92"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-runtime"
       },
@@ -4555,15 +3973,15 @@
     },
     {
       "name": "tauri-runtime-wry",
-      "version": "2.12.3",
-      "checksum": "e1aa9d8b7a120f879f44fdc1053f7b7dbf416bf0bbc6a72b714dec46b782b52f",
+      "version": "2.14.0",
+      "checksum": "cb55eb3c9eb37c2da7a83e79444c96776cada9fb05e2bd800a17b65f11daf118",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "993038c49185307dfc895ab7657d77ca0d5ed7c7"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-runtime-wry"
       },
@@ -4581,15 +3999,15 @@
     },
     {
       "name": "tauri-utils",
-      "version": "2.10.2",
-      "checksum": "362ab21cd4cc713f2a02b1a9b5688198b1541cfb6907c4281e9190e0f0ef4aa3",
+      "version": "2.11.1",
+      "checksum": "08abe4436b8c4f1e616aa25f54e226bb51342fe490472cdf65465c814ab62015",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tauri",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "59b63ab500da9859f12d8888c3298bc29bba0b92"
+          "sha1": "e8a798648533627cda58889c09ec970a47e56dc8"
         },
         "path_in_vcs": "crates/tauri-utils"
       },
@@ -4655,15 +4073,15 @@
     },
     {
       "name": "thiserror",
-      "version": "2.0.21",
-      "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "version": "2.0.24",
+      "checksum": "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/thiserror",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b"
+          "sha1": "6e9c3187672d4500180e58ccf1944c0a40ca7d3e"
         },
         "path_in_vcs": ""
       },
@@ -4681,15 +4099,15 @@
     },
     {
       "name": "thiserror-impl",
-      "version": "2.0.21",
-      "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "version": "2.0.24",
+      "checksum": "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/dtolnay/thiserror",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "b1827ee06f81a7d7f954e676771e19a97f9f8e3b"
+          "sha1": "6e9c3187672d4500180e58ccf1944c0a40ca7d3e"
         },
         "path_in_vcs": "impl"
       },
@@ -4806,46 +4224,16 @@
       ]
     },
     {
-      "name": "tinyvec",
-      "version": "1.13.3",
-      "checksum": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/Lokathor/tinyvec",
-      "license": "Zlib OR Apache-2.0 OR MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "e343bbbb5a6594c9d57de718e6f232e6c0115dcb"
-        },
-        "path_in_vcs": ""
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE-APACHE.md",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
-        },
-        {
-          "name": "LICENSE-MIT.md",
-          "sha256": "fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc"
-        },
-        {
-          "name": "LICENSE-ZLIB.md",
-          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
-        }
-      ]
-    },
-    {
       "name": "tokio",
-      "version": "1.54.1",
-      "checksum": "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3",
+      "version": "1.55.0",
+      "checksum": "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tokio-rs/tokio",
       "license": "MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "b53b2001ed2ccfd9b87e32a0c6da1a1eebdc80b8"
+          "sha1": "5fb19a83dcd29e63fbd1c185c3a478607b67bd67"
         },
         "path_in_vcs": "tokio"
       },
@@ -4859,15 +4247,15 @@
     },
     {
       "name": "toml",
-      "version": "1.2.1+spec-1.1.0",
-      "checksum": "d5755c51863cdac711f1956baf8eb9588e060755f7d3c4c979e70ea1e1f32cd7",
+      "version": "1.2.3+spec-1.1.0",
+      "checksum": "26b1f26e9485c1fa43ee89fe76e9f3fb9e2e52bb227f8594b4d687496b83d073",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/toml-rs/toml",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "563cb1a5d133e39d1008d4d4148ef35d3bba379f"
+          "sha1": "23bd8f1290ba88362568a322c21725986a67d37e"
         },
         "path_in_vcs": "crates/toml"
       },
@@ -4911,15 +4299,15 @@
     },
     {
       "name": "toml_parser",
-      "version": "1.1.5+spec-1.1.0",
-      "checksum": "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c",
+      "version": "1.1.7+spec-1.1.0",
+      "checksum": "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/toml-rs/toml",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "ceac6e4412420d5a5c19e4f7293ad005cf1a31b2"
+          "sha1": "23bd8f1290ba88362568a322c21725986a67d37e"
         },
         "path_in_vcs": "crates/toml_parser"
       },
@@ -4962,60 +4350,16 @@
       ]
     },
     {
-      "name": "tracing",
-      "version": "0.1.44",
-      "checksum": "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/tokio-rs/tracing",
-      "license": "MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "2d55f6faf9be83e7e4634129fb96813241aac2b8"
-        },
-        "path_in_vcs": "tracing"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE",
-          "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
-        }
-      ]
-    },
-    {
-      "name": "tracing-core",
-      "version": "0.1.36",
-      "checksum": "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
-      "source": "registry+https://github.com/rust-lang/crates.io-index",
-      "repository": "https://github.com/tokio-rs/tracing",
-      "license": "MIT",
-      "licenseFile": null,
-      "vcs": {
-        "git": {
-          "sha1": "10a9e838a35e6ded79d66af246be2ee05417136d"
-        },
-        "path_in_vcs": "tracing-core"
-      },
-      "buildScript": false,
-      "notices": [
-        {
-          "name": "LICENSE",
-          "sha256": "898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1"
-        }
-      ]
-    },
-    {
       "name": "tray-icon",
-      "version": "0.25.1",
-      "checksum": "b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72",
+      "version": "0.27.0",
+      "checksum": "19886363e700addca09f3787a1394eda88a80c89b9305f96effb9ea5ce09146d",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/tray-icon",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "b09ceda9f7357b4a1f6bc361fd912a7dfca077cc"
+          "sha1": "58976883e84e18874fdd1a8de5963eaeb42a7428"
         },
         "path_in_vcs": ""
       },
@@ -5123,15 +4467,15 @@
     },
     {
       "name": "unicode-segmentation",
-      "version": "1.13.3",
-      "checksum": "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8",
+      "version": "1.14.0",
+      "checksum": "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/unicode-rs/unicode-segmentation",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "66a032fd8d667bc47ac5b640b151dff3f5356d07"
+          "sha1": "35ee5c10a5ff119d9e9197a475bd27fbe260978f"
         },
         "path_in_vcs": ""
       },
@@ -5249,15 +4593,15 @@
     },
     {
       "name": "uuid",
-      "version": "1.29.1",
-      "checksum": "4a06f08a856b009bc7bbaf7d3e79808595d032dd19074c0c2ef26e49e03e6bdc",
+      "version": "1.30.0",
+      "checksum": "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/uuid-rs/uuid",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "0fe2dab29a99d0379c08e7b8ba49d89169f994bf"
+          "sha1": "168eb39ed1e20b7d5c45c2e1ee4570015d6e11ca"
         },
         "path_in_vcs": ""
       },
@@ -5344,15 +4688,15 @@
     },
     {
       "name": "walkdir",
-      "version": "2.5.0",
-      "checksum": "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b",
+      "version": "2.5.1",
+      "checksum": "b42e295b7452c4604982280d8586001fcad9b8b201cac67bca9771e7a7475403",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/BurntSushi/walkdir",
       "license": "Unlicense/MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "4f26be4d450910916ea11533b2efc52b9a6483bc"
+          "sha1": "c00aa730c3e58ebe9677052c5f123f80d53fc9ff"
         },
         "path_in_vcs": ""
       },
@@ -5370,15 +4714,15 @@
     },
     {
       "name": "web_atoms",
-      "version": "0.2.6",
-      "checksum": "ba8b815c1b593dc0baf78dd0f4fc8fdb2de53198fb1163738093e9a311c33fb3",
+      "version": "0.3.0",
+      "checksum": "7572660c8890448ba236b7376f27e389c6a7e1c70195622faced601f855c0ada",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/servo/html5ever",
       "license": "MIT OR Apache-2.0",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "c1eb09ddba00dd0e7e494c6b7cc068286e658afb"
+          "sha1": "a193ea7f2492d1e51eb32955a09c241345348dba"
         },
         "path_in_vcs": "web_atoms"
       },
@@ -5690,6 +5034,32 @@
     },
     {
       "name": "windows-link",
+      "version": "0.101.0",
+      "checksum": "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/microsoft/windows-rs",
+      "license": "MIT OR Apache-2.0",
+      "licenseFile": null,
+      "vcs": {
+        "git": {
+          "sha1": "ac9f713f12ba61f08ad93636c7b5d602988b8320"
+        },
+        "path_in_vcs": "crates/libs/link"
+      },
+      "buildScript": false,
+      "notices": [
+        {
+          "name": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "name": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "name": "windows-link",
       "version": "0.2.1",
       "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
@@ -5779,6 +5149,32 @@
           "sha1": "32c3144490c016fe496a0aed769bce60987a2e9d"
         },
         "path_in_vcs": "crates/libs/strings"
+      },
+      "buildScript": false,
+      "notices": [
+        {
+          "name": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "name": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.101.0",
+      "checksum": "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "repository": "https://github.com/microsoft/windows-rs",
+      "license": "MIT OR Apache-2.0",
+      "licenseFile": null,
+      "vcs": {
+        "git": {
+          "sha1": "ac9f713f12ba61f08ad93636c7b5d602988b8320"
+        },
+        "path_in_vcs": "crates/libs/sys"
       },
       "buildScript": false,
       "notices": [
@@ -5938,15 +5334,15 @@
     },
     {
       "name": "wry",
-      "version": "0.57.1",
-      "checksum": "759c50ddad0ef9913bb5496cb9d509a50433a3b78cb0238d61105526589cf0e9",
+      "version": "0.58.2",
+      "checksum": "a9fadb3ce0a4ec6f7acddf364af8bbf14f5a1e532e5d5eed3b8141cdd3b3a774",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/tauri-apps/wry",
       "license": "Apache-2.0 OR MIT",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "2446feadae623d6f2ac8d2136e3ccef3d7197e0e",
+          "sha1": "77a538dbd176c31ea3f354ff0c80d1b698862106",
           "dirty": true
         },
         "path_in_vcs": ""
@@ -6123,15 +5519,15 @@
     },
     {
       "name": "zlib-rs",
-      "version": "0.6.8",
-      "checksum": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+      "version": "0.6.10",
+      "checksum": "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14",
       "source": "registry+https://github.com/rust-lang/crates.io-index",
       "repository": "https://github.com/trifectatechfoundation/zlib-rs",
       "license": "Zlib",
       "licenseFile": null,
       "vcs": {
         "git": {
-          "sha1": "0254e07204884bfc902d6ebb68c8b703d0ea49cf"
+          "sha1": "ead6f425b038de4a274cc51efafa9a968c5cc6cd"
         },
         "path_in_vcs": "zlib-rs"
       },
@@ -6167,7 +5563,7 @@
     }
   ],
   "generatedFrom": "bun.lock",
-  "bunLockSha256": "a67250c2d2645fcb025158e1bf76ec21c69d3155a563acc51ea22a4c57586981",
+  "bunLockSha256": "4008a324854c697b6c158170897d32ebb182e639f02f1a2300a8e2b3fbe424a8",
   "packageManager": "bun@1.5.0",
   "platform": {
     "arch": "x64",
@@ -6176,14 +5572,14 @@
   },
   "summary": {
     "binPackageCount": 7,
-    "directDependencyCount": 9,
+    "directDependencyCount": 10,
     "installScriptFlagCount": 1,
     "installedLifecyclePackageCount": 0,
-    "installedPackagePathCount": 52,
-    "lockPackagePathCount": 84,
-    "nativeFileCount": 10,
-    "optionalPackagePathCount": 34,
-    "uniqueNameVersionCount": 84,
+    "installedPackagePathCount": 55,
+    "lockPackagePathCount": 101,
+    "nativeFileCount": 12,
+    "optionalPackagePathCount": 50,
+    "uniqueNameVersionCount": 101,
     "wasmFileCount": 0
   },
   "nativeFiles": [
@@ -6193,63 +5589,14 @@
     "node_modules/.bin/rolldown.exe",
     "node_modules/.bin/svelte-check.exe",
     "node_modules/.bin/tsc.exe",
-    "node_modules/.bin/tsserver.exe",
     "node_modules/.bin/vite.exe",
     "node_modules/@rolldown/binding-win32-x64-msvc/rolldown-binding.win32-x64-msvc.node",
-    "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node"
+    "node_modules/@typescript/typescript-win32-x64/lib/tsc.exe",
+    "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node",
+    "node_modules/napi-windows-process-start-time/native/process-start-time.win32-arm64.node",
+    "node_modules/napi-windows-process-start-time/native/process-start-time.win32-x64.node"
   ],
   "packages": [
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "@emnapi/core",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/@emnapi/core",
-      "resolved": "https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz",
-      "version": "2.0.0-beta.2"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-JcrSPzPvZuNZvJqPTF9Fw25LbOJ8avzFVlaf2grmH4Cku0oGP47tRgqPZadcfj3YoZMHkFVnCYFbQM8I+i5QEw==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "@emnapi/runtime",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/@emnapi/runtime",
-      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz",
-      "version": "2.0.0-beta.2"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "@emnapi/wasi-threads",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/@emnapi/wasi-threads",
-      "resolved": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz",
-      "version": "2.2.0"
-    },
     {
       "bin": null,
       "cpu": null,
@@ -6290,7 +5637,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
+      "integrity": "sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6298,8 +5645,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@jridgewell/resolve-uri",
-      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
-      "version": "3.1.2"
+      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.3.tgz",
+      "version": "3.1.3"
     },
     {
       "bin": null,
@@ -6340,25 +5687,8 @@
       "cpu": null,
       "dev": true,
       "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "@napi-rs/wasm-runtime",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/@napi-rs/wasm-runtime",
-      "resolved": "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz",
-      "version": "1.2.6"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==",
+      "integrity": "sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6366,8 +5696,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@oxc-project/types",
-      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz",
-      "version": "0.156.0"
+      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.164.0.tgz",
+      "version": "0.164.0"
     },
     {
       "bin": null,
@@ -6377,7 +5707,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==",
+      "integrity": "sha512-YMjMgmqf/nk+tzo2uKPmggduG4Ep9PU55Q9neFpo1b22ptLEl0+Ojww4pPh9uFaI7En7ylfX/RUh9WU6RBGq6w==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6387,8 +5717,8 @@
         "android"
       ],
       "packagePath": "node_modules/@rolldown/binding-android-arm-eabi",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6398,7 +5728,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-hOombrTJ+szt2ciEzS7oCA78lMPBgF5UMQWCJIyNfnrI7GLl8HYoFqCnpL2gcPOaXMqryGCU5ExdQKyDDcC+yA==",
+      "integrity": "sha512-Arp/Q73KCgnKzor/mYxJe7+Ev3d6aO+hdkK18DdILNRANJ+13MuE5GW6b1msPa56Glselr+WIIMIgvWswbGuMg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6408,8 +5738,8 @@
         "android"
       ],
       "packagePath": "node_modules/@rolldown/binding-android-arm64",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6419,7 +5749,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-XoMA2pwCKGTQzUjPgtRwkedH4WmXhdIPKT6l6oOxd1PUbNodGI6DcBekgN7EC//+x3pfBYX/qL1gNmZAqivw5g==",
+      "integrity": "sha512-kUcrlr6013TFzjkM4tcZfPFRERTn2RsGgrOjdxCCPrp1Qnx1DXN3fwAQDAtfO7i2KzpzcnVc90YSeI3/8KHGhQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6429,8 +5759,8 @@
         "darwin"
       ],
       "packagePath": "node_modules/@rolldown/binding-darwin-arm64",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6440,7 +5770,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-zo8EsSSwMZCY/e+fRnGaX02YGgvJD0yvhNi/9hpGPA2MJ9ZF8dPCw75UGfpI6OpQ/myR/dIYmogRvqiZD0TrXg==",
+      "integrity": "sha512-3yNPT2FTwiEBdkevHdXKtP8a0Q6voIUrSQFPEoljKSPJYEUZybGKkWM1sOxbkpC7MxGKEfx7QjIZN0Fjd1KQWA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6450,8 +5780,8 @@
         "darwin"
       ],
       "packagePath": "node_modules/@rolldown/binding-darwin-x64",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6461,7 +5791,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-O8ISAOfI1nj7AuBPd30FSF47z7f7lzlk5poQVGgiikvQuGEBFYvW8ki+UEnT+YJPnNGjQzn304klt4O9FUE7mA==",
+      "integrity": "sha512-76kz89+iJAc5BsCB9/l1+uD0/OcTAEs2sfYD5chqZzYI8Ndpt8omRYrh5PkXfx7ZGtdLj/0QAPOSvMEKiTnVYA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6471,8 +5801,8 @@
         "freebsd"
       ],
       "packagePath": "node_modules/@rolldown/binding-freebsd-x64",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6482,7 +5812,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-/lYCba5NO0yq4S0jGMH8QTBtkvQxoXjoQWzF5BcWp9MjB9jxVRD1GQDNofkVjcOj30DWyhLIN/4Oe60JKzaONw==",
+      "integrity": "sha512-8cKhSRoBx+lZlsSC2wLmxFYRZTdhFL9i2nbmX7X87yV3q0684LJuV/BGLXfegeLq5UDY4I4aaEiMkx3hRaZhlw==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6492,8 +5822,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6503,7 +5833,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-pm/apFMBnSbFb3O6nG5pHO1iqHhZrjGDFEjSm+ot9J17XXPvH9L90y5h+jgfHCE+Qdlsvy8qKEcU4VKxgjD+vA==",
+      "integrity": "sha512-UqQU5+Sb1Pz69Owl0aOWPFy0d1n3HAKM5aVATw2nH3IpoZkfMi96p5vJRtjJxEPfPRaA3v5Kdku1ExbeM7lG0A==",
       "libc": [
         "glibc"
       ],
@@ -6515,8 +5845,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-arm64-gnu",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6526,7 +5856,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-K1SmQp3FFichn8oqrNIwvFoZ5wcvjC7goBzpaMNvLf9FZc+QB/QvLmnpJZgAAGHiD980tP8FZZnXk2K94rvlxg==",
+      "integrity": "sha512-i1FzHA/zY03Ri01exOVOjfDEGn2agbJFWcVjUdr13dGHfoLk6L4O/sN/3eyBBhtFJkPamKYols5Z2fIFk7GonA==",
       "libc": [
         "musl"
       ],
@@ -6538,8 +5868,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-arm64-musl",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6549,7 +5879,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-I0xwD57jP/3A7+5UPZin2w8Y7XHEmEM5zqpYZOcQ45MlNW6tUJUziymV3yRr7rL4vwyfEcRsRksC4a7Kc08p5Q==",
+      "integrity": "sha512-2Yj9aJhXZUXjg832eLgdqx1MFqsLWLC0285bJOPDk8xywNaDMqUo+hDhglwDA0/sj25U0RzB7wGZBxbHGWKxug==",
       "libc": [
         "glibc"
       ],
@@ -6561,8 +5891,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-ppc64-gnu",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6572,7 +5902,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-BrtEHT24SNXj9HiXqy+s/kXiSiQGt6EKCPUlRirAoIioVxKGnbXBUEkbZASAei7iZJB0/Ynm+0JP00Ipx7AnSw==",
+      "integrity": "sha512-t3ULUwmiMOnCY/g7FlqGJMbjiNZ0L0JcwD9LKQfo+UOVgC2EYStbptS7E0CkyquNAv1RuVISfLgjkLyNo9KIlw==",
       "libc": [
         "glibc"
       ],
@@ -6584,8 +5914,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-s390x-gnu",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6595,7 +5925,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-rm75/9DkHKeU2WnA8w4X94WGYgLlDCFCfkQC+4bguVJmC/jvDRv2B+2wLOYhyE0fVuv7//Ckk39OoOufyCu76Q==",
+      "integrity": "sha512-Y9Re7e4aVfA/lfgVMbbMb9+D2d4kZzqnIz1EpfM38anIuz2fE1TkJt+143oXY7qvOk+lyVBxljBXWaWRdUZlCg==",
       "libc": [
         "glibc"
       ],
@@ -6607,8 +5937,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-x64-gnu",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6618,7 +5948,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-irh/4+iYFM4GAzpluDErgjz89bj6NDtqqMAG/6O1LG38Ed3NpyebzCpcVNkFW8uhy+/3/BocUvnXDR33CXWe9A==",
+      "integrity": "sha512-OxehJv+vK1JmD950aDJ60SdunzRWgXs3CEu0L7TSObEN9KLfK6ivszN2t7U+Yyd5oFK7ltkkfd3IAdio5triJw==",
       "libc": [
         "musl"
       ],
@@ -6630,8 +5960,8 @@
         "linux"
       ],
       "packagePath": "node_modules/@rolldown/binding-linux-x64-musl",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6641,7 +5971,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-+KWTWNoPt+CfSq94CiceWu3yPE+QzkaG+phPyz9G60tmZLwfQkcA4AeksafzvJAw4pvg1mcd5a1TkUqVv0s4JA==",
+      "integrity": "sha512-RaxEZO6i52uiwpySyPtHtt+5piyxCGuK+3wKiR79rYpEa8S0/4ckQ4589m8yhRZuRWuZo8JsmfhT/LDF8GbLCA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6651,8 +5981,8 @@
         "openharmony"
       ],
       "packagePath": "node_modules/@rolldown/binding-openharmony-arm64",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6662,7 +5992,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-7EH+skOsl5qpWnK0vzamgJFhOv1cwxQpsxm8tI883K9fur5c27p8q87fzEO6BbBPabA2/+s/zR63/pLc137iOg==",
+      "integrity": "sha512-YNbCfRtylAMEQkflmrQoUXmkmJ1lURu/Fm7SWHw3Pb3ZRhnFiOc4Ma+57/qHGF2tiQfOW/3J7gUk6xHpzw1Maw==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6670,8 +6000,8 @@
       "optional": true,
       "os": null,
       "packagePath": "node_modules/@rolldown/binding-wasm32-wasi",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6681,7 +6011,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": false,
-      "integrity": "sha512-3Q1Yg1Q7tEvBWoZf5rFvG/GKZQPgwfru+p4wBajDfJFBs0SHCpL++dfTjW9gyAKd1T7ZpIYvdaUax7Pa/IhFVQ==",
+      "integrity": "sha512-8sFFBSzh/1HOH31mK2lvjVKsWB/nWS8SpxV/WmaJEsvhr2xQ4umPknatY2vDVPlq/L8om65dGZyRDlnz5gwD1Q==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6691,8 +6021,8 @@
         "win32"
       ],
       "packagePath": "node_modules/@rolldown/binding-win32-arm64-msvc",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6702,7 +6032,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-y/sqRRc6d7hECzOFc5n3LSeqctmIp9mMjY1Kq4s14uLPd/LZ4z7i1zrW6fMtp2mPeuQIC4e6ULMcwQzMomqQag==",
+      "integrity": "sha512-LQWydeQypYkdXkFeOVqhzvqajAsiVGaUdwOSa4lojwYv17SNCpelIPhLeTiZt3suqe8SEk1toilbAw77g3pRAw==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6712,8 +6042,8 @@
         "win32"
       ],
       "packagePath": "node_modules/@rolldown/binding-win32-x64-msvc",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -6755,7 +6085,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-VT3qmUb8pRV2QrZjd8iAmtg8lf4W0TIjZbvXtz5MKei/q96teWZgGJyyidJzOjzZzvdq616eSRVeMYIQChUTAQ==",
+      "integrity": "sha512-7DhNT+Yc8xTaWsMpTRokkpr1WBuI/LGK2EI+s5m2f/5YkfP2IhRP6e6fzf3Q5CeuwFmBD64rNWxPPVdtCpcybQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6763,8 +6093,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@sveltejs/load-config",
-      "resolved": "https://registry.npmjs.org/@sveltejs/load-config/-/load-config-0.2.3.tgz",
-      "version": "0.2.3"
+      "resolved": "https://registry.npmjs.org/@sveltejs/load-config/-/load-config-0.2.4.tgz",
+      "version": "0.2.4"
     },
     {
       "bin": null,
@@ -6772,7 +6102,24 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-QbRoJyD92e9R0ufeQIWRHrCC0ObcqSv/aBDdrQMoU+sypav3cDx5wytdQ6GLdXjEMO6xjrXGzfkUygng8JMv0A==",
+      "integrity": "sha512-BgamNV0e1Pn+3sPRjkfsPCT0ny0YAYPcWJedRLt+bF0ZDw4G9vbvh1kVRxX2ILIcoc5yDAU74xlgXDr9/M3fbw==",
+      "libc": null,
+      "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@sveltejs/ts-content-mapper",
+      "optional": false,
+      "os": null,
+      "packagePath": "node_modules/@sveltejs/ts-content-mapper",
+      "resolved": "https://registry.npmjs.org/@sveltejs/ts-content-mapper/-/ts-content-mapper-0.2.2.tgz",
+      "version": "0.2.2"
+    },
+    {
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
+      "integrity": "sha512-axdrLTE4UTT2j7DNJpinwn/ltwKsnwCd+16Bpk1QDrECqbnijL9PBxe4yBduXldJ8PmToGsp1lne+7gFMI+O8g==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6780,8 +6127,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
-      "resolved": "https://registry.npmjs.org/@sveltejs/vite-plugin-svelte/-/vite-plugin-svelte-7.3.0.tgz",
-      "version": "7.3.0"
+      "resolved": "https://registry.npmjs.org/@sveltejs/vite-plugin-svelte/-/vite-plugin-svelte-7.4.0.tgz",
+      "version": "7.4.0"
     },
     {
       "bin": null,
@@ -6789,7 +6136,7 @@
       "dev": false,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==",
+      "integrity": "sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==",
       "libc": null,
       "license": "Apache-2.0 OR MIT",
       "lifecycleScripts": {},
@@ -6797,25 +6144,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@tauri-apps/api",
-      "resolved": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz",
-      "version": "2.12.4"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "@tybys/wasm-util",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/@tybys/wasm-util",
-      "resolved": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz",
-      "version": "0.10.5"
+      "resolved": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.13.0.tgz",
+      "version": "2.13.0"
     },
     {
       "bin": null,
@@ -6823,7 +6153,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==",
+      "integrity": "sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6831,8 +6161,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@types/estree",
-      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz",
-      "version": "1.0.10"
+      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.11.tgz",
+      "version": "1.0.11"
     },
     {
       "bin": null,
@@ -6840,7 +6170,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==",
+      "integrity": "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6848,25 +6178,449 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/@types/node",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.13.3.tgz",
-      "version": "24.13.3"
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.6.12.tgz",
+      "version": "26.6.12"
     },
     {
       "bin": null,
-      "cpu": null,
+      "cpu": [
+        "ppc64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-aix-ppc64",
+      "optional": true,
+      "os": [
+        "aix"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-aix-ppc64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-aix-ppc64/-/typescript-aix-ppc64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-android-arm64",
+      "optional": true,
+      "os": [
+        "android"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-android-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-android-arm64/-/typescript-android-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-darwin-arm64",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-darwin-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-darwin-x64",
+      "optional": true,
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-darwin-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-darwin-x64/-/typescript-darwin-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-freebsd-arm64",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-freebsd-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-arm64/-/typescript-freebsd-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-freebsd-x64",
+      "optional": true,
+      "os": [
+        "freebsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-freebsd-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-freebsd-x64/-/typescript-freebsd-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-arm",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-arm",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm/-/typescript-linux-arm-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-arm64",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-arm64/-/typescript-linux-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "loong64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-loong64",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-loong64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-loong64/-/typescript-linux-loong64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "mips64el"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-mips64el",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-mips64el",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-mips64el/-/typescript-linux-mips64el-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "ppc64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-ppc64",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-ppc64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-ppc64/-/typescript-linux-ppc64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "riscv64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-riscv64",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-riscv64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-riscv64/-/typescript-linux-riscv64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "s390x"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-s390x",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-s390x",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-s390x/-/typescript-linux-s390x-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-linux-x64",
+      "optional": true,
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-linux-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-netbsd-arm64",
+      "optional": true,
+      "os": [
+        "netbsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-netbsd-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-arm64/-/typescript-netbsd-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-netbsd-x64",
+      "optional": true,
+      "os": [
+        "netbsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-netbsd-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-netbsd-x64/-/typescript-netbsd-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-openbsd-arm64",
+      "optional": true,
+      "os": [
+        "openbsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-openbsd-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-arm64/-/typescript-openbsd-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-openbsd-x64",
+      "optional": true,
+      "os": [
+        "openbsd"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-openbsd-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-openbsd-x64/-/typescript-openbsd-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-sunos-x64",
+      "optional": true,
+      "os": [
+        "sunos"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-sunos-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-sunos-x64/-/typescript-sunos-x64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
+      "integrity": "sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==",
+      "libc": null,
+      "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "@typescript/typescript-win32-arm64",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-win32-arm64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-arm64/-/typescript-win32-arm64-7.1.2.tgz",
+      "version": "7.1.2"
+    },
+    {
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
+      "integrity": "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==",
       "libc": null,
-      "license": "MIT",
+      "license": "Apache-2.0",
       "lifecycleScripts": {},
-      "name": "@types/trusted-types",
-      "optional": false,
-      "os": null,
-      "packagePath": "node_modules/@types/trusted-types",
-      "resolved": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
-      "version": "2.0.7"
+      "name": "@typescript/typescript-win32-x64",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/@typescript/typescript-win32-x64",
+      "resolved": "https://registry.npmjs.org/@typescript/typescript-win32-x64/-/typescript-win32-x64-7.1.2.tgz",
+      "version": "7.1.2"
     },
     {
       "bin": {
@@ -6876,7 +6630,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==",
+      "integrity": "sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -6884,8 +6638,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/acorn",
-      "resolved": "https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz",
-      "version": "8.19.0"
+      "resolved": "https://registry.npmjs.org/acorn/-/acorn-8.19.2.tgz",
+      "version": "8.19.2"
     },
     {
       "bin": null,
@@ -6944,33 +6698,16 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==",
+      "integrity": "sha512-OUepMozQULMLUmhxS95Vudo0jb0UchLimi3+pQ2plj61Fcy8axbP9hbiD4Sz6DPqn6XG3kfmziVfQ1rSys5AJQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
-      "name": "clsx",
+      "name": "dedent-js",
       "optional": false,
       "os": null,
-      "packagePath": "node_modules/clsx",
-      "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
-      "version": "2.1.1"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": true,
-      "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "deepmerge",
-      "optional": false,
-      "os": null,
-      "packagePath": "node_modules/deepmerge",
-      "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
-      "version": "4.3.1"
+      "packagePath": "node_modules/dedent-js",
+      "resolved": "https://registry.npmjs.org/dedent-js/-/dedent-js-1.0.1.tgz",
+      "version": "1.0.1"
     },
     {
       "bin": null,
@@ -6995,7 +6732,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-sPAT4pztbu6586/hrhOnMKS17IJrvg12mXiSPSS3W5qDeN2RGgvZ0diZCm31dBbnevfVmujNO3IM2wrS4Y2Rhg==",
+      "integrity": "sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7003,8 +6740,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/devalue",
-      "resolved": "https://registry.npmjs.org/devalue/-/devalue-5.9.4.tgz",
-      "version": "5.9.4"
+      "resolved": "https://registry.npmjs.org/devalue/-/devalue-6.0.4.tgz",
+      "version": "6.0.4"
     },
     {
       "bin": null,
@@ -7029,7 +6766,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-CQPcneEHw/czj32uwQC52nYnax8H4SXt25FCM+LIwGZ49cMIxpOj3bP8wmzcI+Z0HIy5KkClaPhRLfCySzwHPA==",
+      "integrity": "sha512-WpVZsWnSheHBy+fGrO/0duwnbe6ODZH1QyBbjupreSCJGojaBWRncrq+HVeIJ8eHQjEwSJg9hC4yPJyNVOrpqg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7037,8 +6774,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/esrap",
-      "resolved": "https://registry.npmjs.org/esrap/-/esrap-2.4.0.tgz",
-      "version": "2.4.0"
+      "resolved": "https://registry.npmjs.org/esrap/-/esrap-2.4.2.tgz",
+      "version": "2.4.2"
     },
     {
       "bin": null,
@@ -7372,7 +7109,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==",
+      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7380,8 +7117,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/magic-string",
-      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
-      "version": "1.4.5"
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "version": "0.30.21"
     },
     {
       "bin": null,
@@ -7421,11 +7158,33 @@
     },
     {
       "bin": null,
+      "cpu": [
+        "x64",
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
+      "integrity": "sha512-zHxhzKsIFu3elch3eFw69WEUGc79DFhbc3nD/WEOzWL/pFFLZRW13EHnuO0c+0YjncE5uCaS9ICHxOBXkb6vPw==",
+      "libc": null,
+      "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "napi-windows-process-start-time",
+      "optional": true,
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/napi-windows-process-start-time",
+      "resolved": "https://registry.npmjs.org/napi-windows-process-start-time/-/napi-windows-process-start-time-0.1.0.tgz",
+      "version": "0.1.0"
+    },
+    {
+      "bin": null,
       "cpu": null,
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==",
+      "integrity": "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7433,8 +7192,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/obug",
-      "resolved": "https://registry.npmjs.org/obug/-/obug-2.2.1.tgz",
-      "version": "2.2.1"
+      "resolved": "https://registry.npmjs.org/obug/-/obug-3.0.0.tgz",
+      "version": "3.0.0"
     },
     {
       "bin": null,
@@ -7476,7 +7235,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==",
+      "integrity": "sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7484,8 +7243,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/postcss",
-      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
-      "version": "8.5.32"
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.35.tgz",
+      "version": "8.5.35"
     },
     {
       "bin": {
@@ -7495,7 +7254,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==",
+      "integrity": "sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7503,8 +7262,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/prettier",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.9.6.tgz",
-      "version": "3.9.6"
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.3.tgz",
+      "version": "3.10.3"
     },
     {
       "bin": null,
@@ -7512,7 +7271,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-wXvbXMjSvb4C9ENWTHXyd+ihakKCsJ6rJhLP6/8HFNj4GkZr48jqL9PoKsl2sk7SyCZRTnJ7O2TTowUpOxP/KA==",
+      "integrity": "sha512-VgUFSR6+7/KLloVSIgKMwY/9OFxaixY/xsOBUCP95ZKaxSa6JBtLKzq6L1L/Tw6Jc1C7K+op7D1Yu5qD+YdPHA==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7520,8 +7279,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/prettier-plugin-svelte",
-      "resolved": "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-4.1.1.tgz",
-      "version": "4.1.1"
+      "resolved": "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-4.2.0.tgz",
+      "version": "4.2.0"
     },
     {
       "bin": null,
@@ -7542,13 +7301,13 @@
     },
     {
       "bin": {
-        "rolldown": "bin/cli.mjs"
+        "rolldown": "./bin/cli.mjs"
       },
       "cpu": null,
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA==",
+      "integrity": "sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7556,8 +7315,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/rolldown",
-      "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz",
-      "version": "1.2.19"
+      "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
       "bin": null,
@@ -7582,16 +7341,16 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==",
+      "integrity": "sha512-6FtHJEvt+pVMIB9IBY+IcCJ6Z5f1iQnytgyfKMhDKgmzYG+TeH/wx1y3l27rshSbLiSanrR9ffZDrEsmjlQF2g==",
       "libc": null,
-      "license": "BSD-3-Clause",
+      "license": "MIT",
       "lifecycleScripts": {},
-      "name": "source-map-js",
+      "name": "scule",
       "optional": false,
       "os": null,
-      "packagePath": "node_modules/source-map-js",
-      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz",
-      "version": "1.2.2"
+      "packagePath": "node_modules/scule",
+      "resolved": "https://registry.npmjs.org/scule/-/scule-1.3.0.tgz",
+      "version": "1.3.0"
     },
     {
       "bin": null,
@@ -7599,7 +7358,24 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-VT8kSnlEg8069w7AiCcAk3Yf5xvMnrGTagVOmU/OpOLHaHnNqXhWZCH/4EVga/bT/HtWhvE6/fHrXLErx7OnJA==",
+      "integrity": "sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==",
+      "libc": null,
+      "license": "BSD-3-Clause",
+      "lifecycleScripts": {},
+      "name": "source-map-js",
+      "optional": false,
+      "os": null,
+      "packagePath": "node_modules/source-map-js",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.3.0.tgz",
+      "version": "1.3.0"
+    },
+    {
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
+      "integrity": "sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7607,8 +7383,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/svelte",
-      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.56.9.tgz",
-      "version": "5.56.9"
+      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.63.0.tgz",
+      "version": "5.63.0"
     },
     {
       "bin": {
@@ -7618,7 +7394,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-t2scM//ZuVbSY/T2w6FSBw1v9s2NEmh/g+sy1lqtosW5ylBV5AF4wFb1Ts9Kf3MbfPDUDJDZ9L436YT0SPTdvw==",
+      "integrity": "sha512-4r+Oc1KGMGNdlZxOADANFc53Mlqp0mMqo4JCpgAN512EQQ/5HeCZYJLKpFFOc+lBTkBWSJ/zTJ/PhdciMXM2ZQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7626,8 +7402,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/svelte-check",
-      "resolved": "https://registry.npmjs.org/svelte-check/-/svelte-check-4.7.6.tgz",
-      "version": "4.7.6"
+      "resolved": "https://registry.npmjs.org/svelte-check/-/svelte-check-4.8.2.tgz",
+      "version": "4.8.2"
     },
     {
       "bin": null,
@@ -7635,16 +7411,16 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
+      "integrity": "sha512-KY3LJvlReKo/IBvmT87C8NU67plFD/OX6BvQPCA5qbNjsEA7kvp0fe/fOSE4P9BKJSWK5zdGj2SNkyXigbmcpg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
-      "name": "magic-string",
+      "name": "svelte2tsx",
       "optional": false,
       "os": null,
-      "packagePath": "node_modules/svelte/node_modules/magic-string",
-      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
-      "version": "0.30.21"
+      "packagePath": "node_modules/svelte2tsx",
+      "resolved": "https://registry.npmjs.org/svelte2tsx/-/svelte2tsx-0.7.68.tgz",
+      "version": "0.7.68"
     },
     {
       "bin": null,
@@ -7664,32 +7440,14 @@
       "version": "0.2.17"
     },
     {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": false,
-      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
-      "libc": null,
-      "license": "0BSD",
-      "lifecycleScripts": {},
-      "name": "tslib",
-      "optional": true,
-      "os": null,
-      "packagePath": "node_modules/tslib",
-      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
-      "version": "2.9.1"
-    },
-    {
       "bin": {
-        "tsc": "bin/tsc",
-        "tsserver": "bin/tsserver"
+        "tsc": "bin/tsc"
       },
       "cpu": null,
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+      "integrity": "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==",
       "libc": null,
       "license": "Apache-2.0",
       "lifecycleScripts": {},
@@ -7697,8 +7455,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/typescript",
-      "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
-      "version": "6.0.3"
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-7.1.2.tgz",
+      "version": "7.1.2"
     },
     {
       "bin": null,
@@ -7706,7 +7464,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==",
+      "integrity": "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7714,8 +7472,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/undici-types",
-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.18.2.tgz",
-      "version": "7.18.2"
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+      "version": "8.9.0"
     },
     {
       "bin": {
@@ -7725,7 +7483,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==",
+      "integrity": "sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7733,8 +7491,8 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/vite",
-      "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.8.tgz",
-      "version": "8.3.8"
+      "resolved": "https://registry.npmjs.org/vite/-/vite-8.4.6.tgz",
+      "version": "8.4.6"
     },
     {
       "bin": null,
@@ -7742,7 +7500,7 @@
       "dev": true,
       "hasInstallScript": false,
       "installed": true,
-      "integrity": "sha512-ub4okH7Z5KLjb6hDyjqrGXqWtWvoYdU3IGm/NorpgHncKoLTCfRIbvlhBm7r0YstIaQRYlp4yEbFqDcKSzXSSg==",
+      "integrity": "sha512-qbEIDswfXH3x3IYRMScl/bf1AVW0dn7Z8qkr7g7nohkusfuC7tcFa7t5EoTOz60AunosLM9sDrDjHxsX+Up+CQ==",
       "libc": null,
       "license": "MIT",
       "lifecycleScripts": {},
@@ -7750,8 +7508,25 @@
       "optional": false,
       "os": null,
       "packagePath": "node_modules/vitefu",
-      "resolved": "https://registry.npmjs.org/vitefu/-/vitefu-1.1.3.tgz",
-      "version": "1.1.3"
+      "resolved": "https://registry.npmjs.org/vitefu/-/vitefu-1.1.4.tgz",
+      "version": "1.1.4"
+    },
+    {
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
+      "integrity": "sha512-kdjOSJ2lLIn7r1rtrMbbNCHjyMPfRnowdKjBQ+mGq6NAW5QY2bEZC/khaC5OR8svbbjvLEaIXkOq45e2X9BIbQ==",
+      "libc": null,
+      "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "vscode-jsonrpc",
+      "optional": false,
+      "os": null,
+      "packagePath": "node_modules/vscode-jsonrpc",
+      "resolved": "https://registry.npmjs.org/vscode-jsonrpc/-/vscode-jsonrpc-8.2.1.tgz",
+      "version": "8.2.1"
     },
     {
       "bin": null,

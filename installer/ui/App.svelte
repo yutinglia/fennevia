@@ -119,13 +119,13 @@
       <span class="mark" aria-hidden="true">F</span> FENNEVIA
       <span class="tag">SETUP</span>
     </div>
-    <label class="language"
-      >{text.language}<select bind:value={language}
-        ><option value="en">English</option><option value="zh-Hant"
-          >繁體中文</option
-        ></select
-      ></label
-    >
+    <label class="language">
+      {text.language}<select bind:value={language}>
+        <option value="en">English</option><option value="zh-Hant">
+          繁體中文
+        </option>
+      </select>
+    </label>
   </header>
   <main>
     <div class="intro">
@@ -137,9 +137,9 @@
       <section class="panel" aria-labelledby="locations-title">
         <div class="section-heading">
           <h2 id="locations-title">{text.locations}</h2>
-          <button onclick={scan} disabled={busy}
-            >{busy ? text.scanning : text.scan}</button
-          >
+          <button type="button" onclick={scan} disabled={busy}>
+            {busy ? text.scanning : text.scan}
+          </button>
         </div>
         <LocationField
           label={text.firefox}
@@ -159,16 +159,18 @@
           {text}
           browse={() => browse("profile")}
         />
-        <label class="checkbox"
-          ><input type="checkbox" bind:checked={showPaths} />{text.paths}</label
-        >
+        <label class="checkbox">
+          <input type="checkbox" bind:checked={showPaths} />{text.paths}
+        </label>
         <div class="save">
           <button
+            type="button"
             class="primary"
             onclick={save}
             disabled={busy || !firefox || !profile || !!data.savedError}
-            >{text.remember}</button
           >
+            {text.remember}
+          </button>
           <p class="hint">{text.rememberHint}</p>
         </div>
       </section>
@@ -194,29 +196,40 @@
               </p>{/if}
             <div class="actions">
               <button
+                type="button"
                 onclick={() => useSaved(item)}
                 disabled={busy ||
                   !item.firefox.available ||
-                  !item.profile.available}>{text.use}</button
-              ><button
+                  !item.profile.available}
+              >
+                {text.use}
+              </button><button
+                type="button"
                 class="quiet"
                 onclick={() => forget(item.id)}
-                disabled={busy}>{text.forget}</button
+                disabled={busy}
               >
+                {text.forget}
+              </button>
             </div>
           </article>
         {/each}
         {#if data.saved.length || data.savedError}<button
+            type="button"
             class="quiet clear"
             onclick={() => (clearOpen = true)}
-            disabled={busy}>{text.clear}</button
-          >{/if}
+            disabled={busy}
+          >
+            {text.clear}
+          </button>{/if}
         {#if clearOpen}<div class="confirm">
             <p>{text.clearConfirm}</p>
-            <button onclick={clear}>{text.clear}</button><button
+            <button type="button" onclick={clear}>{text.clear}</button><button
+              type="button"
               onclick={() => (clearOpen = false)}
-              >{language === "en" ? "Cancel" : "取消"}</button
             >
+              {language === "en" ? "Cancel" : "取消"}
+            </button>
           </div>{/if}
       </aside>
     </div>

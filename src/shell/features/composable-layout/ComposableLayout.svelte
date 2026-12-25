@@ -200,6 +200,12 @@
   const nodeLabel = (node: ToolbarLayoutNodeSnapshot): string =>
     localizeLayoutNodeLabel(props.localeId, node);
 
+  // Only named editing groups belong in the accessibility tree.
+  const layoutGroup = (label: string | undefined) =>
+    label === undefined
+      ? ({ role: "presentation" } as const)
+      : ({ role: "group", "aria-label": label } as const);
+
   const selectNode = (node: ToolbarLayoutNodeSnapshot): void => {
     if (!props.customizeOpen || props.selectedInstanceId === node.instanceId) {
       return;
@@ -654,31 +660,34 @@
       />
     {:else}
       {@render renderDropSlot(pathKey(parentPath), index, direction)}
-      {@const path = [...parentPath, index]}
-      {@const isBaseContainer = node.instanceId === baseContainerInstanceId}
-      {@const structuralItem = isStructuralItem(node)}
-      {@const dragPreviewKind = structuralItem
-        ? "space"
-        : node.type === "item"
-          ? "control"
-          : "layout"}
-      {@const dragPreviewSize = resolveToolbarWidgetDragPreviewSize(
-        dragPreviewKind,
-        direction,
+      {const path = $derived([...parentPath, index])}
+      {const isBaseContainer = $derived(
+        node.instanceId === baseContainerInstanceId,
+      )}
+      {const structuralItem = $derived(isStructuralItem(node))}
+      {const dragPreviewKind = $derived(
+        structuralItem ? "space" : node.type === "item" ? "control" : "layout",
+      )}
+      {const dragPreviewSize = $derived(
+        resolveToolbarWidgetDragPreviewSize(dragPreviewKind, direction),
       )}
       <div
-        aria-label={props.customizeOpen && !isBaseContainer
-          ? nodeLabel(node)
-          : undefined}
-        class="fennevia-layout-node"
-        class:fennevia-layout-node--base={isBaseContainer}
-        class:fennevia-layout-node--container={node.type === "container"}
-        class:fennevia-layout-node--expanded={node.type === "wrapper" &&
-          node.kind === "expanded"}
-        class:fennevia-layout-node--editing={props.customizeOpen &&
-          !isBaseContainer}
-        class:fennevia-layout-node--special={structuralItem}
-        class:fennevia-layout-node--wrapper={node.type === "wrapper"}
+        {...layoutGroup(
+          props.customizeOpen && !isBaseContainer ? nodeLabel(node) : undefined,
+        )}
+        class={[
+          "fennevia-layout-node",
+          {
+            "fennevia-layout-node--base": isBaseContainer,
+            "fennevia-layout-node--container": node.type === "container",
+            "fennevia-layout-node--expanded":
+              node.type === "wrapper" && node.kind === "expanded",
+            "fennevia-layout-node--editing":
+              props.customizeOpen && !isBaseContainer,
+            "fennevia-layout-node--special": structuralItem,
+            "fennevia-layout-node--wrapper": node.type === "wrapper",
+          },
+        ]}
         data-fennevia-layout-instance={node.instanceId}
         data-fennevia-layout-node=""
         data-fennevia-layout-node-type={node.type}
@@ -713,9 +722,6 @@
               ?.focus({ preventScroll: true });
           }
         }}
-        role={props.customizeOpen && !isBaseContainer
-          ? "group"
-          : "presentation"}
         tabindex="-1"
       >
         {#if props.customizeOpen && !isBaseContainer}
@@ -751,9 +757,9 @@
             <span class="fennevia-layout-drag-image__icon">
               {dragPreviewKind === "space" ? "·" : "⋮⋮"}
             </span>
-            <span class="fennevia-layout-drag-image__label"
-              >{nodeLabel(node)}</span
-            >
+            <span class="fennevia-layout-drag-image__label">
+              {nodeLabel(node)}
+            </span>
           </div>
         {/if}
 
@@ -761,23 +767,31 @@
           <span
             aria-hidden="true"
             class="fennevia-layout-node__structure-label"
-            data-fennevia-layout-structure-label="">{nodeLabel(node)}</span
+            data-fennevia-layout-structure-label=""
           >
+            {nodeLabel(node)}
+          </span>
         {/if}
 
         {#if node.type === "container"}
           <div
-            aria-label={props.customizeOpen
-              ? node.direction === "row"
-                ? translate(props.localeId, "customize.rowDropArea")
-                : translate(props.localeId, "customize.columnDropArea")
-              : undefined}
-            class="fennevia-layout-container"
-            class:fennevia-layout-container--column={node.direction ===
-              "column"}
-            class:fennevia-layout-container--padded={node.padding ===
-              "standard"}
-            class:fennevia-layout-container--row={node.direction === "row"}
+            {...layoutGroup(
+              props.customizeOpen
+                ? node.direction === "row"
+                  ? translate(props.localeId, "customize.rowDropArea")
+                  : translate(props.localeId, "customize.columnDropArea")
+                : undefined,
+            )}
+            class={[
+              "fennevia-layout-container",
+              {
+                "fennevia-layout-container--column":
+                  node.direction === "column",
+                "fennevia-layout-container--padded":
+                  node.padding === "standard",
+                "fennevia-layout-container--row": node.direction === "row",
+              },
+            ]}
             data-fennevia-layout-container={node.direction}
             data-fennevia-layout-base={isBaseContainer
               ? node.direction
@@ -788,28 +802,33 @@
             data-fennevia-window-drag-region=""
             ondragover={(event) => handleDragOver(event, path, node.direction)}
             ondrop={(event) => handleDrop(event, path, node.direction)}
-            role={props.customizeOpen ? "group" : "presentation"}
           >
             {#if props.customizeOpen && node.children.length === 0 && dropPreview?.parentKey !== pathKey(path)}
-              <span class="fennevia-layout-container__placeholder"
-                >{translate(props.localeId, "customize.emptyPanelDrop")}</span
-              >
+              <span class="fennevia-layout-container__placeholder">
+                {translate(props.localeId, "customize.emptyPanelDrop")}
+              </span>
             {/if}
             {@render renderNodes(node.children, path, node.direction)}
           </div>
         {:else if node.type === "wrapper"}
           <div
-            aria-label={props.customizeOpen
-              ? translate(props.localeId, "customize.wrapperDropArea", {
-                  label: nodeLabel(node),
-                })
-              : undefined}
-            class="fennevia-layout-wrapper"
-            class:fennevia-layout-wrapper--center={node.kind === "center"}
-            class:fennevia-layout-wrapper--column={direction === "column"}
-            class:fennevia-layout-wrapper--expanded={node.kind === "expanded"}
-            class:fennevia-layout-wrapper--padding={node.kind === "padding"}
-            class:fennevia-layout-wrapper--row={direction === "row"}
+            {...layoutGroup(
+              props.customizeOpen
+                ? translate(props.localeId, "customize.wrapperDropArea", {
+                    label: nodeLabel(node),
+                  })
+                : undefined,
+            )}
+            class={[
+              "fennevia-layout-wrapper",
+              {
+                "fennevia-layout-wrapper--center": node.kind === "center",
+                "fennevia-layout-wrapper--column": direction === "column",
+                "fennevia-layout-wrapper--expanded": node.kind === "expanded",
+                "fennevia-layout-wrapper--padding": node.kind === "padding",
+                "fennevia-layout-wrapper--row": direction === "row",
+              },
+            ]}
             data-fennevia-layout-drop={dropPreview?.parentKey === pathKey(path)
               ? String(dropPreview.index)
               : undefined}
@@ -821,12 +840,11 @@
             ondrop={node.children.length === 0
               ? (event) => handleDrop(event, path, direction)
               : undefined}
-            role={props.customizeOpen ? "group" : "presentation"}
           >
             {#if props.customizeOpen && node.children.length === 0 && dropPreview?.parentKey !== pathKey(path)}
-              <span class="fennevia-layout-container__placeholder"
-                >{translate(props.localeId, "customize.emptyPanelDrop")}</span
-              >
+              <span class="fennevia-layout-container__placeholder">
+                {translate(props.localeId, "customize.emptyPanelDrop")}
+              </span>
             {/if}
             {@render renderNodes(node.children, path, direction)}
           </div>
@@ -880,19 +898,27 @@
 {/snippet}
 
 <div
-  class="fennevia-layout-surface"
-  class:fennevia-layout-surface--column={rootDirection === "column"}
+  class={[
+    "fennevia-layout-surface",
+    { "fennevia-layout-surface--column": rootDirection === "column" },
+  ]}
 >
   <div
     bind:this={root}
-    aria-label={props.customizeOpen
-      ? translate(props.localeId, "customize.panelLayoutAria", {
-          zone: zoneDisplayName(props.localeId, props.edge),
-        })
-      : undefined}
-    class="fennevia-composable-layout"
-    class:fennevia-composable-layout--column={rootDirection === "column"}
-    class:fennevia-composable-layout--row={rootDirection === "row"}
+    {...layoutGroup(
+      props.customizeOpen
+        ? translate(props.localeId, "customize.panelLayoutAria", {
+            zone: zoneDisplayName(props.localeId, props.edge),
+          })
+        : undefined,
+    )}
+    class={[
+      "fennevia-composable-layout",
+      {
+        "fennevia-composable-layout--column": rootDirection === "column",
+        "fennevia-composable-layout--row": rootDirection === "row",
+      },
+    ]}
     data-fennevia-composable-layout={props.edge}
     inert={props.customizeOpen &&
       props.state?.snapshot.layoutState === "reset-required"}
@@ -906,7 +932,6 @@
     ondragover={(event) =>
       handleDragOver(event, rootDropParentPath, rootDirection)}
     ondrop={(event) => handleDrop(event, rootDropParentPath, rootDirection)}
-    role={props.customizeOpen ? "group" : "presentation"}
     tabindex="-1"
   >
     {#if props.customizeOpen && nodes.length === 0 && dropPreview?.parentKey !== "root"}
@@ -916,12 +941,13 @@
         onclick={selectEmptyPanel}
         onfocus={selectEmptyPanel}
         type="button"
-        >{translate(props.localeId, "customize.emptyPanelDrop")}</button
       >
+        {translate(props.localeId, "customize.emptyPanelDrop")}
+      </button>
     {/if}
     {@render renderNodes(nodes, [], rootDirection)}
-    <output aria-live="polite" class="fennevia-layout-announcement"
-      >{announcement}</output
-    >
+    <output aria-live="polite" class="fennevia-layout-announcement">
+      {announcement}
+    </output>
   </div>
 </div>

@@ -645,7 +645,10 @@ test("the component uses semantic sibling controls and property-safe rendering o
     /aria-selected=\{tab\.selected \|\| tab\.multiselected === true\}/u,
   );
   assert.match(source, /tabindex=\{rovingTabId === tab\.id \? 0 : -1\}/u);
-  assert.match(source, /use:setFaviconSource=\{tab\.faviconUrl\}/u);
+  assert.match(
+    source,
+    /\{@attach fromAction\(setFaviconSource, \(\) => tab\.faviconUrl\)\}/u,
+  );
   assert.match(source, /node\.hidden = true;[\s\S]*?node\.src = nextSource/u);
   assert.match(source, /node\.onload = \(\) => \{\s*node\.hidden = false;/u);
   assert.match(source, /node\.src = nextSource/u);
@@ -912,7 +915,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
     tabSource,
     /props\.tabs\.subscribe[\s\S]*?sourceDragId !== null[\s\S]*?isDraggedTabMissing\(nextState\.tabs, draggingTabId\)[\s\S]*?if \(sourceTabLeftWindow\) \{\s*clearTabDrag\(\);\s*reportAsyncError\(tick\(\)\.then\(releaseSurfaceFocus\)\);/u,
   );
-  assert.match(source, /use:manageTabDragWindow/u);
+  assert.match(source, /\{@attach fromAction\(manageTabDragWindow\)\}/u);
   assert.match(source, /holdExternalDrag\(drag\)/u);
   assert.match(source, /const previewExternalDragAtEnd/u);
   assert.match(
@@ -928,13 +931,13 @@ test("the component uses semantic sibling controls and property-safe rendering o
     /handleWindowDragLeave = \(event: DragEvent\)[\s\S]*?event\.relatedTarget !== null[\s\S]*?clearTabDrag\(\)/u,
   );
   assert.doesNotMatch(source, /targetWindowDragDepth/u);
-  assert.match(source, /view\.addEventListener\("dragenter"[^]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragenter"[^]*true\)/u);
-  assert.match(source, /view\.addEventListener\("dragleave"[^]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragleave"[^]*true\)/u);
+  assert.match(source, /view\.addEventListener\("dragenter"[\s\S]*true\)/u);
+  assert.match(source, /view\.removeEventListener\("dragenter"[\s\S]*true\)/u);
+  assert.match(source, /view\.addEventListener\("dragleave"[\s\S]*true\)/u);
+  assert.match(source, /view\.removeEventListener\("dragleave"[\s\S]*true\)/u);
   assert.match(source, /dataTransfer[\s\S]*mozUserCancelled/u);
-  assert.match(source, /view\.addEventListener\("dragend"[^]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragend"[^]*true\)/u);
+  assert.match(source, /view\.addEventListener\("dragend"[\s\S]*true\)/u);
+  assert.match(source, /view\.removeEventListener\("dragend"[\s\S]*true\)/u);
   assert.match(source, /#fennevia-shell-frame-host/u);
   assert.match(source, /class="fennevia-tab-strip__drop-indicator"/u);
   assert.match(source, /style:inset-block-start/u);

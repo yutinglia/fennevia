@@ -492,9 +492,9 @@
   >
     <header class="fennevia-address-popup__header">
       <div class="fennevia-address-popup__identity">
-        <span class="fennevia-address-popup__brand"
-          >{t("address.productName")}</span
-        >
+        <span class="fennevia-address-popup__brand">
+          {t("address.productName")}
+        </span>
         <span aria-hidden="true" class="fennevia-address-popup__brand-divider"
         ></span>
         <h2 id="fennevia-address-popup-title">{t("address.title")}</h2>
@@ -512,14 +512,18 @@
         onclick={() => requestClose("cancelled")}
         onkeydown={handleCloseKeydown}
         title={t("address.close")}
-        type="button"><FirefoxIcon name="close" /></button
+        type="button"
       >
+        <FirefoxIcon name="close" />
+      </button>
     </header>
 
     <label
       class="fennevia-address-popup__label"
-      for="fennevia-address-popup-input">{t("address.fieldLabel")}</label
+      for="fennevia-address-popup-input"
     >
+      {t("address.fieldLabel")}
+    </label>
     <div class="fennevia-address-popup__field-shell">
       <span aria-hidden="true" class="fennevia-address-popup__glyph">
         <FirefoxIcon name="search" />
@@ -558,11 +562,15 @@
 
     <output
       aria-live="polite"
-      class="fennevia-address-popup__status"
-      class:fennevia-address-popup__status--visible={visuallyExposeStatus}
+      class={[
+        "fennevia-address-popup__status",
+        { "fennevia-address-popup__status--visible": visuallyExposeStatus },
+      ]}
       data-fennevia-address-popup-status=""
-      id="fennevia-address-popup-status">{statusText()}</output
+      id="fennevia-address-popup-status"
     >
+      {statusText()}
+    </output>
 
     <div
       aria-label={t("suggestions.listAria")}
@@ -602,26 +610,26 @@
             {/if}
           </span>
           <span class="fennevia-address-popup__suggestion-copy">
-            <strong dir="auto"
-              >{result.title || t("suggestions.nativeResult")}</strong
-            >
+            <strong dir="auto">
+              {result.title || t("suggestions.nativeResult")}
+            </strong>
             {#if result.description}
               <span dir="auto">{result.description}</span>
             {/if}
           </span>
           <span class="fennevia-address-popup__suggestion-meta">
-            <span class="fennevia-address-popup__suggestion-source"
-              >{getUrlbarSuggestionSourceLabel(result.source, localeId)}</span
-            >
+            <span class="fennevia-address-popup__suggestion-source">
+              {getUrlbarSuggestionSourceLabel(result.source, localeId)}
+            </span>
             {#if result.heuristic}
-              <span class="fennevia-address-popup__suggestion-badge"
-                >{t("suggestions.heuristicBadge")}</span
-              >
+              <span class="fennevia-address-popup__suggestion-badge">
+                {t("suggestions.heuristicBadge")}
+              </span>
             {/if}
             {#if result.execution === "native"}
-              <span class="fennevia-address-popup__suggestion-badge"
-                >{t("suggestions.nativeBadge")}</span
-              >
+              <span class="fennevia-address-popup__suggestion-badge">
+                {t("suggestions.nativeBadge")}
+              </span>
             {/if}
           </span>
         </button>
@@ -676,9 +684,9 @@
         })}
         type="button"
       >
-        <span aria-hidden="true" class="fennevia-address-popup__utility-mark"
-          >{permissions.badge}</span
-        >
+        <span aria-hidden="true" class="fennevia-address-popup__utility-mark">
+          {permissions.badge}
+        </span>
         <span class="fennevia-address-popup__utility-copy">
           <strong>{t("address.statusSitePermissions")}</strong>
         </span>

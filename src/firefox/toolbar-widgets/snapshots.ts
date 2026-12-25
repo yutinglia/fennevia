@@ -296,7 +296,10 @@ export function createToolbarSnapshots({
     try {
       cancelRefresh?.();
       next = buildSnapshot();
-      if (!next) return resetSnapshot();
+      if (!next) {
+        resetSnapshot();
+        return;
+      }
     } catch (error) {
       // The queued change may revoke access. A failed read must not leave
       // the previous snapshot or a partially registered action usable.

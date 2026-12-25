@@ -31,7 +31,11 @@ struct Runtime {
 /// The runtime inventory comes from the reviewed, committed Microsoft CAB pin.
 /// Native application hashes are covered by the release checksum, not a signature.
 pub fn validate(root: &Path) -> Result<BTreeMap<String, File>> {
-    let runtime: Runtime = serde_json::from_str(include_str!("../../../runtime/webview2.json"))?;
+    #[cfg(not(test))]
+    let pin = include_bytes!("../../../runtime/webview2.json").as_slice();
+    #[cfg(test)]
+    let pin = crate::release_fixture::runtime_pin();
+    let runtime: Runtime = serde_json::from_slice(pin)?;
     let manifest: Distribution = serde_json::from_slice(&paths::bounded_read(
         &root.join("INSTALLER-MANIFEST.json"),
         1024 * 1024,
@@ -63,9 +67,7 @@ pub fn validate(root: &Path) -> Result<BTreeMap<String, File>> {
     if manifest.files.len() != expected.len() {
         return Err(Error::InvalidData);
     }
-    if paths::bounded_read(&root.join("WEBVIEW2-INVENTORY.json"), 1024 * 1024)?
-        != include_bytes!("../../../runtime/webview2.json")
-    {
+    if paths::bounded_read(&root.join("WEBVIEW2-INVENTORY.json"), 1024 * 1024)? != pin {
         return Err(Error::Conflict);
     }
     let mut verified = BTreeMap::new();

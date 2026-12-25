@@ -339,8 +339,7 @@ export function mountShellApp({
     windowDragCandidate = undefined;
     shell.setWindowDragActive(false);
     if (
-      candidate &&
-      candidate.edge &&
+      candidate?.edge &&
       !cancelled &&
       !hasWindowDragMoved(
         candidate.position,

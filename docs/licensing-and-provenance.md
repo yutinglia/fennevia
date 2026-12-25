@@ -145,9 +145,13 @@ It found:
   artifact, with its complete MIT notice already generated and installed;
 - all other npm packages confined to development/CI hosts.
 
-The exact current runtime entry is in `THIRD_PARTY_NOTICES.md`. Future findings
-must update that inventory; this audit is not a permanent assertion about later
-commits.
+The current Firefox bundle uses `svelte@5.63.0` and carries its MIT license
+in `THIRD_PARTY_NOTICES.txt`. The installer frontend embeds the same Svelte
+version and `@tauri-apps/api@2.13.0`. Its `INSTALLER-NOTICES.txt` includes
+both packages' license files. Keep the
+[repository inventory](../THIRD_PARTY_NOTICES.md) and
+[toolchain review](dependency-reviews/2026-12-toolchain.md) in sync with
+both lockfiles and the generated notices.
 
 ## 9. Name and branding
 

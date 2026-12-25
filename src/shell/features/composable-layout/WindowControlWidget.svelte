@@ -73,8 +73,10 @@
 
 <button
   aria-label={translate(props.localeId, labelKey)}
-  class="fennevia-control fennevia-window-controls__button fennevia-layout-control"
-  class:fennevia-window-controls__close={props.id === "close-window"}
+  class={[
+    "fennevia-control fennevia-window-controls__button fennevia-layout-control",
+    { "fennevia-window-controls__close": props.id === "close-window" },
+  ]}
   data-fennevia-window-control={action}
   disabled={props.customizeOpen}
   onclick={activate}

@@ -39,6 +39,27 @@ include the generated artifacts and manifest. Never edit installed output
 by hand. Use `bun run verify` for broad root checks. Reuse passing results
 when the relevant inputs are unchanged. Keep coverage meaningful.
 
+### TypeScript and Svelte checks
+
+Both Bun projects pin TypeScript 7.1.2. Run `bun run typecheck` at the root
+and `bun run check` in `installer/`. The Svelte checks use the official
+content mapper for the components in each project. The root also checks its
+tool scripts with the native TypeScript compiler. Keep both configurations
+on the same compiler version. The [toolchain review](dependency-reviews/2026-12-toolchain.md)
+documents the native packages and their trust boundary.
+
+When upgrading an existing checkout from TypeScript 6, Bun can leave
+obsolete `tsserver` launchers in either `node_modules/.bin` directory.
+If the inventory reports `FENNEVIA_DEPENDENCY_AUDIT_SHIMS_INVALID`, move
+the affected generated `node_modules` directory aside. Repeat the
+[frozen install](../installer/README.md) in the corresponding project root.
+
+Run `bun run lint` in each project. Both commands use the root
+[Biome configuration](../biome.json). Keep full Svelte parsing enabled.
+The [Firefox boundary tests](../tests/firefox-boundary.test.mjs) exercise
+the linter against forbidden imports, globals and properties in both
+TypeScript and Svelte. Prettier remains the formatter.
+
 ### Windows CI
 
 [CI](../.github/workflows/ci.yml) always reports the same Windows check.
@@ -65,19 +86,20 @@ The [CodeQL workflow](../.github/workflows/codeql.yml) uses GitHub's
 advanced setup. On pull requests targeting `main` and pushes to `main`,
 it shares the Windows CI change selection. Known documentation and browser
 changes run the Actions and JavaScript/TypeScript analyses. All other changes
-also run Rust and C#. The native installer lives under `installer/`, while
-the C# launcher lives at [FenneviaSetup.cs](../scripts/gui/FenneviaSetup.cs).
-The Windows installer contract tests still run for browser packages.
+also run Rust. The native installer lives under `installer/`. The retirement
+of the C# launcher removed the last standalone C# source. Restore that
+analysis if C# returns. Windows installer contract tests still run for
+browser packages.
 
-Missing history, unknown inputs and failed selection trigger all four
+Missing history, unknown inputs and failed selection trigger all three
 analyses. A selection failure still fails the workflow. Weekly runs and
-**Run workflow** on the Actions page always scan all four languages. Check
+**Run workflow** on the Actions page always scan all three languages. Check
 the jobs selected for that run before interpreting a missing language in
 GitHub's comparison with the base branch.
 
 Keep [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
 enabled. GitHub's default setup blocks uploads from a custom CodeQL workflow.
-Update the two `github/codeql-action` pins together and verify all four
+Update the two `github/codeql-action` pins together and verify all three
 uploads after a change. The action runs only on GitHub's runners and adds
 no code to the package.
 

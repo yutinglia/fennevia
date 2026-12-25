@@ -1847,6 +1847,11 @@ Evidence: `docs/research/firefox-154-stable-transition.md`.
 setup wizard; partially supersedes ADR-040's "not a graphical installer" and
 unconditional "not a self-elevating helper" clauses
 
+**Superseded in part by ADR-097.** The native Rust/Tauri installer replaced
+the C# launcher and its EXE elevation protocol. Current builds omit the
+launcher source and compiler step. The [WinForms script](../scripts/fennevia-gui.ps1)
+remains available as a manual fallback in extracted releases.
+
 Ship `FenneviaSetup.exe` at the extracted release root as the recommended
 end-user entry. The executable is a tiny STA launcher compiled during release
 packaging with Roslyn `csc /deterministic` when Visual Studio 2022 is present,
@@ -4411,6 +4416,11 @@ UAC continuation，使用 Windows `runas` 啟動同一 worker，不啟動提權 
 證據與未執行列見 `docs/research/tauri-installer-transactions-validation.md`。
 
 ## ADR-097: 原生發行安裝器、離線 runtime 與共用位置保存
+
+2026-12-25 更新。現行發行包只接受完整的原生安裝器，已移除舊 C# 啟動器。
+WinForms 手動備援經使用者確認後，由系統 Windows PowerShell 啟動同一份已驗證的
+GUI 腳本。以下版本和檔案數保留原始決策紀錄，現行釘選與授權見
+[十二月工具鏈審查](dependency-reviews/2026-12-toolchain.md)。
 
 **Status:** Accepted，2026-11-09。擁有者要求完成可用的 Tauri 安裝器，並追加
 PowerShell 掃描／記住位置、同步文件及檢查通過後直接推送 main。這是實作整合，

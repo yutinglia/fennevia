@@ -57,7 +57,6 @@ test("native sources and build inputs keep all CodeQL languages even under brows
   for (const input of [
     "installer/src-tauri/build.rs",
     "installer/src-tauri/tauri.conf.json",
-    "scripts/gui/FenneviaSetup.cs",
     "scripts/lib/FenneviaRelease.psm1",
     "src/new.rs",
     "src/new.cs",

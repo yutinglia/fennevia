@@ -72,9 +72,9 @@
   aria-busy={busy}
   data-fennevia-settings-transfer=""
 >
-  <legend class="fennevia-customize__heading"
-    >{t("customize.settings.heading")}</legend
-  >
+  <legend class="fennevia-customize__heading">
+    {t("customize.settings.heading")}
+  </legend>
   <p class="fennevia-customize__interaction-help">
     {t("customize.settings.help")}
   </p>
@@ -85,8 +85,10 @@
       disabled={busy || preview !== null}
       onclick={() =>
         void run({ type: "export", title: t("customize.settings.export") })}
-      type="button">{t("customize.settings.export")}</button
+      type="button"
     >
+      {t("customize.settings.export")}
+    </button>
     <button
       bind:this={importButton}
       class="fennevia-control"
@@ -97,8 +99,10 @@
           type: "prepare-import",
           title: t("customize.settings.import"),
         })}
-      type="button">{t("customize.settings.import")}</button
+      type="button"
     >
+      {t("customize.settings.import")}
+    </button>
   </div>
   {#if preview}
     <div
@@ -132,16 +136,20 @@
           disabled={busy}
           onclick={() => void cancel()}
           type="button"
-          use:focusOnMount>{t("customize.settings.cancel")}</button
+          {@attach focusOnMount}
         >
+          {t("customize.settings.cancel")}
+        </button>
         <button
           class="fennevia-control"
           data-fennevia-settings-apply=""
           disabled={busy}
           onclick={() =>
             preview && void run({ type: "apply-import", token: preview.token })}
-          type="button">{t("customize.settings.apply")}</button
+          type="button"
         >
+          {t("customize.settings.apply")}
+        </button>
       </div>
     </div>
   {/if}
@@ -149,6 +157,7 @@
     class="fennevia-customize__interaction-help"
     aria-live="polite"
     data-fennevia-settings-result=""
-    >{busy ? t("customize.settings.working") : message}</output
   >
+    {busy ? t("customize.settings.working") : message}
+  </output>
 </fieldset>

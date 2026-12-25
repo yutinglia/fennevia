@@ -51,6 +51,7 @@
     aria-label={translate(props.localeId, "nav.private")}
     class="fennevia-navigation__private fennevia-layout-private"
     data-fennevia-private-indicator=""
+    role="img"
   >
     <FirefoxIcon name="private" />
     <span>{translate(props.localeId, "nav.private")}</span>

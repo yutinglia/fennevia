@@ -96,8 +96,10 @@
     defaultMark: string,
     dataName: string,
   )}
-    {@const current = props.style[key]}
-    {@const customSelected = current !== "" && !presets.includes(current)}
+    {const current = $derived(props.style[key])}
+    {const customSelected = $derived(
+      current !== "" && !presets.includes(current),
+    )}
     <div
       class="fennevia-customize__style-row"
       role="group"
@@ -116,14 +118,18 @@
           onclick={() => setStyleColor(key, color)}
           style:background-color={color === "" ? undefined : color}
           title={color === "" ? t("customize.colorDefaultTitle") : color}
-          type="button">{color === "" ? defaultMark : ""}</button
+          type="button"
         >
+          {color === "" ? defaultMark : ""}
+        </button>
       {/each}
       <label class="fennevia-customize__color-wrap">
         <input
           aria-label={t("customize.colorCustomAria", { label })}
-          class="fennevia-customize__color"
-          class:fennevia-customize__color--custom={customSelected}
+          class={[
+            "fennevia-customize__color",
+            { "fennevia-customize__color--custom": customSelected },
+          ]}
           data-fennevia-customize-color-input={dataName}
           oninput={(event) => setStyleColor(key, event.currentTarget.value)}
           title={t("customize.colorSwatchCustom")}
@@ -146,8 +152,10 @@
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-theme={theme}
         onclick={() => setStyle({ theme })}
-        type="button">{themeLabel(theme)}</button
+        type="button"
       >
+        {themeLabel(theme)}
+      </button>
     {/each}
   </div>
 
@@ -197,17 +205,19 @@
     role="group"
     aria-label={t("customize.styleRadius")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelCorners")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelCorners")}
+    </span>
     {#each radiusPresets as radius (radius)}
       <button
         aria-pressed={props.style.radius === radius}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-radius={radius}
         onclick={() => setStyle({ radius })}
-        type="button">{radius}px</button
+        type="button"
       >
+        {radius}px
+      </button>
     {/each}
   </div>
 
@@ -216,17 +226,19 @@
     role="group"
     aria-label={t("customize.styleBlur")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelBlur")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelBlur")}
+    </span>
     {#each blurPresets as blur (blur)}
       <button
         aria-pressed={props.style.blur === blur}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-blur={blur}
         onclick={() => setStyle({ blur })}
-        type="button">{blur}px</button
+        type="button"
       >
+        {blur}px
+      </button>
     {/each}
   </div>
 
@@ -235,17 +247,19 @@
     role="group"
     aria-label={t("customize.styleOpacity")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelOpacity")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelOpacity")}
+    </span>
     {#each opacityPresets as surfaceOpacity (surfaceOpacity)}
       <button
         aria-pressed={props.style.surfaceOpacity === surfaceOpacity}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-opacity={surfaceOpacity}
         onclick={() => setStyle({ surfaceOpacity })}
-        type="button">{surfaceOpacity}%</button
+        type="button"
       >
+        {surfaceOpacity}%
+      </button>
     {/each}
   </div>
 
@@ -254,17 +268,19 @@
     role="group"
     aria-label={t("customize.styleSaturation")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelSaturate")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelSaturate")}
+    </span>
     {#each saturationPresets as saturation (saturation)}
       <button
         aria-pressed={props.style.saturation === saturation}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-saturation={saturation}
         onclick={() => setStyle({ saturation })}
-        type="button">{saturation}%</button
+        type="button"
       >
+        {saturation}%
+      </button>
     {/each}
   </div>
 
@@ -273,17 +289,19 @@
     role="group"
     aria-label={t("customize.styleShadow")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelShadow")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelShadow")}
+    </span>
     {#each shadowPresets as shadow (shadow)}
       <button
         aria-pressed={props.style.shadow === shadow}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-shadow={shadow}
         onclick={() => setStyle({ shadow })}
-        type="button">{shadow}</button
+        type="button"
       >
+        {shadow}
+      </button>
     {/each}
   </div>
 
@@ -292,17 +310,19 @@
     role="group"
     aria-label={t("customize.styleFontSize")}
   >
-    <span class="fennevia-customize__style-label"
-      >{t("customize.labelSize")}</span
-    >
+    <span class="fennevia-customize__style-label">
+      {t("customize.labelSize")}
+    </span>
     {#each fontSizePresets as fontSize (fontSize)}
       <button
         aria-pressed={props.style.fontSize === fontSize}
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-font-size={fontSize}
         onclick={() => setStyle({ fontSize })}
-        type="button">{fontSize}px</button
+        type="button"
       >
+        {fontSize}px
+      </button>
     {/each}
   </div>
 
@@ -311,7 +331,9 @@
       class="fennevia-control fennevia-customize__reset"
       data-fennevia-customize-reset-style=""
       onclick={() => resetStyle()}
-      type="button">{t("customize.resetStyle")}</button
+      type="button"
     >
+      {t("customize.resetStyle")}
+    </button>
   </div>
 </section>

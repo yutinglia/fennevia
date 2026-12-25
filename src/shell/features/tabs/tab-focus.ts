@@ -35,8 +35,8 @@ export function createTabFocus(
   }
 
   function scrollTab(tabId: string | undefined, focus = false) {
-    const button = tabId && buttons.get(tabId);
-    if (!button || !button.isConnected) return;
+    const button = tabId ? buttons.get(tabId) : undefined;
+    if (!button?.isConnected) return;
     if (focus) button.focus({ preventScroll: true });
     button.scrollIntoView({ block: "nearest", inline: "nearest" });
   }

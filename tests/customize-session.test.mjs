@@ -25,7 +25,7 @@ function createFrame() {
 
 function createScheduler() {
   let nextId = 1;
-  let now = 0;
+  const now = 0;
   const tasks = new Map();
 
   return {

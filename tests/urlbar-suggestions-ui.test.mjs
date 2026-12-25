@@ -122,7 +122,7 @@ test("address popup keeps search primary and Firefox handoffs compact", async ()
   assert.match(component, /fennevia-address-popup__private/u);
   assert.match(
     component,
-    /class:fennevia-address-popup__status--visible=\{visuallyExposeStatus\}/u,
+    /"fennevia-address-popup__status--visible": visuallyExposeStatus/u,
   );
   assert.match(component, /fennevia-address-popup__suggestion-source/u);
   assert.match(component, /fennevia-address-popup__suggestion-badge/u);

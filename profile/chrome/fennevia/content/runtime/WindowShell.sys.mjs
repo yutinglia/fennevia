@@ -157,8 +157,7 @@ const validateInsertionPoints = (window) => {
 
   const body = document.body;
   if (
-    !body ||
-    body.localName !== "body" ||
+    body?.localName !== "body" ||
     body.namespaceURI !== XHTML_NAMESPACE ||
     body.parentElement !== root
   ) {

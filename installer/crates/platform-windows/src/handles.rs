@@ -167,7 +167,7 @@ impl HeldFile {
         let mut aligned = vec![0usize; length.div_ceil(size_of::<usize>())];
         unsafe {
             let info = aligned.as_mut_ptr().cast::<FILE_RENAME_INFORMATION>();
-            (*info).Anonymous.ReplaceIfExists = false;
+            (*info).Anonymous.ReplaceIfExists = u8::from(false);
             (*info).RootDirectory = parent.0.as_raw_handle();
             (*info).FileNameLength = ((name.len() - 1) * 2) as u32;
             ptr::copy_nonoverlapping(name.as_ptr(), (*info).FileName.as_mut_ptr(), name.len());
@@ -189,7 +189,9 @@ impl HeldFile {
     }
     pub fn remove(self) -> Result<()> {
         unsafe {
-            let info = FILE_DISPOSITION_INFO { DeleteFile: true };
+            let info = FILE_DISPOSITION_INFO {
+                DeleteFile: u8::from(true),
+            };
             if SetFileInformationByHandle(
                 self.0.as_raw_handle(),
                 FileDispositionInfo,
