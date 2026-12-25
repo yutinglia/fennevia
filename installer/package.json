@@ -5,20 +5,19 @@
   "type": "module",
   "license": "MPL-2.0",
   "engines": {
-    "node": "24.18.0",
-    "npm": "11.16.0"
+    "bun": "1.5.0"
   },
   "scripts": {
-    "build": "node scripts/generate-icon.mjs && vite build",
-    "build:native": "npm run build && node scripts/build-native.mjs",
-    "package:native": "npm run build && node scripts/prepare-distribution.mjs",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node --test tests/*.test.mjs",
-    "lint": "node ../node_modules/eslint/bin/eslint.js ui scripts/*.mjs tests/*.mjs *.js *.ts",
-    "smoke:native": "node scripts/smoke-native.mjs",
-    "verify": "npm run format:check && npm run lint && npm run check && npm test && npm audit --audit-level=moderate && npm run build",
-    "format:check": "prettier --check ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json",
-    "format": "prettier --write ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json"
+    "build": "bun --no-install --no-env-file scripts/generate-icon.mjs && bun --bun vite build",
+    "build:native": "bun run build && bun --no-install --no-env-file scripts/build-native.mjs",
+    "package:native": "bun run build && bun --no-install --no-env-file scripts/prepare-distribution.mjs",
+    "check": "bun --bun svelte-check --tsconfig ./tsconfig.json",
+    "test": "bun --no-install --no-env-file test --isolate --timeout=15000 ./tests",
+    "lint": "bun --no-install --no-env-file ../node_modules/eslint/bin/eslint.js ui scripts/*.mjs tests/*.mjs *.js *.ts",
+    "smoke:native": "bun --no-install --no-env-file scripts/smoke-native.mjs",
+    "verify": "bun run format:check && bun run lint && bun run check && bun run test && bun audit --audit-level=moderate && bun run build",
+    "format:check": "bun --bun prettier --check ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json",
+    "format": "bun --bun prettier --write ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.4"
@@ -32,5 +31,7 @@
     "svelte-check": "4.7.6",
     "typescript": "6.0.3",
     "vite": "8.3.8"
-  }
+  },
+  "packageManager": "bun@1.5.0",
+  "trustedDependencies": []
 }

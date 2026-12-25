@@ -228,7 +228,9 @@ detach, and cross-window transfer on Firefox 154.0.1. The complete ordinary
 final probe cleanup. Private-window and complete Browser Console rows remain
 pending in `docs/testing-and-recovery.md` §6.1.
 
-Use focused checks for ordinary shell work and Windows CI for merging.
+Use [focused Bun tests](../docs/development-workflow.md#local-checks) for ordinary
+shell work and Windows CI for merging. The current root check is `bun run verify`.
+Earlier command names and coverage figures below record the tools used at each milestone.
 For owner builds, follow the [personal prerelease checklist](../docs/testing-and-recovery.md#personal-prereleases)
 under ADR-100.
 

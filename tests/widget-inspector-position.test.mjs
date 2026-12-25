@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import { resolveWidgetInspectorPosition } from "../src/shell/features/composable-layout/widget-inspector-position.ts";
 

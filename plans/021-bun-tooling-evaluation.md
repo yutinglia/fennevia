@@ -1,5 +1,13 @@
 # 021 · Evaluate Bun for Windows development
 
+**Follow-up, 2026-12-25.** The owner selected a complete switch after a
+second trial on `9a6fea1`. Both test loaders were replaced, native Bun
+tests passed the case comparison, and the source sets in the Node and
+Bun coverage reports matched. The counts differed, so the new gate checks
+aggregate LCOV totals. See [ADR-101](../docs/architecture-decisions.md#adr-101-use-bun-for-javascript-development-and-windows-ci)
+and the [Bun 1.5.0 review](../docs/dependency-reviews/bun-1.5.0.md).
+The rest of this document preserves the earlier pilot and proposal.
+
 **Proposed, 2026-12-25.** Keep Node 24.18.0 and npm 11.16.0 as the
 supported toolchain. A Bun installer pilot is feasible. Adopting it would
 require a reviewed change to dependency verification. Replacing the test

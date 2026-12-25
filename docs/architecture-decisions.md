@@ -4553,3 +4553,23 @@ The previous releases' individual exceptions remain historical. A change to
 testing cadence does not grant publication permission or expand support.
 Windows CI, security reviews, privacy, native ownership, fail-open recovery,
 installer safeguards, licensing and verified publication remain in force.
+
+## ADR-101: Use Bun for JavaScript development and Windows CI
+
+Accepted 2026-12-25 at the owner's request. The [evaluation](../plans/021-bun-tooling-evaluation.md)
+identified two Node loader hooks, the installed dependency inventory and
+coverage accounting as migration risks. Use one pinned runtime for both
+JavaScript projects, keeping independent locks so the installer can still
+build in the second release tree. Retain the existing Vite, Svelte, Rust
+and PowerShell boundaries. Firefox executes the same package format.
+
+Use explicit local imports and a temporary test module tree for teardown
+injection. Bun runs test files with separate globals in four workers.
+Count executed lines and functions across both production source trees
+using LCOV. A per-file percentage average would change the acceptance
+criteria. Keep both aggregate floors at 80% and reject incomplete reports.
+Node-compatible standard library imports remain supported by Bun.
+
+The [dependency review](dependency-reviews/bun-1.5.0.md) records the
+Windows shims and the checks required on upgrades. Prior release evidence
+continues to describe the toolchain used for those artifacts.

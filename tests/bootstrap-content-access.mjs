@@ -11,7 +11,7 @@ function readArguments(argv) {
 
   if (argv.length % 2 !== 0) {
     throw new Error(
-      "Usage: node tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
+      "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
     );
   }
 
@@ -24,7 +24,7 @@ function readArguments(argv) {
       options.has(name)
     ) {
       throw new Error(
-        "Usage: node tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
+        "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
       );
     }
     options.set(name, value);

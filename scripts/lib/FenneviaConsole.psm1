@@ -366,15 +366,15 @@ function Initialize-FenneviaConsoleHooks {
         }
         if (-not $resolved.ContainsKey("InvokeBuild")) {
             $resolved["InvokeBuild"] = {
-                $npm = Get-Command npm -ErrorAction SilentlyContinue
-                if ($null -eq $npm) {
-                    throw "npm was not found. Select the Node.js version from .nvmrc before building."
+                $bun = Get-Command bun -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($null -eq $bun) {
+                    throw "Install the Bun version in .bun-version before building."
                 }
                 Push-Location -LiteralPath $PackageRoot
                 try {
-                    & $npm.Source run build
+                    & $bun.Source --no-install --no-env-file run --bun build
                     if ($LASTEXITCODE -ne 0) {
-                        throw "npm run build failed."
+                        throw "Bun build script failed."
                     }
                 }
                 finally {
@@ -840,7 +840,7 @@ function Invoke-FenneviaConsole {
                 else {
                     Ensure-FenneviaConsoleDevelopmentTargets -Session $session -Hooks $resolvedHooks
                     if ($choice -eq "update") {
-                        $buildFirst = Read-FenneviaConsoleConfirmation -QuestionId "build-first" -Title "Run npm run build before Update?" -Reader $Reader
+                        $buildFirst = Read-FenneviaConsoleConfirmation -QuestionId "build-first" -Title "Build with Bun before Update?" -Reader $Reader
                         if ($buildFirst) {
                             Invoke-FenneviaConsoleHook -Hooks $resolvedHooks -Name "InvokeBuild"
                         }

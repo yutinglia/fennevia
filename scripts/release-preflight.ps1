@@ -38,6 +38,19 @@ function Invoke-FenneviaReleaseCommand {
     }
 }
 
+function Install-FenneviaReleaseDependencies {
+    param([Parameter(Mandatory)] [string] $Directory)
+
+    # A frozen install alone can migrate another manager's lock in memory.
+    if (-not (Test-Path -LiteralPath (Join-Path $Directory 'bun.lock') -PathType Leaf)) {
+        throw 'Release builds require a committed bun.lock in each dependency tree.'
+    }
+    Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments @(
+        'install', '--cwd', $Directory, '--frozen-lockfile', '--ignore-scripts',
+        '--no-env-file', '--linker=hoisted', '--backend=copyfile'
+    ) -FailureMessage 'Frozen Bun dependency installation failed.'
+}
+
 function Get-FenneviaReleaseGitStatus {
     [CmdletBinding()]
     param(
@@ -98,18 +111,26 @@ if ($RequireAnnotatedTag) {
     }
 }
 
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$bunVersion = (Get-Content -Raw -LiteralPath (Join-Path $canonicalRepository '.bun-version')).Trim()
+$actualVersion = & $bun.Source --version
+if ($LASTEXITCODE -ne 0 -or $actualVersion -cne $bunVersion) {
+    throw 'Release preflight requires the exact Bun version in .bun-version.'
+}
+$execute = @('--no-install', '--no-env-file')
+$run = $execute + @('run', '--bun')
 Push-Location $canonicalRepository
 try {
     if (-not $SkipDependencyInstall) {
-        Invoke-FenneviaReleaseCommand -FilePath "npm" -Arguments @("ci", "--ignore-scripts", "--no-fund") -FailureMessage "The exact dependency installation failed."
-        Invoke-FenneviaReleaseCommand -FilePath "npm" -Arguments @('--prefix', 'installer', 'ci', '--ignore-scripts', '--no-fund') -FailureMessage 'Installer dependency installation failed.'
+        Install-FenneviaReleaseDependencies $canonicalRepository
+        Install-FenneviaReleaseDependencies (Join-Path $canonicalRepository 'installer')
     }
     if (-not $SkipProjectVerification) {
-        Invoke-FenneviaReleaseCommand -FilePath "npm" -Arguments @("run", "verify") -FailureMessage "The project verification suite failed."
-        Invoke-FenneviaReleaseCommand -FilePath "npm" -Arguments @('--prefix', 'installer', 'run', 'verify') -FailureMessage 'Installer verification failed.'
+        Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($run + 'verify') -FailureMessage "The project verification suite failed."
+        Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($run + @('--cwd', 'installer', 'verify')) -FailureMessage 'Installer verification failed.'
     }
     else {
-        Invoke-FenneviaReleaseCommand -FilePath "npm" -Arguments @('--prefix', 'installer', 'run', 'build') -FailureMessage 'Installer embedded asset build failed.'
+        Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($run + @('--cwd', 'installer', 'build')) -FailureMessage 'Installer embedded asset build failed.'
     }
 }
 finally {
@@ -135,13 +156,13 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($sourceArchive, $secondSource)
     $secondInstaller = Join-Path $secondSource 'installer'
-    Invoke-FenneviaReleaseCommand -FilePath 'npm' -Arguments @('--prefix', $secondInstaller, 'ci', '--ignore-scripts', '--no-fund') -FailureMessage 'Second installer dependencies failed.'
-    Invoke-FenneviaReleaseCommand -FilePath 'npm' -Arguments @('--prefix', $secondInstaller, 'run', 'build') -FailureMessage 'Second embedded frontend failed.'
+    Install-FenneviaReleaseDependencies $secondInstaller
+    Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($run + @('--cwd', $secondInstaller, 'build')) -FailureMessage 'Second embedded frontend failed.'
     $originalTarget = $env:CARGO_TARGET_DIR
     Push-Location (Join-Path $canonicalRepository 'installer')
     try {
         $env:CARGO_TARGET_DIR = Join-Path $canonicalOutput 'cargo-first'
-        Invoke-FenneviaReleaseCommand -FilePath 'node' -Arguments @('scripts/prepare-distribution.mjs', $nativeFirst) -FailureMessage 'First native build failed.'
+        Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($execute + @('scripts/prepare-distribution.mjs', $nativeFirst)) -FailureMessage 'First native build failed.'
         $env:CARGO_TARGET_DIR = Join-Path $canonicalOutput 'cargo-second'
         $runtimePin = Get-Content -Raw (Join-Path $canonicalRepository 'installer/runtime/webview2.json') | ConvertFrom-Json
         $cabName = "webview2-$($runtimePin.version)-x64.cab"
@@ -150,7 +171,7 @@ try {
         # The second packaging process independently verifies the copied CAB.
         Push-Location $secondInstaller
         try {
-            Invoke-FenneviaReleaseCommand -FilePath 'node' -Arguments @('scripts/prepare-distribution.mjs', $nativeSecond) -FailureMessage 'Second native build failed.'
+            Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($execute + @('scripts/prepare-distribution.mjs', $nativeSecond)) -FailureMessage 'Second native build failed.'
         } finally { Pop-Location }
     } finally { $env:CARGO_TARGET_DIR = $originalTarget; Pop-Location }
     $first = New-FenneviaReleaseArtifacts -RepositoryRoot $canonicalRepository -OutputDirectory $firstOutput -SourceCommit $sourceCommit -ExpectedTag $tag -NativeInstallerDirectory $nativeFirst
@@ -189,7 +210,7 @@ try {
         Write-Output 'event=native.smoke status=not-run reason=elevated-build-host'
     }
     else {
-        Invoke-FenneviaReleaseCommand -FilePath 'node' -Arguments @((Join-Path $canonicalRepository 'installer/scripts/smoke-native.mjs'), (Join-Path $extractedPackage 'FenneviaSetup.exe')) -FailureMessage 'The extracted native installer smoke failed.'
+        Invoke-FenneviaReleaseCommand -FilePath $bun.Source -Arguments ($execute + @((Join-Path $canonicalRepository 'installer/scripts/smoke-native.mjs'), (Join-Path $extractedPackage 'FenneviaSetup.exe'))) -FailureMessage 'The extracted native installer smoke failed.'
         $nativeSmokeStatus = 'passed'
     }
 }

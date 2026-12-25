@@ -3,7 +3,7 @@ import { createEdgeShellController } from "../src/app/edge-surfaces.ts";
 import { invokeBrowserToolPopup } from "../src/shell/browser-tool-host.ts";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import test from "node:test";
+import { test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(

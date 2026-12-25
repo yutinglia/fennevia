@@ -6,16 +6,20 @@ import {
 } from "../bridge-boundary.ts";
 import {
   ADOPTED_PANEL_POSITION,
+  EXTENSION_WIDGET_SUFFIX,
   PANEL_SHOWN_TIMEOUT_MS,
   WIDGET_VIEW_PANEL_ID,
   createToolbarWidgetsError,
   isFunction,
+  isExtensionWidgetId,
   isMenuPopupElement,
   isNativeRecord,
   isNodeConnected,
   isPanelElement,
   readCustomizableUi,
   readAttribute,
+  readExtensionActionButton,
+  readNodeDisabled,
   readShowSubView,
   querySelectorOn,
   type NativeMenuPopup,
@@ -68,7 +72,8 @@ export function createToolbarWidgetPopupActions({
 }>): ToolbarWidgetPopupActions {
   let heldPanel: NativePanel | null = null;
   let heldPanelHandle = "";
-  let pendingViewWaiter: PendingPanelWaiter | null = null;
+  type ViewWaiter = PendingPanelWaiter & { anchor?: NativeRecord };
+  let pendingViewWaiter: ViewWaiter | null = null;
   let pendingViewHandle = "";
   let pendingNodeInvoke: Readonly<{
     anchor: NativeRecord;
@@ -175,6 +180,12 @@ export function createToolbarWidgetPopupActions({
     }
   };
 
+  const matchesPendingView = (popup: NativeRecord): boolean =>
+    pendingViewWaiter !== null &&
+    popup.id === WIDGET_VIEW_PANEL_ID &&
+    (!pendingViewWaiter.anchor ||
+      nodeContains(pendingViewWaiter.anchor, popup.anchorNode));
+
   const onPopupShown = (event: unknown): void => {
     if (isDisposed()) {
       return;
@@ -183,9 +194,7 @@ export function createToolbarWidgetPopupActions({
     if (!popup || !isPanelElement(popup)) {
       return;
     }
-    const popupId = typeof popup.id === "string" ? popup.id : "";
-
-    if (pendingViewWaiter && popupId === WIDGET_VIEW_PANEL_ID) {
+    if (matchesPendingView(popup)) {
       const handle = pendingViewHandle;
       clearPendingViewWaiter(true);
       pendingViewHandle = "";
@@ -227,19 +236,22 @@ export function createToolbarWidgetPopupActions({
       releaseHeldPanel();
       return;
     }
-    const popupId = typeof popup.id === "string" ? popup.id : "";
-    if (pendingViewWaiter && popupId === WIDGET_VIEW_PANEL_ID) {
+    if (matchesPendingView(popup)) {
       // A failed open removes the transient panel before it is shown.
       clearPendingViewWaiter(false);
       pendingViewHandle = "";
     }
   };
 
-  const waitForViewPanel = (handle: string): Promise<boolean> => {
+  const waitForViewPanel = (
+    handle: string,
+    anchor?: NativeRecord,
+  ): Promise<boolean> => {
     const ownerWindow = requireWindow();
     clearPendingViewWaiter(false);
     return new Promise((resolve) => {
-      const waiter: PendingPanelWaiter = {
+      const waiter: ViewWaiter = {
+        anchor,
         resolve,
         timeoutHandle: undefined,
       };
@@ -366,13 +378,67 @@ export function createToolbarWidgetPopupActions({
     });
   };
 
+  // Firefox's onBeforeCommand sets the click metadata and decides whether
+  // the action has a view. Redirect only this synchronous command's anchor.
+  const dispatchExtensionCommand = (
+    node: NativeNode,
+    viewId: string,
+    trigger: NativeRecord,
+    show: () => unknown,
+  ): void => {
+    const owner = requireWindow();
+    const panelUi = owner.PanelUI;
+    const original = readShowSubView(owner);
+    const button = readExtensionActionButton(node);
+    if (
+      !isNativeRecord(panelUi) ||
+      !original ||
+      !button ||
+      !isNodeConnected(button) ||
+      readNodeDisabled(button) ||
+      button.ownerDocument !== owner.document ||
+      !isFunction(button.dispatchEvent) ||
+      !isFunction(owner.MouseEvent)
+    )
+      return;
+
+    const command = Reflect.construct(owner.MouseEvent, [
+      "command",
+      {
+        bubbles: true,
+        cancelable: true,
+        view: owner,
+        button: 0,
+        altKey: trigger.altKey === true,
+        ctrlKey: trigger.ctrlKey === true,
+        metaKey: trigger.metaKey === true,
+        shiftKey: trigger.shiftKey === true,
+      },
+    ]);
+    let routed = false;
+    const route = (...args: unknown[]) => {
+      if (args[0] !== viewId || args[2] !== command)
+        return Reflect.apply(original, panelUi, args);
+      if (routed) return;
+      routed = true;
+      return show();
+    };
+    try {
+      panelUi.showSubView = route;
+      Reflect.apply(button.dispatchEvent, button, [command]);
+    } finally {
+      if (panelUi.showSubView === route) panelUi.showSubView = original;
+    }
+  };
+
   const showWidgetView = async (
     handle: string,
     host: NativeRecord,
     viewId: string,
     triggerEvent: NativeRecord,
-    symbol = "window.PanelUI.showSubView",
+    extension?: NativeNode,
   ): Promise<boolean> => {
+    const symbol = "window.PanelUI.showSubView";
     const ownerWindow = requireWindow();
     const showSubView = readShowSubView(ownerWindow);
     if (!showSubView || !isNativeRecord(ownerWindow.PanelUI)) {
@@ -383,19 +449,28 @@ export function createToolbarWidgetPopupActions({
         symbol,
       );
     }
-    const shown = waitForViewPanel(handle);
+    let shown: Promise<boolean> | undefined;
     try {
-      const result = Reflect.apply(showSubView, ownerWindow.PanelUI, [
-        viewId,
-        host,
-        triggerEvent,
-      ]);
-      void Promise.resolve(result).catch(() => {
-        // Open failures settle through the popup listeners or timeout.
-      });
+      const show = () => {
+        shown = waitForViewPanel(handle, extension ? host : undefined);
+        const result = Reflect.apply(showSubView, ownerWindow.PanelUI, [
+          viewId,
+          host,
+          triggerEvent,
+        ]);
+        void Promise.resolve(result).catch(() => {
+          // Open failures settle through the popup listeners or timeout.
+        });
+        return result;
+      };
+      if (extension)
+        dispatchExtensionCommand(extension, viewId, triggerEvent, show);
+      else show();
     } catch (error) {
-      clearPendingViewWaiter(false);
-      pendingViewHandle = "";
+      if (shown) {
+        clearPendingViewWaiter(false);
+        pendingViewHandle = "";
+      }
       throw createToolbarWidgetsError(
         boundary,
         "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_ACTION_FAILED",
@@ -404,7 +479,7 @@ export function createToolbarWidgetPopupActions({
         error,
       );
     }
-    return await shown;
+    return shown ?? false;
   };
 
   const readOwnedMenuPopup = (node: NativeNode): NativeMenuPopup | null => {
@@ -596,22 +671,37 @@ export function createToolbarWidgetPopupActions({
     Reflect.apply(node.dispatchEvent, node, [commandEvent]);
   };
 
-  const readWidgetViewId = (node: NativeRecord): string => {
+  const readWidgetView = (node: NativeRecord) => {
     const ownerWindow = requireWindow();
     const customizableUi = readCustomizableUi(ownerWindow);
     const widgetId = typeof node.id === "string" ? node.id : "";
-    if (!customizableUi || !widgetId) {
-      return "";
-    }
+    // A revoked or missing extension must never fall through to doCommand
+    // on the outer toolbar item, even before the next inventory notification.
+    let extension = widgetId.endsWith(EXTENSION_WIDGET_SUFFIX);
+    if (!customizableUi || !widgetId) return extension ? false : null;
+    extension ||= isExtensionWidgetId(customizableUi, widgetId);
     try {
       const wrapper = Reflect.apply(
         customizableUi.getWidget as (...args: unknown[]) => unknown,
         customizableUi,
         [widgetId],
       );
-      if (isNativeRecord(wrapper) && typeof wrapper.viewId === "string") {
-        return wrapper.viewId;
+      if (isNativeRecord(wrapper)) {
+        extension ||= wrapper.webExtension === true;
+        if (
+          wrapper.showInPrivateBrowsing === false &&
+          boundary.snapshot().windowKind === "private"
+        )
+          return false;
       }
+      if (
+        isNativeRecord(wrapper) &&
+        typeof wrapper.viewId === "string" &&
+        wrapper.viewId
+      ) {
+        return { id: wrapper.viewId, extension };
+      }
+      if (extension) return false;
       const parent = node.parentElement;
       const parentId =
         isNativeRecord(parent) && typeof parent.id === "string"
@@ -628,13 +718,13 @@ export function createToolbarWidgetPopupActions({
           parentWrapper.type === "button-and-view" &&
           typeof parentWrapper.viewId === "string"
         ) {
-          return parentWrapper.viewId;
+          return { id: parentWrapper.viewId, extension: false };
         }
       }
     } catch {
-      return "";
+      return extension ? false : null;
     }
-    return "";
+    return null;
   };
 
   const invoke = async (
@@ -700,13 +790,15 @@ export function createToolbarWidgetPopupActions({
         );
       }
 
-      const viewId = readWidgetViewId(node);
-      if (viewId) {
+      const view = readWidgetView(node);
+      if (view === false) return false;
+      if (view?.id) {
         return await showWidgetView(
           handle,
           resolvedHost,
-          viewId,
+          view.id,
           resolvedTriggerEvent,
+          view.extension ? node : undefined,
         );
       }
 

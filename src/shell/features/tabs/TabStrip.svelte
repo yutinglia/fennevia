@@ -965,6 +965,11 @@
     if (!view) {
       return {};
     }
+    // The source can finish after passing through this window without a
+    // matching drop, dragleave or dragend on the target.
+    const unsubscribeDragEnd = props.tabs.subscribeDragEnd((id) => {
+      if (externalDrag?.id === id) clearTabDrag();
+    });
     dragScroller = createTabDragAutoScroller({
       root: node,
       isActive: (dragId) => inspectActiveDrag()?.id === dragId,
@@ -1091,6 +1096,7 @@
     node.addEventListener("scroll", refreshScrolledDropPreview, true);
     return {
       destroy() {
+        unsubscribeDragEnd();
         stopDragScroll();
         dragScroller = undefined;
         view.removeEventListener("dragenter", handleWindowDragEnter, true);

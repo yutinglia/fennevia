@@ -82,10 +82,10 @@ foreach ($prohibitedToken in @(
     Assert-True -Condition ($shellContent -notmatch $prohibitedToken) -Message "The shell-host runtime contains prohibited native ownership, Shadow DOM, active-gate, remote, or dynamic-code behavior."
 }
 
-$nodeCommand = Get-Command node -ErrorAction Stop
-& $nodeCommand.Source --test $healthTestPath $testPath
-Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Node.js shell-host tests must pass."
-& $nodeCommand.Source --check $firefoxTestPath
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+& $bun.Source --no-install --no-env-file test --isolate --timeout=15000 $healthTestPath $testPath
+Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Bun shell-host tests must pass."
+& $bun.Source --no-install --no-env-file build --target=bun --no-bundle $firefoxTestPath > $null
 Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The real-Firefox harness must parse."
 
 Write-Output "PASS: XHTML host ownership, placement, diagnostics, rollback, and disposal checks."

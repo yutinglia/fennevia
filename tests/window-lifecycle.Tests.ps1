@@ -27,11 +27,11 @@ $windowManagerPath = Join-Path $runtimeRoot "WindowManager.sys.mjs"
 $runtimePath = Join-Path $runtimeRoot "Runtime.sys.mjs"
 $startupHidePath = Join-Path $runtimeRoot "StartupNativeHide.sys.mjs"
 $startupHideCssPath = Join-Path $runtimeRoot "StartupNativeHide.css"
-$nodeTestPath = Join-Path $repositoryRoot "tests\window-lifecycle.test.mjs"
+$unitTestPath = Join-Path $repositoryRoot "tests\window-lifecycle.test.mjs"
 $firefoxTestPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
 $failOpenTestPath = Join-Path $repositoryRoot "tests\firefox-fail-open.Tests.ps1"
 
-foreach ($requiredFile in @($loggerPath, $windowManagerPath, $runtimePath, $startupHidePath, $startupHideCssPath, $nodeTestPath, $firefoxTestPath, $failOpenTestPath)) {
+foreach ($requiredFile in @($loggerPath, $windowManagerPath, $runtimePath, $startupHidePath, $startupHideCssPath, $unitTestPath, $firefoxTestPath, $failOpenTestPath)) {
     Assert-True -Condition (Test-Path -LiteralPath $requiredFile -PathType Leaf) -Message "A lifecycle source or test file is missing."
 }
 
@@ -124,10 +124,10 @@ foreach ($prohibitedToken in @(
     Assert-True -Condition ($productionRuntime -notmatch $prohibitedToken) -Message "The lifecycle runtime contains prohibited generic-loader or remote-runtime behavior."
 }
 
-$nodeCommand = Get-Command node -ErrorAction Stop
-& $nodeCommand.Source --test $nodeTestPath
-Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Node.js lifecycle tests must pass."
-& $nodeCommand.Source --check $firefoxTestPath
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+& $bun.Source --no-install --no-env-file test --isolate --timeout=15000 $unitTestPath
+Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Bun lifecycle tests must pass."
+& $bun.Source --no-install --no-env-file build --target=bun --no-bundle $firefoxTestPath > $null
 Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The real-Firefox lifecycle probe must parse."
 
 Write-Output "PASS: process runtime, strict browser-window lifecycle, cleanup, and privacy logging checks."

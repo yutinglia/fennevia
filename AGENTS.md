@@ -188,8 +188,10 @@ handles URLs or user-derived data.
 
 - Treat every installed runtime module and frontend bundle as
   system-principal code.
-- Keep the dependency graph small, commit the lockfile, and review dependency
-  upgrades.
+- Keep the dependency graph small and review dependency upgrades. Use the
+  root `.bun-version` for both projects. Keep the root and `installer/`
+  `bun.lock` files separate and commit the affected lockfile. Follow the
+  [frozen installation instructions](docs/development-setup.md#2-prerequisites).
 - Never transmit browsing URLs, history, queries, bookmark contents, download
   metadata, profile paths, or user input to external services.
 - Normal logs must not contain complete URLs, page titles, address/search text,
@@ -211,10 +213,12 @@ requires explicit project-owner approval.
 ## 8. Choose checks that exercise the change
 
 - For documentation and templates, check changed links, syntax and the diff.
-- For small code changes, run the closest useful tests. Rebuild affected installed
-  artifacts with `npm run build`. Run broader checks for cross-cutting work.
+- For small code changes, run the [closest useful tests](docs/development-workflow.md#local-checks).
+  Run standalone tools with `bun --no-install --no-env-file <script.mjs>`.
+  Rebuild affected installed artifacts with `bun run build`. Run broader
+  checks for cross-cutting work.
 - Windows CI in `.github/workflows/ci.yml` remains the automated merge gate.
-  `npm run verify` covers the root suite. There is no need to duplicate a
+  `bun run verify` covers the root suite. There is no need to duplicate a
   passing run locally. Keep meaningful tests and the existing 80% line and
   function coverage floors. Never add tests only to raise coverage.
 - Use copied Firefox and a marker-owned profile for live tests. Verify

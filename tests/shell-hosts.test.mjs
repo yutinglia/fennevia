@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import test from "node:test";
+import { copyFile, mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, onTestFinished, test } from "bun:test";
 
 import {
   createShellHosts,
@@ -841,32 +844,48 @@ test("the explicit active gate is reachable only after health and remains opt-in
   assertNoShellOwnership(window);
 });
 
-test("production teardown drains all bridges after a stylesheet removal failure", async (t) => {
+// Keep the actual entry point and its relative imports intact. Only the two
+// native boundaries are replaced in this isolated test module tree.
+async function loadTeardownShell() {
+  const parent = await realpath(tmpdir());
+  const root = await mkdtemp(join(parent, "fennevia-teardown-"));
+  const source = new URL(
+    "../profile/chrome/fennevia/content/",
+    import.meta.url,
+  );
   const fixture = new URL(
     "./support/window-shell-bridges.mjs",
     import.meta.url,
   );
-  const hooks = registerHooks({
-    resolve(specifier, context, nextResolve) {
-      if (
-        context.parentURL?.endsWith("WindowShell.sys.mjs?teardown") &&
-        ["./NativeUi.sys.mjs", "../firefox/BridgeBoundary.sys.mjs"].includes(
-          specifier,
-        )
-      )
-        return nextResolve(fixture.href, context);
-      return nextResolve(specifier, context);
-    },
-  });
-  let initialize;
+  const entry = "runtime/WindowShell.sys.mjs";
   try {
-    ({ initializeWindowShell: initialize } =
-      await import("../profile/chrome/fennevia/content/runtime/WindowShell.sys.mjs?teardown"));
+    for (const dir of ["runtime", "shell", "firefox"])
+      await mkdir(join(root, dir));
+    for (const file of [
+      entry,
+      "runtime/HealthState.sys.mjs",
+      "shell/ShellStyles.sys.mjs",
+    ]) {
+      await copyFile(new URL(file, source), join(root, file));
+    }
+    for (const file of [
+      "runtime/NativeUi.sys.mjs",
+      "firefox/BridgeBoundary.sys.mjs",
+    ]) {
+      await copyFile(fixture, join(root, file));
+    }
+    return await import(pathToFileURL(join(root, entry)).href);
   } finally {
-    hooks.deregister();
+    assert.equal(dirname(root), parent);
+    assert.equal(await realpath(root), root);
+    await rm(root, { recursive: true, force: true });
   }
+}
+
+test("production teardown drains all bridges after a stylesheet removal failure", async () => {
+  const { initializeWindowShell: initialize } = await loadTeardownShell();
   const previous = Object.getOwnPropertyDescriptor(globalThis, "Services");
-  t.after(() => {
+  onTestFinished(() => {
     if (previous) Object.defineProperty(globalThis, "Services", previous);
     else delete globalThis.Services;
   });
@@ -941,7 +960,7 @@ test("production teardown drains all bridges after a stylesheet removal failure"
   }
 });
 
-test("mount, health, stylesheet, capability, and timeout failures all fail open", async (t) => {
+describe("mount, health, stylesheet, capability, and timeout failures all fail open", () => {
   const cases = [
     {
       name: "mount throws after registering partial UI cleanup",
@@ -1029,7 +1048,7 @@ test("mount, health, stylesheet, capability, and timeout failures all fail open"
   ];
 
   for (const failureCase of cases) {
-    await t.test(failureCase.name, async () => {
+    test(failureCase.name, async () => {
       const window = createBrowserWindow();
       const { context } = createContext(window);
       const { entries, logger } = createRecordingLogger();
@@ -1072,9 +1091,9 @@ test("mount, health, stylesheet, capability, and timeout failures all fail open"
   }
 });
 
-test("emergency fallback disposes mounted, healthy, and active states independently", async (t) => {
+describe("emergency fallback disposes mounted, healthy, and active states independently", () => {
   for (const targetState of ["mounted", "healthy", "active"]) {
-    await t.test(targetState, async () => {
+    test(targetState, async () => {
       const window = createBrowserWindow();
       const { context } = createContext(window);
       const { entries, logger } = createRecordingLogger();

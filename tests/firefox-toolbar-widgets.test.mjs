@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import {
   createFirefoxBridgeBoundary,
@@ -292,6 +292,21 @@ function createNativeWindow({
   }
 
   const extensionActionButton = {
+    isConnected: true,
+    get ownerDocument() {
+      return document;
+    },
+    dispatchEvent(event) {
+      calls.push(["extension-command", event]);
+      if (event.type === "command" && event.bubbles) {
+        window.PanelUI.showSubView(
+          wrappers.get(extensionNode.id).viewId,
+          extensionNode,
+          event,
+        );
+      }
+      return true;
+    },
     badge: "3",
     badgeStyle: "background-color: rgb(217, 0, 0); color: rgb(255, 255, 255);",
     disabled: false,
@@ -845,6 +860,13 @@ function createNativeWindow({
   };
 
   const window = {
+    MouseEvent: class {
+      constructor(type, init) {
+        this.type = type;
+        Object.assign(this, init);
+      }
+      stopPropagation() {}
+    },
     CustomEvent: class {
       constructor(type, init) {
         this.type = type;
@@ -1568,7 +1590,7 @@ test("CustomizableUI events and node mutations publish revised snapshots", () =>
   }
 });
 
-test("extension invoke anchors the widget subview on the project host", async () => {
+test("extension commands preserve click details and open the native view on the project host", async () => {
   const native = createNativeWindow();
   const pair = createLegacyNavbarController(native);
   const host = native.addHost();
@@ -1578,10 +1600,12 @@ test("extension invoke anchors the widget subview on the project host", async ()
   );
   const triggerEvent = {
     button: 0,
+    shiftKey: true,
     stopPropagation() {},
     type: "click",
   };
   try {
+    const showSubView = native.window.PanelUI.showSubView;
     const snapshot = pair.controller.toolbarWidgets.snapshot();
     const extension = topWidgets(snapshot).find(
       (widget) => widget.kind === "extension-action",
@@ -1594,6 +1618,13 @@ test("extension invoke anchors the widget subview on the project host", async ()
       ),
       true,
     );
+    const commands = native.calls.filter(
+      ([name]) => name === "extension-command",
+    );
+    assert.equal(commands.length, 1);
+    assert.equal(commands[0][1].button, 0);
+    assert.equal(commands[0][1].shiftKey, true);
+    assert.equal(native.window.PanelUI.showSubView, showSubView);
     const showCall = native.calls.find(([name]) => name === "showSubView");
     assert.deepEqual(showCall, [
       "showSubView",
@@ -1613,12 +1644,155 @@ test("extension invoke anchors the widget subview on the project host", async ()
       true,
     );
     assert.deepEqual(popupEvents, [true, false]);
+    assert.equal(
+      native.calls.filter(([name]) => name === "extension-command").length,
+      1,
+    );
     assert.ok(
       native.calls.some(
         ([name, id]) =>
           name === "hidePopup" && id === "customizationui-widget-panel",
       ),
     );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("an extension cannot activate a stale, disabled or foreign action button", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  const host = native.addHost();
+  const widgets = pair.controller.toolbarWidgets;
+  const { handle } = topWidgets(widgets.snapshot()).find(
+    (widget) => widget.kind === "extension-action",
+  );
+  try {
+    for (const button of [
+      null,
+      { ...native.extensionActionButton, isConnected: false },
+      { ...native.extensionActionButton, disabled: true },
+      { ...native.extensionActionButton, ownerDocument: {} },
+    ]) {
+      native.extensionNode.querySelector = () => button;
+      assert.equal(await widgets.invoke(handle, host), false);
+      assert.equal(native.pendingTimerCount(), 0);
+    }
+    assert.equal(
+      native.calls.some(([name]) =>
+        ["extension-command", "showSubView"].includes(name),
+      ),
+      false,
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("private access is checked before dispatch even without a refresh notification", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native, "private");
+  const widgets = pair.controller.toolbarWidgets;
+  const { handle } = topWidgets(widgets.snapshot()).find(
+    (widget) => widget.kind === "extension-action",
+  );
+  const ui = native.window.CustomizableUI;
+  let generic = 0;
+  native.extensionNode.doCommand = () => generic++;
+  try {
+    ui.getWidget(native.extensionNode.id).showInPrivateBrowsing = false;
+    assert.equal(await widgets.invoke(handle, native.addHost()), false);
+    ui.getWidget = () => null;
+    assert.equal(await widgets.invoke(handle, native.addHost()), false);
+    ui.getWidget = () => {
+      throw new Error("WRAPPER_REMOVED");
+    };
+    assert.equal(await widgets.invoke(handle, native.addHost()), false);
+    assert.equal(generic, 0);
+    assert.equal(
+      native.calls.some(([name]) => name === "extension-command"),
+      false,
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("extension dispatch restores PanelUI on rejection and never retries a click", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  const host = native.addHost();
+  const widgets = pair.controller.toolbarWidgets;
+  const { handle } = topWidgets(widgets.snapshot()).find(
+    (widget) => widget.kind === "extension-action",
+  );
+  const panel = native.window.PanelUI;
+  const original = panel.showSubView;
+  let dispatches = 0;
+  try {
+    native.extensionActionButton.dispatchEvent = () => {
+      dispatches++;
+      return false;
+    };
+    assert.equal(await widgets.invoke(handle, host), false);
+    assert.equal(panel.showSubView, original);
+    native.extensionActionButton.dispatchEvent = () => {
+      dispatches++;
+      throw new Error("COMMAND_FAILURE");
+    };
+    await assert.rejects(
+      widgets.invoke(handle, host),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_TOOLBAR_WIDGETS_ACTION_FAILED",
+    );
+    assert.equal(dispatches, 2);
+    assert.equal(panel.showSubView, original);
+    assert.equal(native.pendingTimerCount(), 0);
+    assert.equal(
+      native.calls.some(([name]) => name === "showSubView"),
+      false,
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("only the exact extension command and view can use the visible anchor", async () => {
+  const native = createNativeWindow();
+  const pair = createLegacyNavbarController(native);
+  const widgets = pair.controller.toolbarWidgets;
+  const { handle } = topWidgets(widgets.snapshot()).find(
+    (widget) => widget.kind === "extension-action",
+  );
+  const host = native.addHost();
+  const panel = native.window.PanelUI;
+  const view = "PanelUI-webext-widget_example_com-browser-action-view";
+  const otherAnchor = {};
+  const otherEvent = {};
+  const calls = [];
+  const show = panel.showSubView;
+  try {
+    panel.showSubView = (...args) => {
+      calls.push(args);
+      return show(...args);
+    };
+    native.extensionActionButton.dispatchEvent = (command) => {
+      panel.showSubView(view, otherAnchor, otherEvent);
+      panel.showSubView("other", otherAnchor, command);
+      return true;
+    };
+    assert.equal(await widgets.invoke(handle, host), false);
+    native.extensionActionButton.dispatchEvent = (command) => {
+      panel.showSubView(view, otherAnchor, command);
+      return true;
+    };
+    assert.equal(await widgets.invoke(handle, host), true);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0][1], otherAnchor);
+    assert.equal(calls[0][2], otherEvent);
+    assert.equal(calls[1][1], otherAnchor);
+    assert.equal(calls[2][1], host);
   } finally {
     disposePair(pair);
   }

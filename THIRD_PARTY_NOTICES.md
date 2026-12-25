@@ -79,7 +79,7 @@ separate trademark license.
 
 ## Native installer dependencies
 
-The native installer uses a separate locked Rust and npm graph. Its binaries
+The native installer uses separate Cargo and Bun locks. Its binaries
 contain selected Tauri, Windows bindings, serialization, hashing and other crate
 code; the embedded frontend contains Svelte and Tauri API code. These are bundled
 components, not Firefox runtime dependencies. Exact published-source revisions,
@@ -108,6 +108,10 @@ SDK loader is 1.0.3800.47, covered by the bundled BSD-3-Clause Microsoft license
 and SDK third-party notice. Provenance and hashes are in the dependency review.
 
 ## Build-only dependencies
+
+[Bun 1.5.0 and its TypeScript declarations](docs/dependency-reviews/bun-1.5.0.md)
+are used only on development and CI hosts. Neither the Bun executable nor
+its tooling, shims or declaration packages ship in either product.
 
 The [Firefox 162 build-tool review](docs/dependency-reviews/firefox-162-build-tools.md)
 covers the Vite, Rolldown, lint and native installer crate updates in

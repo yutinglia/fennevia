@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 import { collectAdjacentWindowControls } from "../src/shell/features/composable-layout/window-control-layout.ts";
 
 const item = (instanceId, projectId) => ({

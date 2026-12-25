@@ -36,11 +36,26 @@ Assert-True -Condition (@([regex]::Matches($workflow, 'release-preflight\.ps1'))
 Assert-True -Condition (@([regex]::Matches($workflow, '-RequireAnnotatedTag')).Count -eq 2) -Message "Both jobs must require an annotated tag resolving to the checked-out commit."
 
 $checkoutPin = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-$nodePin = 'actions/setup-node@820762786026740c76f36085b0efc47a31fe5020'
 Assert-True -Condition (@([regex]::Matches($workflow, [regex]::Escape($checkoutPin))).Count -eq 2) -Message "Both jobs must use the reviewed immutable checkout action pin."
-Assert-True -Condition (@([regex]::Matches($workflow, [regex]::Escape($nodePin))).Count -eq 2) -Message "Both jobs must use the reviewed immutable setup-node action pin."
+Assert-True -Condition (@([regex]::Matches($workflow, 'persist-credentials: false')).Count -eq 2) -Message "Neither checkout may persist Git credentials for the build."
 Assert-True -Condition ($workflow -notmatch '(?i)uses:\s+actions/(?:upload|download)-artifact@') -Message "Release bytes must be rebuilt in each job instead of crossing an unverified workflow-artifact boundary."
 Assert-True -Condition ($workflow -notmatch '(?i)uses:\s+[^\s]+@(?![0-9a-f]{40}\b)') -Message "Every release workflow action must be pinned to a complete commit SHA."
+
+$setupStep = 'run: .\.github\scripts\setup-bun.ps1'
+foreach ($job in ($workflow -split '(?m)^  publish:\r?$')) {
+    $setupIndex = $job.IndexOf($setupStep, [StringComparison]::Ordinal)
+    $preflightIndex = $job.IndexOf('release-preflight.ps1', [StringComparison]::Ordinal)
+    Assert-True -Condition ($setupIndex -ge 0 -and $preflightIndex -gt $setupIndex) -Message "Each job must install pinned Bun before its own preflight."
+}
+$setup = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.github\scripts\setup-bun.ps1')
+$version = (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot '.bun-version')).Trim()
+$bunDigest = 'a0d14cdac6a3b97cb232fa0786fd371f2634241067e3e6b7f0ed73dcb3054511'
+Assert-True -Condition ($version -ceq '1.5.0' -and $setup.Contains($bunDigest)) -Message "Update the Bun version and reviewed Windows archive digest together."
+$hashIndex = $setup.IndexOf('Get-FileHash -LiteralPath $archive -Algorithm SHA256', [StringComparison]::Ordinal)
+$extractIndex = $setup.IndexOf('Expand-Archive', [StringComparison]::Ordinal)
+$checkIndex = $setup.IndexOf('$actualVersion -cne $version', [StringComparison]::Ordinal)
+$pathIndex = $setup.IndexOf('$env:GITHUB_PATH', [StringComparison]::Ordinal)
+Assert-True -Condition ($hashIndex -ge 0 -and $extractIndex -gt $hashIndex -and $checkIndex -gt $extractIndex -and $pathIndex -gt $checkIndex) -Message "Verify the archive before extraction and the installed Bun version before use."
 
 $draftIndex = $workflow.IndexOf('"--draft"', [StringComparison]::Ordinal)
 $digestIndex = $workflow.IndexOf('$asset.digest', [StringComparison]::Ordinal)
@@ -60,7 +75,7 @@ Assert-True -Condition ($workflow -notmatch 'releases/tags/\$expectedTag') -Mess
 Assert-True -Condition ($workflow.Contains('"--verify-tag"')) -Message "GitHub release creation must independently verify the remote tag."
 Assert-True -Condition ($workflow.Contains('Count -ne $expectedAssets.Count')) -Message "The draft must contain exactly the reviewed asset count."
 Assert-True -Condition ($workflow -notmatch '(?i)secrets\.') -Message "The release workflow must not depend on repository secrets."
-Assert-True -Condition ($workflow.Contains('GH_TOKEN: ${{ github.token }}')) -Message "Publication must use only the scoped ephemeral GitHub token."
+Assert-True -Condition ($workflow.IndexOf('GH_TOKEN: ${{ github.token }}', [StringComparison]::Ordinal) -gt $workflow.LastIndexOf('release-preflight.ps1', [StringComparison]::Ordinal)) -Message "Only publication after preflight may receive the scoped ephemeral GitHub token."
 Assert-True -Condition ($workflow -match '(?m)^  cancel-in-progress: false$') -Message "A running release must not be cancelled into an ambiguous draft state."
 
 Write-Output "PASS: least-privilege annotated-tag release rehearsal, draft digest, and publication workflow tests."

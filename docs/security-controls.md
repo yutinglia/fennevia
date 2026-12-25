@@ -68,7 +68,7 @@ remains pending.
 | AutoConfig and process bootstrap     | Malformed/replaced/duplicated privileged code can execute arbitrarily or break startup                                                           | Minimal fixed entry, process guards, safe start before registration/import, privacy-safe fatal boundary, no discovery/dynamic loader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Repeat after Firefox/bootstrap changes                                                                                                                                                                                                     | #3, #16                                                                               |
 | Chrome Registry manifest             | Broad mapping or override can expose files or miss upstream security fixes                                                                       | Dedicated `content fennevia` package, no `contentaccessible=yes`, no active `resource` alias, no override, no manifest `style` overlay, ordinary-content denial test                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Dedicated review before any new mapping/directive                                                                                                                                                                                          | #3; ADR-016                                                                           |
 | Generated privileged artifacts       | HMR, endpoints, source maps, dynamic imports, extra chunks, or binaries can create remote execution/non-determinism                              | Closed manifest-derived profile inventory, deterministic double builds, hash synchronization, scanner, Windows CI                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Repeat after every build/tooling change                                                                                                                                                                                                    | #8, #9, #15, #16                                                                      |
-| npm/build supply chain               | Compromised package, lifecycle script, or native binary can compromise developer host/artifacts                                                  | Exact dev dependencies, lockfile v3, install scripts disabled, resolved graph/native binary/license review, audit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Repeat complete dependency record on upgrades                                                                                                                                                                                              | #8, #16                                                                               |
+| Bun/build supply chain               | Compromised package, lifecycle script, or native binary can compromise developer host/artifacts                                                  | Exact dev dependencies, lockfile v3, install scripts disabled, resolved graph/native binary/license review, audit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Repeat complete dependency record on upgrades                                                                                                                                                                                              | #8, #16                                                                               |
 | Browser windows and lifecycle        | Duplicate/late callbacks or retained native windows can cross contexts and leak state                                                            | One process runtime, strict browser filtering, abort-first per-window cleanup, idempotent stop; #12 removes tab/progress/command/application listeners and observers per window                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Repeat lifecycle/leak matrix for later features                                                                                                                                                                                            | #5, #12, #16                                                                          |
 | Four-edge frame and triggers         | Broad overlays can block web content, prompts, or OS controls; stuck holds can trap focus                                                        | Zero-layout project frame, narrow triggers, pointer-transparent resting center, deterministic corners, modal/DOM-fullscreen/customize suspension, tracked holds/timers, reverse cleanup; the nonmodal #13 popup and ADR-055's bounded per-edge context menus reuse existing popup holds only while active                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Revalidate context-menu placement/keyboard/hold cleanup in real Firefox, then repeat after geometry/controller changes                                                                                                                     | #31, #13, #15, #16; ADR-055                                                           |
 | Svelte/native DOM boundary           | Framework may reconcile Firefox-owned children or leak styles                                                                                    | Four edge roots plus one address-overlay root; hosts/structural nodes and ADR-060 packaged-resource mask spans are project-owned XHTML, while SVG is allowed only below reviewed `svg[data-fennevia-icon]` exception roots; frame-scoped CSS, Browser Toolbox ownership walk, native computed-style comparison                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Run the pending real Browser Toolbox namespace walk after ADR-060, then revalidate after root/style changes                                                                                                                                | #8, #13, #31; ADR-037, ADR-060                                                        |
@@ -166,7 +166,7 @@ policy and code review, not an ignored warning.
 
 ### 3.3 Build reproducibility
 
-`npm run build` must:
+`bun run build` must:
 
 1. build the frontend twice in isolated directories;
 2. compare exact output bytes;
@@ -202,8 +202,8 @@ Record:
 Installation remains:
 
 ```powershell
-npm ci --ignore-scripts --no-fund
-npm run dependencies:audit
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+bun run dependencies:audit
 ```
 
 A registry metadata check alone is insufficient. Inspect the resolved lock
@@ -212,7 +212,8 @@ graph and installed files.
 Current toolchain decision:
 
 - exact dev dependencies;
-- project `ignore-scripts=true`;
+- independent Bun locks, disabled automatic installation, no trusted
+  dependency scripts and explicit `--ignore-scripts` on both installs;
 - optional macOS `fsevents` not installed on Windows;
 - build-host `.node` binaries remain outside the Firefox package;
 - no component library/Tailwind/remote font/runtime SDK.
@@ -366,7 +367,9 @@ Required controls:
 - ADR-063's single ephemeral privileged coordinator retains one active native
   tab only long enough for same-kind target `adoptTab` or source
   `replaceTabWithWindow`. Ordinary target inspection contains only a bounded
-  random ID, pinned boolean, and same/other-window enum. Normal/private crossing
+  random ID, pinned boolean, and same/other-window enum. The coordinator
+  releases pending previews through the existing per-target subscription
+  when the source ends the matching drag elsewhere. Normal/private crossing
   is rejected, completed native state is not retained, and every terminal path
   or controller disposal clears the transfer, captured row geometry, shifts,
   marker, visible target row, hidden layout slot, capture listeners, and shared
@@ -802,15 +805,15 @@ triggered review requires explicit project-owner approval.
 the affected inputs. Unknown changes run the full job. Use focused checks locally and the
 [personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
 to select relevant runs. All reviews and evidence triggered by section 13
-remain mandatory. `npm run verify` includes Node
+remain mandatory. `bun run verify` enforces aggregate LCOV
 coverage floors (80% lines and 80% functions) on loaded `src/app` and
 `src/firefox` modules; do not add tests solely to raise those numbers.
 
 Static/build baseline:
 
 ```powershell
-npm ci --ignore-scripts --no-fund
-npm run verify
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+bun run verify
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
@@ -825,16 +828,16 @@ For full qualification or an affected security boundary, use the relevant
 real Firefox checks below.
 
 ```powershell
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>'
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --browser-toolbox
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --performance-baseline

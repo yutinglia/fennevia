@@ -102,7 +102,7 @@ Copy-Item -LiteralPath $targetPath -Destination $backupPath
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $harnessPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
-$node = Get-Command node -ErrorAction Stop
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
 $testFailure = $null
 try {
     Remove-Item -LiteralPath $targetPath -Force
@@ -121,7 +121,7 @@ try {
     Assert-True -Condition $updateResult.Applied -Message "Update did not restore the missing exact release byte while preserving disabled state."
     Assert-True -Condition ((Get-FileHash -Algorithm SHA256 -LiteralPath $targetPath).Hash.ToLowerInvariant() -ceq $expectedHash) -Message "Update did not restore the exact release frontend hash."
 
-    & $node.Source $harnessPath `
+    & $bun.Source --no-install --no-env-file $harnessPath `
         --firefox $canonicalFirefox `
         --profile $canonicalProfile `
         --expect-disabled
@@ -134,7 +134,7 @@ try {
         -PackageRoot $canonicalPackage
     Assert-True -Condition $enableResult.Applied -Message "Enable did not apply after exact release repair/update."
 
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Ordinary shell startup did not recover after update and enable."
 }
 catch {

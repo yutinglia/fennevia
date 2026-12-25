@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import { createRuntimeLogger } from "../profile/chrome/fennevia/content/runtime/Logger.sys.mjs";
 import {

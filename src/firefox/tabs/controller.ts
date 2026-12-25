@@ -375,6 +375,10 @@ export function createFirefoxTabsBridge({
     }
   };
 
+  const notifyDragEnd = (id: string): void => {
+    if (!disposed) publish(Object.freeze({ type: "drag-ended", id }));
+  };
+
   const notifySubscribers = (): void => {
     publish(
       Object.freeze({
@@ -951,7 +955,7 @@ export function createFirefoxTabsBridge({
         );
       }
       const tabId = registry.register(adoptedTab);
-      dragCoordinator.consume(transfer.id);
+      dragCoordinator.consume(transfer.id, contextId);
       reconcile(true);
       return Object.freeze({
         index: actualIndex,
@@ -1053,7 +1057,7 @@ export function createFirefoxTabsBridge({
 
     inspectDrag(): TabDragSnapshot | null {
       requireWindow();
-      return dragCoordinator.inspect({ contextId, windowKind });
+      return dragCoordinator.inspect({ contextId, windowKind }, notifyDragEnd);
     },
 
     move(tabId: string, index: number): void {

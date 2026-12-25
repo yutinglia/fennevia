@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import { countLabel, interpolate, translate } from "../src/app/i18n.ts";
 import { en } from "../src/app/messages/en.ts";

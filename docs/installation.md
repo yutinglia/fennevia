@@ -466,7 +466,7 @@ entries.
 `.mjs`, `.js`, `.css`, and notice files to LF so the committed SHA-256 values remain
 stable on Windows and non-Windows checkouts. Do not recompute hashes from an
 unintended line-end conversion; normalize the source according to that contract
-first. Run `npm run build` before package preview whenever frontend/Firefox
+first. Run `bun run build` before package preview whenever frontend/Firefox
 source or build configuration changes; the command rebuilds the exact shell and
 bridge directories and synchronizes package hashes.
 
@@ -481,9 +481,15 @@ uses fresh directories. Packaging verifies the inventory and checksum.
 ```powershell
 $run = Get-Date -Format yyyyMMdd-HHmmss
 $native = Join-Path $PWD "installer/out/$run"
-npm --prefix installer run package:native -- $native &&
-  pwsh -NoProfile -File .\scripts\build-release.ps1 `
-    -OutputDirectory ".release/$run" -NativeInstallerDirectory $native
+Push-Location installer -ErrorAction Stop
+try {
+  bun run package:native $native
+  if ($LASTEXITCODE -ne 0) { throw "Native packaging failed." }
+} finally {
+  Pop-Location
+}
+pwsh -NoProfile -File .\scripts\build-release.ps1 `
+  -OutputDirectory ".release/$run" -NativeInstallerDirectory $native
 ```
 
 Use `scripts/verify-release.ps1 -PackageRoot <EXTRACTED_RELEASE_ROOT>` to

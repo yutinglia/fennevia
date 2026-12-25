@@ -28,13 +28,14 @@ export type FirefoxTabDragEndResolution =
 export type FirefoxTabDragCoordinator = Readonly<{
   begin: (transfer: Omit<FirefoxTabDragTransfer, "id">) => string;
   cancel: (id: string, sourceContextId: string) => boolean;
-  cancelContext: (sourceContextId: string) => boolean;
-  consume: (id: string) => boolean;
+  cancelContext: (contextId: string) => boolean;
+  consume: (id: string, adoptingContextId?: string) => boolean;
   inspect: (
     target: Readonly<{
       contextId: string;
       windowKind: FirefoxWindowKind;
     }>,
+    onEnd?: (id: string) => void,
   ) => FirefoxTabDragInspection | null;
   resolve: (
     target: Readonly<{
@@ -75,6 +76,9 @@ export function createFirefoxTabDragCoordinator({
   }
 
   let active: FirefoxTabDragTransfer | null = null;
+  // Only same-kind targets that inspected this transfer need a terminal signal.
+  // Repeated dragovers replace the same entry instead of stacking listeners.
+  const previewListeners = new Map<string, (id: string) => void>();
   let completed: Readonly<{
     id: string;
     outcome: "cancelled" | "consumed";
@@ -86,6 +90,9 @@ export function createFirefoxTabDragCoordinator({
   ): void => {
     active = null;
     completed = Object.freeze({ id: transfer.id, outcome });
+    const listeners = Array.from(previewListeners.values());
+    previewListeners.clear();
+    for (const notify of listeners) notify(transfer.id);
   };
 
   const requireLiveActive = (): FirefoxTabDragTransfer | null => {
@@ -178,37 +185,38 @@ export function createFirefoxTabDragCoordinator({
       return true;
     },
 
-    cancelContext(sourceContextId: string): boolean {
+    cancelContext(contextId: string): boolean {
+      previewListeners.delete(contextId);
       const transfer = active;
-      if (!transfer || transfer.sourceContextId !== sourceContextId) {
+      if (!transfer || transfer.sourceContextId !== contextId) {
         return false;
       }
       complete(transfer, "cancelled");
       return true;
     },
 
-    consume(id: string): boolean {
+    consume(id: string, adoptingContextId?: string): boolean {
       const transfer = active;
       if (!transfer || transfer.id !== id) {
         return false;
       }
+      // The accepting strip owns its drop cleanup and post-drop pointer hold.
+      if (adoptingContextId) previewListeners.delete(adoptingContextId);
       complete(transfer, "consumed");
       return true;
     },
 
-    inspect(target): FirefoxTabDragInspection | null {
+    inspect(target, onEnd): FirefoxTabDragInspection | null {
       const transfer = resolve(target);
-      return transfer
-        ? Object.freeze({
-            count: transfer.movingTabs.length,
-            id: transfer.id,
-            pinned: transfer.pinned,
-            source:
-              transfer.sourceContextId === target.contextId
-                ? "same-window"
-                : "other-window",
-          })
-        : null;
+      if (!transfer) return null;
+      const local = transfer.sourceContextId === target.contextId;
+      if (!local && onEnd) previewListeners.set(target.contextId, onEnd);
+      return Object.freeze({
+        count: transfer.movingTabs.length,
+        id: transfer.id,
+        pinned: transfer.pinned,
+        source: local ? "same-window" : "other-window",
+      });
     },
 
     resolve,

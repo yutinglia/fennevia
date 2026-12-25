@@ -1,9 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "target": "x86_64-pc-windows-msvc",
   "reviewStatus": "windows-distribution-reviewed-see-tauri-installer-2026-11-09",
   "cargoLockSha256": "f099f0bbf1f4735beac0ac9350cda8011666edf27b82a8b6f4948160d3c58616",
-  "npmLockSha256": "c099d9e867d8f28ec4daaea9edeadf700cc6b17452a6ceb201823c5f4110b648",
   "crates": [
     {
       "name": "adler2",
@@ -6167,762 +6166,1609 @@
       ]
     }
   ],
-  "npm": [
+  "generatedFrom": "bun.lock",
+  "bunLockSha256": "a67250c2d2645fcb025158e1bf76ec21c69d3155a563acc51ea22a4c57586981",
+  "packageManager": "bun@1.5.0",
+  "platform": {
+    "arch": "x64",
+    "bun": "1.5.0",
+    "os": "win32"
+  },
+  "summary": {
+    "binPackageCount": 7,
+    "directDependencyCount": 9,
+    "installScriptFlagCount": 1,
+    "installedLifecyclePackageCount": 0,
+    "installedPackagePathCount": 52,
+    "lockPackagePathCount": 84,
+    "nativeFileCount": 10,
+    "optionalPackagePathCount": 34,
+    "uniqueNameVersionCount": 84,
+    "wasmFileCount": 0
+  },
+  "nativeFiles": [
+    "node_modules/.bin/acorn.exe",
+    "node_modules/.bin/nanoid.exe",
+    "node_modules/.bin/prettier.exe",
+    "node_modules/.bin/rolldown.exe",
+    "node_modules/.bin/svelte-check.exe",
+    "node_modules/.bin/tsc.exe",
+    "node_modules/.bin/tsserver.exe",
+    "node_modules/.bin/vite.exe",
+    "node_modules/@rolldown/binding-win32-x64-msvc/rolldown-binding.win32-x64-msvc.node",
+    "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node"
+  ],
+  "packages": [
     {
-      "path": "node_modules/@emnapi/core",
-      "version": "2.0.0-beta.2",
-      "resolved": "https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-MzCVoWtcg4Pm2B3je5mMvYMvj3MmBKw+fU7vbsJc9/iT8ip6/eYIHo/Dsm/mr+wsHB6SEyJDuxB09Yy6r/8+4A==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@emnapi/core",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@emnapi/core",
+      "resolved": "https://registry.npmjs.org/@emnapi/core/-/core-2.0.0-beta.2.tgz",
+      "version": "2.0.0-beta.2"
     },
     {
-      "path": "node_modules/@emnapi/runtime",
-      "version": "2.0.0-beta.2",
-      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-JcrSPzPvZuNZvJqPTF9Fw25LbOJ8avzFVlaf2grmH4Cku0oGP47tRgqPZadcfj3YoZMHkFVnCYFbQM8I+i5QEw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@emnapi/runtime",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@emnapi/runtime",
+      "resolved": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-2.0.0-beta.2.tgz",
+      "version": "2.0.0-beta.2"
     },
     {
-      "path": "node_modules/@emnapi/wasi-threads",
-      "version": "2.2.0",
-      "resolved": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@emnapi/wasi-threads",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@emnapi/wasi-threads",
+      "resolved": "https://registry.npmjs.org/@emnapi/wasi-threads/-/wasi-threads-2.2.0.tgz",
+      "version": "2.2.0"
     },
     {
-      "path": "node_modules/@jridgewell/gen-mapping",
-      "version": "0.3.13",
-      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@jridgewell/gen-mapping",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@jridgewell/gen-mapping",
+      "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+      "version": "0.3.13"
     },
     {
-      "path": "node_modules/@jridgewell/remapping",
-      "version": "2.3.5",
-      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@jridgewell/remapping",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@jridgewell/remapping",
+      "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+      "version": "2.3.5"
     },
     {
-      "path": "node_modules/@jridgewell/resolve-uri",
-      "version": "3.1.2",
-      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@jridgewell/resolve-uri",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@jridgewell/resolve-uri",
+      "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+      "version": "3.1.2"
     },
     {
-      "path": "node_modules/@jridgewell/sourcemap-codec",
-      "version": "1.6.0",
-      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@jridgewell/sourcemap-codec",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@jridgewell/sourcemap-codec",
+      "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+      "version": "1.6.0"
     },
     {
-      "path": "node_modules/@jridgewell/trace-mapping",
-      "version": "0.3.31",
-      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@jridgewell/trace-mapping",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@jridgewell/trace-mapping",
+      "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+      "version": "0.3.31"
     },
     {
-      "path": "node_modules/@napi-rs/wasm-runtime",
-      "version": "1.2.6",
-      "resolved": "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@napi-rs/wasm-runtime",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@napi-rs/wasm-runtime",
+      "resolved": "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-1.2.6.tgz",
+      "version": "1.2.6"
     },
     {
-      "path": "node_modules/@oxc-project/types",
-      "version": "0.156.0",
-      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@oxc-project/types",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@oxc-project/types",
+      "resolved": "https://registry.npmjs.org/@oxc-project/types/-/types-0.156.0.tgz",
+      "version": "0.156.0"
     },
     {
-      "path": "node_modules/@rolldown/binding-android-arm-eabi",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-android-arm-eabi",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "android"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-android-arm-eabi",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-android-arm64",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-hOombrTJ+szt2ciEzS7oCA78lMPBgF5UMQWCJIyNfnrI7GLl8HYoFqCnpL2gcPOaXMqryGCU5ExdQKyDDcC+yA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-android-arm64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "android"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-android-arm64",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-darwin-arm64",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-XoMA2pwCKGTQzUjPgtRwkedH4WmXhdIPKT6l6oOxd1PUbNodGI6DcBekgN7EC//+x3pfBYX/qL1gNmZAqivw5g==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-darwin-arm64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-darwin-arm64",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-darwin-x64",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-zo8EsSSwMZCY/e+fRnGaX02YGgvJD0yvhNi/9hpGPA2MJ9ZF8dPCw75UGfpI6OpQ/myR/dIYmogRvqiZD0TrXg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-darwin-x64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-darwin-x64",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-freebsd-x64",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-O8ISAOfI1nj7AuBPd30FSF47z7f7lzlk5poQVGgiikvQuGEBFYvW8ki+UEnT+YJPnNGjQzn304klt4O9FUE7mA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-freebsd-x64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "freebsd"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-freebsd-x64",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-/lYCba5NO0yq4S0jGMH8QTBtkvQxoXjoQWzF5BcWp9MjB9jxVRD1GQDNofkVjcOj30DWyhLIN/4Oe60JKzaONw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-arm-gnueabihf",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-arm-gnueabihf",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-arm64-gnu",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-pm/apFMBnSbFb3O6nG5pHO1iqHhZrjGDFEjSm+ot9J17XXPvH9L90y5h+jgfHCE+Qdlsvy8qKEcU4VKxgjD+vA==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-arm64-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-arm64-gnu",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-arm64-musl",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-K1SmQp3FFichn8oqrNIwvFoZ5wcvjC7goBzpaMNvLf9FZc+QB/QvLmnpJZgAAGHiD980tP8FZZnXk2K94rvlxg==",
+      "libc": [
+        "musl"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-arm64-musl",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-arm64-musl",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "ppc64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-I0xwD57jP/3A7+5UPZin2w8Y7XHEmEM5zqpYZOcQ45MlNW6tUJUziymV3yRr7rL4vwyfEcRsRksC4a7Kc08p5Q==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-ppc64-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-ppc64-gnu",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-s390x-gnu",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "s390x"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-BrtEHT24SNXj9HiXqy+s/kXiSiQGt6EKCPUlRirAoIioVxKGnbXBUEkbZASAei7iZJB0/Ynm+0JP00Ipx7AnSw==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-s390x-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-s390x-gnu",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-x64-gnu",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-rm75/9DkHKeU2WnA8w4X94WGYgLlDCFCfkQC+4bguVJmC/jvDRv2B+2wLOYhyE0fVuv7//Ckk39OoOufyCu76Q==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-x64-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-x64-gnu",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-linux-x64-musl",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-irh/4+iYFM4GAzpluDErgjz89bj6NDtqqMAG/6O1LG38Ed3NpyebzCpcVNkFW8uhy+/3/BocUvnXDR33CXWe9A==",
+      "libc": [
+        "musl"
+      ],
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-linux-x64-musl",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-linux-x64-musl",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-openharmony-arm64",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-+KWTWNoPt+CfSq94CiceWu3yPE+QzkaG+phPyz9G60tmZLwfQkcA4AeksafzvJAw4pvg1mcd5a1TkUqVv0s4JA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-openharmony-arm64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "openharmony"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-openharmony-arm64",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-wasm32-wasi",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "wasm32"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-7EH+skOsl5qpWnK0vzamgJFhOv1cwxQpsxm8tI883K9fur5c27p8q87fzEO6BbBPabA2/+s/zR63/pLc137iOg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-wasm32-wasi",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@rolldown/binding-wasm32-wasi",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-win32-arm64-msvc",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-3Q1Yg1Q7tEvBWoZf5rFvG/GKZQPgwfru+p4wBajDfJFBs0SHCpL++dfTjW9gyAKd1T7ZpIYvdaUax7Pa/IhFVQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-win32-arm64-msvc",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-win32-arm64-msvc",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/binding-win32-x64-msvc",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.2.19.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-y/sqRRc6d7hECzOFc5n3LSeqctmIp9mMjY1Kq4s14uLPd/LZ4z7i1zrW6fMtp2mPeuQIC4e6ULMcwQzMomqQag==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/binding-win32-x64-msvc",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/@rolldown/binding-win32-x64-msvc",
+      "resolved": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/@rolldown/pluginutils",
-      "version": "1.1.2",
-      "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@rolldown/pluginutils",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@rolldown/pluginutils",
+      "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.2.tgz",
+      "version": "1.1.2"
     },
     {
-      "path": "node_modules/@sveltejs/acorn-typescript",
-      "version": "1.0.13",
-      "resolved": "https://registry.npmjs.org/@sveltejs/acorn-typescript/-/acorn-typescript-1.0.13.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-wgKggnhZVL9Bfx1OaKKTrYY9BFRk6C8UAkQNUcIv1+llzYrIqy+RZm5HPKzn0NpEBvTVhTqB4kQyllZywsRBRQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@sveltejs/acorn-typescript",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@sveltejs/acorn-typescript",
+      "resolved": "https://registry.npmjs.org/@sveltejs/acorn-typescript/-/acorn-typescript-1.0.13.tgz",
+      "version": "1.0.13"
     },
     {
-      "path": "node_modules/@sveltejs/load-config",
-      "version": "0.2.3",
-      "resolved": "https://registry.npmjs.org/@sveltejs/load-config/-/load-config-0.2.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-VT3qmUb8pRV2QrZjd8iAmtg8lf4W0TIjZbvXtz5MKei/q96teWZgGJyyidJzOjzZzvdq616eSRVeMYIQChUTAQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@sveltejs/load-config",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@sveltejs/load-config",
+      "resolved": "https://registry.npmjs.org/@sveltejs/load-config/-/load-config-0.2.3.tgz",
+      "version": "0.2.3"
     },
     {
-      "path": "node_modules/@sveltejs/vite-plugin-svelte",
-      "version": "7.3.0",
-      "resolved": "https://registry.npmjs.org/@sveltejs/vite-plugin-svelte/-/vite-plugin-svelte-7.3.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-QbRoJyD92e9R0ufeQIWRHrCC0ObcqSv/aBDdrQMoU+sypav3cDx5wytdQ6GLdXjEMO6xjrXGzfkUygng8JMv0A==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@sveltejs/vite-plugin-svelte",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@sveltejs/vite-plugin-svelte",
+      "resolved": "https://registry.npmjs.org/@sveltejs/vite-plugin-svelte/-/vite-plugin-svelte-7.3.0.tgz",
+      "version": "7.3.0"
     },
     {
-      "path": "node_modules/@tauri-apps/api",
-      "version": "2.12.4",
-      "resolved": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": false,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==",
+      "libc": null,
       "license": "Apache-2.0 OR MIT",
+      "lifecycleScripts": {},
+      "name": "@tauri-apps/api",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@tauri-apps/api",
+      "resolved": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz",
+      "version": "2.12.4"
     },
     {
-      "path": "node_modules/@tybys/wasm-util",
-      "version": "0.10.5",
-      "resolved": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@tybys/wasm-util",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@tybys/wasm-util",
+      "resolved": "https://registry.npmjs.org/@tybys/wasm-util/-/wasm-util-0.10.5.tgz",
+      "version": "0.10.5"
     },
     {
-      "path": "node_modules/@types/estree",
-      "version": "1.0.10",
-      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@types/estree",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@types/estree",
+      "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz",
+      "version": "1.0.10"
     },
     {
-      "path": "node_modules/@types/node",
-      "version": "24.13.3",
-      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.13.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@types/node",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@types/node",
+      "resolved": "https://registry.npmjs.org/@types/node/-/node-24.13.3.tgz",
+      "version": "24.13.3"
     },
     {
-      "path": "node_modules/@types/trusted-types",
-      "version": "2.0.7",
-      "resolved": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "@types/trusted-types",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/@types/trusted-types",
+      "resolved": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz",
+      "version": "2.0.7"
     },
     {
-      "path": "node_modules/acorn",
-      "version": "8.19.0",
-      "resolved": "https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz",
+      "bin": {
+        "acorn": "bin/acorn"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "acorn",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/acorn",
+      "resolved": "https://registry.npmjs.org/acorn/-/acorn-8.19.0.tgz",
+      "version": "8.19.0"
     },
     {
-      "path": "node_modules/aria-query",
-      "version": "5.3.1",
-      "resolved": "https://registry.npmjs.org/aria-query/-/aria-query-5.3.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g==",
+      "libc": null,
       "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "aria-query",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/aria-query",
+      "resolved": "https://registry.npmjs.org/aria-query/-/aria-query-5.3.1.tgz",
+      "version": "5.3.1"
     },
     {
-      "path": "node_modules/axobject-query",
-      "version": "4.1.0",
-      "resolved": "https://registry.npmjs.org/axobject-query/-/axobject-query-4.1.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==",
+      "libc": null,
       "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "axobject-query",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/axobject-query",
+      "resolved": "https://registry.npmjs.org/axobject-query/-/axobject-query-4.1.0.tgz",
+      "version": "4.1.0"
     },
     {
-      "path": "node_modules/chokidar",
-      "version": "4.0.3",
-      "resolved": "https://registry.npmjs.org/chokidar/-/chokidar-4.0.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "chokidar",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/chokidar",
+      "resolved": "https://registry.npmjs.org/chokidar/-/chokidar-4.0.3.tgz",
+      "version": "4.0.3"
     },
     {
-      "path": "node_modules/clsx",
-      "version": "2.1.1",
-      "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "clsx",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/clsx",
+      "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+      "version": "2.1.1"
     },
     {
-      "path": "node_modules/deepmerge",
-      "version": "4.3.1",
-      "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "deepmerge",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/deepmerge",
+      "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
+      "version": "4.3.1"
     },
     {
-      "path": "node_modules/detect-libc",
-      "version": "2.1.2",
-      "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==",
+      "libc": null,
       "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "detect-libc",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/detect-libc",
+      "resolved": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz",
+      "version": "2.1.2"
     },
     {
-      "path": "node_modules/devalue",
-      "version": "5.9.4",
-      "resolved": "https://registry.npmjs.org/devalue/-/devalue-5.9.4.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-sPAT4pztbu6586/hrhOnMKS17IJrvg12mXiSPSS3W5qDeN2RGgvZ0diZCm31dBbnevfVmujNO3IM2wrS4Y2Rhg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "devalue",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/devalue",
+      "resolved": "https://registry.npmjs.org/devalue/-/devalue-5.9.4.tgz",
+      "version": "5.9.4"
     },
     {
-      "path": "node_modules/esm-env",
-      "version": "1.2.2",
-      "resolved": "https://registry.npmjs.org/esm-env/-/esm-env-1.2.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "esm-env",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/esm-env",
+      "resolved": "https://registry.npmjs.org/esm-env/-/esm-env-1.2.2.tgz",
+      "version": "1.2.2"
     },
     {
-      "path": "node_modules/esrap",
-      "version": "2.4.0",
-      "resolved": "https://registry.npmjs.org/esrap/-/esrap-2.4.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-CQPcneEHw/czj32uwQC52nYnax8H4SXt25FCM+LIwGZ49cMIxpOj3bP8wmzcI+Z0HIy5KkClaPhRLfCySzwHPA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "esrap",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/esrap",
+      "resolved": "https://registry.npmjs.org/esrap/-/esrap-2.4.0.tgz",
+      "version": "2.4.0"
     },
     {
-      "path": "node_modules/fdir",
-      "version": "6.5.0",
-      "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "fdir",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/fdir",
+      "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+      "version": "6.5.0"
     },
     {
-      "path": "node_modules/fsevents",
-      "version": "2.3.3",
-      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": true,
+      "installed": false,
       "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "fsevents",
       "optional": true,
-      "hasInstallScript": true
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/fsevents",
+      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+      "version": "2.3.3"
     },
     {
-      "path": "node_modules/is-reference",
-      "version": "3.0.3",
-      "resolved": "https://registry.npmjs.org/is-reference/-/is-reference-3.0.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-ixkJoqQvAP88E6wLydLGGqCJsrFUnqoH6HnaczB8XmDH1oaWU+xxdptvikTgaEhtZ53Ky6YXiBuUI2WXLMCwjw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "is-reference",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/is-reference",
+      "resolved": "https://registry.npmjs.org/is-reference/-/is-reference-3.0.3.tgz",
+      "version": "3.0.3"
     },
     {
-      "path": "node_modules/lightningcss",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/lightningcss",
+      "resolved": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-android-arm64",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-android-arm64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "android"
+      ],
+      "packagePath": "node_modules/lightningcss-android-arm64",
+      "resolved": "https://registry.npmjs.org/lightningcss-android-arm64/-/lightningcss-android-arm64-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-darwin-arm64",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-Sciaz8eenNTKn9b3t7+xr0ipTp9YxKQY4npwQ3mrRuL0BAVHBLyZxofhaKBAVtzmtRZ/zTyo0/to4B1uWG/Djg==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-darwin-arm64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/lightningcss-darwin-arm64",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-arm64/-/lightningcss-darwin-arm64-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-darwin-x64",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-Z5UPAxzrjlWNNyGy6i65cJzzvgJ5D3T6wMvs+gWpY9d7qRhANrxqAp6LhxIgZhWEw18RfJTGcRxjuLIBr+m8XQ==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-darwin-x64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "darwin"
+      ],
+      "packagePath": "node_modules/lightningcss-darwin-x64",
+      "resolved": "https://registry.npmjs.org/lightningcss-darwin-x64/-/lightningcss-darwin-x64-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-freebsd-x64",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-QQM/Ti/hQajJwCY+RiWuCZ9sdtI/XQk7nDK5vC8kkdwixezOlDgvDx7+RT+QjK6FcFT4MpsuoBnHIo/O3StRRg==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-freebsd-x64",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "freebsd"
+      ],
+      "packagePath": "node_modules/lightningcss-freebsd-x64",
+      "resolved": "https://registry.npmjs.org/lightningcss-freebsd-x64/-/lightningcss-freebsd-x64-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-linux-arm-gnueabihf",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-N7FVBe6iS24MlM6R/4RBTxGhQheZGs7tiQ9U32UtF75NzP5Q7xWPRqLBCKxlRQRk3rY1jCIPLzx7WzOhuUIRLQ==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-linux-arm-gnueabihf",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/lightningcss-linux-arm-gnueabihf",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm-gnueabihf/-/lightningcss-linux-arm-gnueabihf-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-linux-arm64-gnu",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-j2v/itmy4HlNxlc6voKXYgBqNi0Ng2LShg4z7GufpEgs05P+2suBVyi9I6YHq5uoVFx9ETin3eCEhLVyXGQnKg==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-linux-arm64-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/lightningcss-linux-arm64-gnu",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-gnu/-/lightningcss-linux-arm64-gnu-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-linux-arm64-musl",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-yiO5ROMuYQgXbC60yjZU5CYSFZGKXL0HFATXt9mHJn1+zW55oCtMI9NfcVhYLMFDL7gV7oBPon/EmMMGg2OvtQ==",
+      "libc": [
+        "musl"
+      ],
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-linux-arm64-musl",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/lightningcss-linux-arm64-musl",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-arm64-musl/-/lightningcss-linux-arm64-musl-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-linux-x64-gnu",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-ar+Ju7LmcN0Jo4FpL4hpFybwNG9/3A/Br5KW2n2jyODg3MEZXaDYADdemoNS+BDNfMgKvylJLj4S5tyRActuAg==",
+      "libc": [
+        "glibc"
+      ],
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-linux-x64-gnu",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/lightningcss-linux-x64-gnu",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-gnu/-/lightningcss-linux-x64-gnu-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-linux-x64-musl",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-RYiYbkokw0trfKqqzfF55lginwEPrD3OJDfTuJzFs1MK6iFnDenaz1fqLLtX4ITG3OktJQXOeTaw1awrBAlZPw==",
+      "libc": [
+        "musl"
+      ],
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-linux-x64-musl",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "linux"
+      ],
+      "packagePath": "node_modules/lightningcss-linux-x64-musl",
+      "resolved": "https://registry.npmjs.org/lightningcss-linux-x64-musl/-/lightningcss-linux-x64-musl-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-win32-arm64-msvc",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "arm64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-1K+MPfLSFVpphzpdbfkhlWk6wBrTObBzS2T6db10PNOZgR9GoVsAWzwNyuhUYYbTp23j+4RrncfujZ4uAzXvwA==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-win32-arm64-msvc",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/lightningcss-win32-arm64-msvc",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-arm64-msvc/-/lightningcss-win32-arm64-msvc-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/lightningcss-win32-x64-msvc",
-      "version": "1.33.0",
-      "resolved": "https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz",
+      "bin": null,
+      "cpu": [
+        "x64"
+      ],
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-OlEICDx/Xl0FqSp4bry8zFnCvGpig3Gl4gCquvYwHuqJKEC1+n9NgDniFvqHGmMv1ZkqDJrDqKKSykTDX+ehuA==",
+      "libc": null,
       "license": "MPL-2.0",
+      "lifecycleScripts": {},
+      "name": "lightningcss-win32-x64-msvc",
       "optional": true,
-      "hasInstallScript": false
+      "os": [
+        "win32"
+      ],
+      "packagePath": "node_modules/lightningcss-win32-x64-msvc",
+      "resolved": "https://registry.npmjs.org/lightningcss-win32-x64-msvc/-/lightningcss-win32-x64-msvc-1.33.0.tgz",
+      "version": "1.33.0"
     },
     {
-      "path": "node_modules/locate-character",
-      "version": "3.0.0",
-      "resolved": "https://registry.npmjs.org/locate-character/-/locate-character-3.0.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-SW13ws7BjaeJ6p7Q6CO2nchbYEc3X3J6WrmTTDto7yMPqVSZTUyY5Tjbid+Ab8gLnATtygYtiDIJGQRRn2ZOiA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "locate-character",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/locate-character",
+      "resolved": "https://registry.npmjs.org/locate-character/-/locate-character-3.0.0.tgz",
+      "version": "3.0.0"
     },
     {
-      "path": "node_modules/magic-string",
-      "version": "1.4.5",
-      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "magic-string",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/magic-string",
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.5.tgz",
+      "version": "1.4.5"
     },
     {
-      "path": "node_modules/mri",
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/mri/-/mri-1.2.0.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "mri",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/mri",
+      "resolved": "https://registry.npmjs.org/mri/-/mri-1.2.0.tgz",
+      "version": "1.2.0"
     },
     {
-      "path": "node_modules/nanoid",
-      "version": "3.3.20",
-      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+      "bin": {
+        "nanoid": "bin/nanoid.cjs"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "nanoid",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/nanoid",
+      "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+      "version": "3.3.20"
     },
     {
-      "path": "node_modules/obug",
-      "version": "2.2.1",
-      "resolved": "https://registry.npmjs.org/obug/-/obug-2.2.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "obug",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/obug",
+      "resolved": "https://registry.npmjs.org/obug/-/obug-2.2.1.tgz",
+      "version": "2.2.1"
     },
     {
-      "path": "node_modules/picocolors",
-      "version": "1.1.1",
-      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
+      "libc": null,
       "license": "ISC",
+      "lifecycleScripts": {},
+      "name": "picocolors",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/picocolors",
+      "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+      "version": "1.1.1"
     },
     {
-      "path": "node_modules/picomatch",
-      "version": "4.0.7",
-      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "picomatch",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/picomatch",
+      "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
+      "version": "4.0.7"
     },
     {
-      "path": "node_modules/postcss",
-      "version": "8.5.32",
-      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "postcss",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/postcss",
+      "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+      "version": "8.5.32"
     },
     {
-      "path": "node_modules/prettier",
-      "version": "3.9.6",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.9.6.tgz",
+      "bin": {
+        "prettier": "bin/prettier.cjs"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-OpN0zzVdiaiAhxpuuj5efpIS4sY9j7bY6uR5mnj5yPzGkdkjNKSJeUThPb60Jw29QuAZgA4o+/iB49kFiaBX6g==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "prettier",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/prettier",
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.9.6.tgz",
+      "version": "3.9.6"
     },
     {
-      "path": "node_modules/prettier-plugin-svelte",
-      "version": "4.1.1",
-      "resolved": "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-4.1.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-wXvbXMjSvb4C9ENWTHXyd+ihakKCsJ6rJhLP6/8HFNj4GkZr48jqL9PoKsl2sk7SyCZRTnJ7O2TTowUpOxP/KA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "prettier-plugin-svelte",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/prettier-plugin-svelte",
+      "resolved": "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-4.1.1.tgz",
+      "version": "4.1.1"
     },
     {
-      "path": "node_modules/readdirp",
-      "version": "4.1.2",
-      "resolved": "https://registry.npmjs.org/readdirp/-/readdirp-4.1.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-GDhwkLfywWL2s6vEjyhri+eXmfH6j1L7JE27WhqLeYzoh/A3DBaYGEj2H/HFZCn/kMfim73FXxEJTw06WtxQwg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "readdirp",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/readdirp",
+      "resolved": "https://registry.npmjs.org/readdirp/-/readdirp-4.1.2.tgz",
+      "version": "4.1.2"
     },
     {
-      "path": "node_modules/rolldown",
-      "version": "1.2.19",
-      "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz",
+      "bin": {
+        "rolldown": "bin/cli.mjs"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-QIiV1J9d0pzN4jeeTH4sjPy0AZ6cAy2cG0ExeoE1+U8Rvj+hR3gYkokx0YbeUNGlZqiQJJ2utcETe0oKXwzsuA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "rolldown",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/rolldown",
+      "resolved": "https://registry.npmjs.org/rolldown/-/rolldown-1.2.19.tgz",
+      "version": "1.2.19"
     },
     {
-      "path": "node_modules/sade",
-      "version": "1.8.1",
-      "resolved": "https://registry.npmjs.org/sade/-/sade-1.8.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "sade",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/sade",
+      "resolved": "https://registry.npmjs.org/sade/-/sade-1.8.1.tgz",
+      "version": "1.8.1"
     },
     {
-      "path": "node_modules/source-map-js",
-      "version": "1.2.2",
-      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==",
+      "libc": null,
       "license": "BSD-3-Clause",
+      "lifecycleScripts": {},
+      "name": "source-map-js",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/source-map-js",
+      "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz",
+      "version": "1.2.2"
     },
     {
-      "path": "node_modules/svelte",
-      "version": "5.56.9",
-      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.56.9.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-VT8kSnlEg8069w7AiCcAk3Yf5xvMnrGTagVOmU/OpOLHaHnNqXhWZCH/4EVga/bT/HtWhvE6/fHrXLErx7OnJA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "svelte",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/svelte",
+      "resolved": "https://registry.npmjs.org/svelte/-/svelte-5.56.9.tgz",
+      "version": "5.56.9"
     },
     {
-      "path": "node_modules/svelte-check",
-      "version": "4.7.6",
-      "resolved": "https://registry.npmjs.org/svelte-check/-/svelte-check-4.7.6.tgz",
+      "bin": {
+        "svelte-check": "bin/svelte-check"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-t2scM//ZuVbSY/T2w6FSBw1v9s2NEmh/g+sy1lqtosW5ylBV5AF4wFb1Ts9Kf3MbfPDUDJDZ9L436YT0SPTdvw==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "svelte-check",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/svelte-check",
+      "resolved": "https://registry.npmjs.org/svelte-check/-/svelte-check-4.7.6.tgz",
+      "version": "4.7.6"
     },
     {
-      "path": "node_modules/svelte/node_modules/magic-string",
-      "version": "0.30.21",
-      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "magic-string",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/svelte/node_modules/magic-string",
+      "resolved": "https://registry.npmjs.org/magic-string/-/magic-string-0.30.21.tgz",
+      "version": "0.30.21"
     },
     {
-      "path": "node_modules/tinyglobby",
-      "version": "0.2.17",
-      "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "tinyglobby",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/tinyglobby",
+      "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+      "version": "0.2.17"
     },
     {
-      "path": "node_modules/tslib",
-      "version": "2.9.1",
-      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": false,
       "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+      "libc": null,
       "license": "0BSD",
+      "lifecycleScripts": {},
+      "name": "tslib",
       "optional": true,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/tslib",
+      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
+      "version": "2.9.1"
     },
     {
-      "path": "node_modules/typescript",
-      "version": "6.0.3",
-      "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+      "bin": {
+        "tsc": "bin/tsc",
+        "tsserver": "bin/tsserver"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==",
+      "libc": null,
       "license": "Apache-2.0",
+      "lifecycleScripts": {},
+      "name": "typescript",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/typescript",
+      "resolved": "https://registry.npmjs.org/typescript/-/typescript-6.0.3.tgz",
+      "version": "6.0.3"
     },
     {
-      "path": "node_modules/undici-types",
-      "version": "7.18.2",
-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.18.2.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "undici-types",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/undici-types",
+      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-7.18.2.tgz",
+      "version": "7.18.2"
     },
     {
-      "path": "node_modules/vite",
-      "version": "8.3.8",
-      "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.8.tgz",
+      "bin": {
+        "vite": "bin/vite.js"
+      },
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-LzOn3h9rG/0vhLdXrV4yJ4QFA9eEoqCl+Yx+kGJd7aB9w6nfNgVHKSYwLPZUHrz4ZGa+t+kXjV9itvcHDLQouA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "vite",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/vite",
+      "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.8.tgz",
+      "version": "8.3.8"
     },
     {
-      "path": "node_modules/vitefu",
-      "version": "1.1.3",
-      "resolved": "https://registry.npmjs.org/vitefu/-/vitefu-1.1.3.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-ub4okH7Z5KLjb6hDyjqrGXqWtWvoYdU3IGm/NorpgHncKoLTCfRIbvlhBm7r0YstIaQRYlp4yEbFqDcKSzXSSg==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "vitefu",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/vitefu",
+      "resolved": "https://registry.npmjs.org/vitefu/-/vitefu-1.1.3.tgz",
+      "version": "1.1.3"
     },
     {
-      "path": "node_modules/zimmerframe",
-      "version": "1.1.5",
-      "resolved": "https://registry.npmjs.org/zimmerframe/-/zimmerframe-1.1.5.tgz",
+      "bin": null,
+      "cpu": null,
+      "dev": true,
+      "hasInstallScript": false,
+      "installed": true,
       "integrity": "sha512-msJxIvYDYcoNL+PJsu+7qmpDWsYmAxTY+2TNYXXF0hzBzBk0BMecOqDOG/EckUoKCuKwObfbugIl8QpqHDXeFA==",
+      "libc": null,
       "license": "MIT",
+      "lifecycleScripts": {},
+      "name": "zimmerframe",
       "optional": false,
-      "hasInstallScript": false
+      "os": null,
+      "packagePath": "node_modules/zimmerframe",
+      "resolved": "https://registry.npmjs.org/zimmerframe/-/zimmerframe-1.1.5.tgz",
+      "version": "1.1.5"
     }
   ]
 }

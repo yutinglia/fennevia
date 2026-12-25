@@ -6,7 +6,8 @@ short issue or small pull request is enough to get started.
 ## Getting started
 
 - Read [AGENTS.md](AGENTS.md) and the files relevant to your change.
-  Use the [development guide](docs/development-workflow.md) as needed.
+  For source builds, use the [pinned Bun toolchain](docs/development-setup.md#2-prerequisites)
+  and the [local checks](docs/development-workflow.md#local-checks).
 - Keep the change focused. Include related fixes and flag unrelated ideas
   briefly. Use an issue or plan when it helps coordinate work.
 - For live tests use the [isolated development setup](docs/development-setup.md).

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 import { flushSync } from "svelte";
 
-import { edgeNames, type EdgeName } from "../../app/edge-surfaces";
+import { edgeNames, type EdgeName } from "../../app/edge-surfaces.ts";
 import {
   createFrontendError,
   getFocusableOrigin,
   type EdgeMountTargets,
   type FocusableElement,
-} from "./contracts";
+} from "./contracts.ts";
 
 export type SurfaceFocusCoordinator = Readonly<{
   activeElementFor: (edge: EdgeName) => FocusableElement | null;

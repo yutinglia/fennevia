@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "bun:test";
 
 import {
   createFirefoxBridgeBoundary,
@@ -433,7 +433,7 @@ test("favicon preferred width is clamped for high DPI windows", async () => {
   }
 });
 
-test("invalid or failed cached favicon results use the packaged fallback", async (t) => {
+describe("invalid or failed cached favicon results use the packaged fallback", () => {
   for (const [name, fixture] of [
     [
       "remote URL",
@@ -455,7 +455,7 @@ test("invalid or failed cached favicon results use the packaged fallback", async
     ],
     ["query failure", createPlacesFixture({ faviconThrows: true })],
   ]) {
-    await t.test(name, async () => {
+    test(name, async () => {
       const pair = createController({ fixture });
       try {
         const [toolbar] = await pair.controller.bookmarks.roots();

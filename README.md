@@ -227,8 +227,8 @@ Fennevia is developed against the latest stock Firefox stable release available
 at implementation time. The table identifies the build used for automated
 checks. A future stable update may require a new Fennevia build.
 
-Installing the prebuilt release does **not** require Node.js, npm, or building
-Firefox from source.
+The prebuilt release runs without Bun or any development tools. You do not
+need to build Firefox from source.
 
 ## Current progress
 

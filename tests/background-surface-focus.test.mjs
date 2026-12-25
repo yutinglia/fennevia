@@ -1,36 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
-import test from "node:test";
+import { onTestFinished, test } from "bun:test";
 
 import {
   createEdgeShellController,
   edgeNames,
 } from "../src/app/edge-surfaces.ts";
+import { createSurfaceFocusCoordinator } from "../src/shell/runtime/surface-focus.ts";
 
-// Shell sources use bundler-style extensionless imports. Resolve only those
-// local imports while loading the real coordinator; do not rewrite its logic.
-const hooks = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (
-      specifier.startsWith(".") &&
-      !/\.[a-z]+$/u.test(specifier) &&
-      context.parentURL?.includes("/src/")
-    ) {
-      return nextResolve(`${specifier}.ts`, context);
-    }
-    return nextResolve(specifier, context);
-  },
-});
-let createSurfaceFocusCoordinator;
-try {
-  ({ createSurfaceFocusCoordinator } =
-    await import("../src/shell/runtime/surface-focus.ts"));
-} finally {
-  hooks.deregister();
-}
-
-function createHarness(t, mode = "multiple-dynamic", useChromeActive = true) {
+function createHarness(mode = "multiple-dynamic", useChromeActive = true) {
   class TestElement {}
   const previousElement = Object.getOwnPropertyDescriptor(
     globalThis,
@@ -40,7 +18,7 @@ function createHarness(t, mode = "multiple-dynamic", useChromeActive = true) {
     configurable: true,
     value: TestElement,
   });
-  t.after(() => {
+  onTestFinished(() => {
     if (previousElement) {
       Object.defineProperty(globalThis, "Element", previousElement);
     } else {
@@ -108,7 +86,7 @@ function createHarness(t, mode = "multiple-dynamic", useChromeActive = true) {
       if (!snapshot.visible) focus.restoreFocus(edge);
     }),
   );
-  t.after(() => {
+  onTestFinished(() => {
     unsubscribers.forEach((unsubscribe) => unsubscribe());
     focus.clear();
     shell.dispose();
@@ -146,8 +124,8 @@ function createHarness(t, mode = "multiple-dynamic", useChromeActive = true) {
   };
 }
 
-test("background pointer-only reveal and hide does not request focus", (t) => {
-  const h = createHarness(t);
+test("background pointer-only reveal and hide does not request focus", () => {
+  const h = createHarness();
   h.document.activeElement = h.origin;
   h.background();
   h.shell.revealFromPointer("left");
@@ -159,8 +137,8 @@ test("background pointer-only reveal and hide does not request focus", (t) => {
   assert.deepEqual(h.calls, []);
 });
 
-test("background single-panel hover dismisses a previously focused panel without requesting focus", (t) => {
-  const h = createHarness(t, "single-dynamic");
+test("background single-panel hover dismisses a previously focused panel without requesting focus", () => {
+  const h = createHarness("single-dynamic");
   h.enterWithFocus("right");
   h.background();
   assert.deepEqual(h.calls, []);
@@ -176,8 +154,8 @@ test("background single-panel hover dismisses a previously focused panel without
   ]);
 });
 
-test("multiple-panel hover preserves the other focus-held panel without requesting focus", (t) => {
-  const h = createHarness(t);
+test("multiple-panel hover preserves the other focus-held panel without requesting focus", () => {
+  const h = createHarness();
   h.enterWithFocus("right");
   h.background();
   h.shell.revealFromPointer("left");
@@ -185,8 +163,8 @@ test("multiple-panel hover preserves the other focus-held panel without requesti
   assert.deepEqual(h.calls, []);
 });
 
-test("delayed background hide preserves focus after focus and pointer holds are released", (t) => {
-  const h = createHarness(t);
+test("delayed background hide preserves focus after focus and pointer holds are released", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.document.activeElement = h.unrelated;
   h.shell.setFocusHeld("left", false);
@@ -205,8 +183,8 @@ test("delayed background hide preserves focus after focus and pointer holds are 
   assert.deepEqual(h.calls, []);
 });
 
-test("foreground dismissal preserves focus that already moved outside the panel", (t) => {
-  const h = createHarness(t);
+test("foreground dismissal preserves focus that already moved outside the panel", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.document.activeElement = h.unrelated;
   h.shell.dismiss("left");
@@ -214,8 +192,8 @@ test("foreground dismissal preserves focus that already moved outside the panel"
   assert.equal(h.document.activeElement, h.unrelated);
 });
 
-test("foreground dismissal blurs its control when the origin is disconnected", (t) => {
-  const h = createHarness(t);
+test("foreground dismissal blurs its control when the origin is disconnected", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.origin.isConnected = false;
   h.shell.dismiss("left");
@@ -224,8 +202,8 @@ test("foreground dismissal blurs its control when the origin is disconnected", (
   ]);
 });
 
-test("chrome activation takes precedence over document focus", (t) => {
-  const h = createHarness(t);
+test("chrome activation takes precedence over document focus", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.document.hasFocus = () => false;
   h.shell.dismiss("left");
@@ -234,8 +212,8 @@ test("chrome activation takes precedence over document focus", (t) => {
   ]);
 });
 
-test("inactive chrome window never restores focus even with remembered document focus", (t) => {
-  const h = createHarness(t);
+test("inactive chrome window never restores focus even with remembered document focus", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.background();
   h.document.hasFocus = () => true;
@@ -244,8 +222,8 @@ test("inactive chrome window never restores focus even with remembered document 
 });
 
 for (const foreground of [false, true]) {
-  test(`document focus fallback permits restoration only when focused: ${foreground}`, (t) => {
-    const h = createHarness(t, "multiple-dynamic", false);
+  test(`document focus fallback permits restoration only when focused: ${foreground}`, () => {
+    const h = createHarness("multiple-dynamic", false);
     h.enterWithFocus("left");
     if (!foreground) h.background();
     h.shell.dismiss("left");
@@ -256,8 +234,8 @@ for (const foreground of [false, true]) {
   });
 }
 
-test("foreground dismissal restores the saved focus origin", (t) => {
-  const h = createHarness(t);
+test("foreground dismissal restores the saved focus origin", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.shell.dismiss("left");
   assert.deepEqual(h.calls, [
@@ -265,8 +243,8 @@ test("foreground dismissal restores the saved focus origin", (t) => {
   ]);
 });
 
-test("discarding a saved origin prevents a background focus request", (t) => {
-  const h = createHarness(t);
+test("discarding a saved origin prevents a background focus request", () => {
+  const h = createHarness();
   h.enterWithFocus("left");
   h.document.activeElement = h.unrelated;
   h.focus.discardFocusOrigin("left");

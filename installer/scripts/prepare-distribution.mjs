@@ -133,6 +133,8 @@ copyFileSync(
   join(output, "WEBVIEW2-INVENTORY.json"),
 );
 run(process.execPath, [
+  "--no-install",
+  "--no-env-file",
   join(root, "scripts/notices.mjs"),
   join(output, "INSTALLER-NOTICES.txt"),
 ]);

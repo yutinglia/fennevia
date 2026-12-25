@@ -209,8 +209,9 @@ failed, or disposed state removes the active gate and exposes native Firefox UI.
   reviewed caption/generic icon exception subtrees use SVG; exact
   native-equivalent icons use decorative XHTML mask spans backed by fixed
   packaged Firefox resources.
-- **Build:** Vite with byte-reproducible output and no CDN, HMR, source maps,
-  extra runtime chunks, or network-loaded executable dependencies.
+- **Build** uses [Bun](development-setup.md#2-prerequisites) for dependencies,
+  scripts and tests. Vite emits byte-reproducible output without a CDN, HMR,
+  source maps, extra runtime chunks or network-loaded executable dependencies.
 - **Styling and interaction:** frame-scoped component CSS, Firefox chrome
   design tokens as the default color source, bounded profile-local appearance,
   motion, reveal timing, and trigger-size values, with solid,

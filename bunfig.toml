@@ -1,0 +1,11 @@
+[install]
+registry = "https://registry.npmjs.org"
+auto = "disable"
+exact = true
+ignoreScripts = true
+
+[test]
+root = "./tests"
+coverageReporter = ["lcov"]
+# A single negated glob keeps both trees. Multiple negated globs exclude both.
+coveragePathIgnorePatterns = ["!src/{app,firefox}/**", "**/*.d.ts"]

@@ -29,21 +29,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
-      - name: Configure Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            installer/package-lock.json
+      - name: Install pinned Bun
+        shell: pwsh
+        run: .\.github\scripts\setup-bun.ps1
 
       - name: Select checks for the changed files
         id: changes
         env:
           CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/ci-scope.mjs
+        run: bun --no-install --no-env-file ./scripts/ci-scope.mjs
 
       - name: Check documentation, identity and licensing
         if: steps.changes.outputs.scope == 'docs'
@@ -56,22 +52,26 @@ jobs:
           .\tests\project-identity.Tests.ps1
           $record = (Get-Content -Raw release/release-config.json | ConvertFrom-Json).compatibilityRecord
           if (-not (Test-Path -LiteralPath $record -PathType Leaf)) { throw "Missing compatibility record." }
-          node --test tests/license-policy.test.mjs tests/ci-scope.test.mjs
+          bun test --no-install --no-env-file --isolate ./tests/license-policy.test.mjs ./tests/ci-scope.test.mjs
 
       - name: Verify browser code and dependencies
         if: steps.changes.outputs.scope != 'docs'
         shell: pwsh
         run: |
-          npm ci --ignore-scripts --no-fund &&
-            npm run format:check && npm run lint && npm run typecheck &&
-            npm run test:coverage && npm run dependencies:audit
+          bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile &&
+            bun --no-install --no-env-file run --bun format:check &&
+            bun --no-install --no-env-file run --bun lint &&
+            bun --no-install --no-env-file run --bun typecheck &&
+            bun --no-install --no-env-file run --bun test:coverage &&
+            bun --no-install --no-env-file run --bun dependencies:audit
 
       - name: Run the fixed list under PowerShell 7 and Windows PowerShell 5.1
         if: steps.changes.outputs.scope != 'docs'
         shell: pwsh
         run: |
           $checks = 'pwsh.exe', 'powershell.exe' | ForEach-Object -Parallel {
-            & $_ -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\tests\run-static-powershell-tests.ps1
+            # Bun writes passing test results to stderr. Check the process exit code.
+            & $_ -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\tests\run-static-powershell-tests.ps1 2>&1
             if ($LASTEXITCODE -ne 0) { throw "$_ tests failed." }
           } -AsJob
           $checks | Wait-Job | Receive-Job -ErrorAction Stop
@@ -81,7 +81,7 @@ jobs:
         if: steps.changes.outputs.scope != 'docs'
         shell: pwsh
         run: |
-          npm run build
+          bun --no-install --no-env-file run --bun build
           if ($LASTEXITCODE -ne 0) { throw "Build failed." }
           $changes = git status --short
           if ($LASTEXITCODE -ne 0) { throw "Could not check the rebuilt files." }
@@ -89,17 +89,17 @@ jobs:
             $changes
             throw "The production build differs from committed artifacts."
           }
-          npm run artifacts
+          bun --no-install --no-env-file run --bun artifacts
 
       - name: Install exact installer frontend dependencies without lifecycle scripts
         if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
         working-directory: installer
-        run: npm ci --ignore-scripts --no-fund
+        run: bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
 
       - name: Verify installer frontend and build embedded assets
         if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
         working-directory: installer
-        run: npm run verify
+        run: bun --no-install --no-env-file run --bun verify
 
       - name: Configure pinned Rust toolchain
         if: steps.changes.outputs.scope != 'docs'
@@ -126,7 +126,7 @@ jobs:
           $inventory = '../docs/dependency-reviews/tauri-installer-lock-inventory.json'
           git ls-files --error-unmatch -- $inventory
           if ($LASTEXITCODE -ne 0) { throw "Installer dependency inventory must be committed." }
-          node scripts/dependency-inventory.mjs
+          bun --no-install --no-env-file ./scripts/dependency-inventory.mjs
           if ($LASTEXITCODE -ne 0) { throw "Installer dependency inventory failed." }
           git diff --exit-code -- $inventory
           if ($LASTEXITCODE -ne 0) { throw "Installer dependency inventory is stale." }

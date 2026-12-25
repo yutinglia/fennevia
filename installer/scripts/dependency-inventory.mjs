@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { readBunDependencies } from "../../scripts/bun-dependencies.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const cargo =
   process.platform === "win32" &&
@@ -96,28 +97,14 @@ const crates = metadata.packages
       a.name.localeCompare(b.name, "en") ||
       a.version.localeCompare(b.version, "en"),
   );
-const npmLock = JSON.parse(
-  readFileSync(join(root, "package-lock.json"), "utf8"),
-);
-const npm = Object.entries(npmLock.packages)
-  .filter(([path]) => path)
-  .map(([path, data]) => ({
-    path,
-    version: data.version,
-    resolved: data.resolved,
-    integrity: data.integrity,
-    license: data.license,
-    optional: data.optional ?? false,
-    hasInstallScript: data.hasInstallScript ?? false,
-  }));
+const { schemaVersion, ...frontend } = readBunDependencies(root);
 const inventory = {
-  schemaVersion: 1,
+  schemaVersion,
   target: "x86_64-pc-windows-msvc",
   reviewStatus: "windows-distribution-reviewed-see-tauri-installer-2026-11-09",
   cargoLockSha256: sha256(cargoLock),
-  npmLockSha256: sha256(readFileSync(join(root, "package-lock.json"))),
   crates,
-  npm,
+  ...frontend,
 };
 writeFileSync(
   new URL(
@@ -127,5 +114,5 @@ writeFileSync(
   JSON.stringify(inventory, null, 2) + "\n",
 );
 console.log(
-  `Recorded ${crates.length} Windows dependency crates and ${npm.length} npm lock entries.`,
+  `Recorded ${crates.length} Windows dependency crates and ${inventory.packages.length} Bun lock entries.`,
 );
