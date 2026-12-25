@@ -135,7 +135,7 @@
           title={t("customize.colorSwatchCustom")}
           type="color"
           value={colorPickerValue(current)}
-        />
+        >
       </label>
     </div>
   {/snippet}

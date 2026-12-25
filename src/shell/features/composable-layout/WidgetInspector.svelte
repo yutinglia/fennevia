@@ -82,12 +82,12 @@
   let canMoveOut = $derived(
     Boolean(
       location &&
-      location.path.length >= 2 &&
-      !(
-        location.path.length === 2 &&
-        props.state.snapshot.layout[location.zone][0]?.instanceId ===
-          baseContainerInstanceId
-      ),
+        location.path.length >= 2 &&
+        !(
+          location.path.length === 2 &&
+          props.state.snapshot.layout[location.zone][0]?.instanceId ===
+            baseContainerInstanceId
+        ),
     ),
   );
 
@@ -429,15 +429,19 @@
         class="fennevia-widget-inspector__close"
         onclick={focusAnchor}
         title={translate(props.localeId, "customize.closeWidgetInspector")}
-        type="button">×</button
+        type="button"
       >
+        ×
+      </button>
     </header>
 
     <div
       aria-label={translate(
         props.localeId,
         "customize.widgetInspectorToolbar",
-        { label: localizeLayoutNodeLabel(props.localeId, node) },
+        {
+          label: localizeLayoutNodeLabel(props.localeId, node),
+        },
       )}
       class="fennevia-widget-inspector__toolbar"
       role="toolbar"
@@ -448,32 +452,40 @@
         disabled={index === 0}
         onclick={() => moveSibling(-1)}
         title={translate(props.localeId, "customize.moveBefore")}
-        type="button">←</button
+        type="button"
       >
+        ←
+      </button>
       <button
         aria-label={translate(props.localeId, "customize.moveAfter")}
         data-fennevia-widget-config-action="move-after"
         disabled={!parent || index >= parent.children.length - 1}
         onclick={() => moveSibling(1)}
         title={translate(props.localeId, "customize.moveAfter")}
-        type="button">→</button
+        type="button"
       >
+        →
+      </button>
       <button
         aria-label={translate(props.localeId, "customize.moveIntoPrevious")}
         data-fennevia-widget-config-action="move-into"
         disabled={!previous || !canAcceptChild(previous)}
         onclick={moveIntoPrevious}
         title={translate(props.localeId, "customize.moveIntoPrevious")}
-        type="button">↳</button
+        type="button"
       >
+        ↳
+      </button>
       <button
         aria-label={translate(props.localeId, "customize.moveOut")}
         data-fennevia-widget-config-action="move-out"
         disabled={!canMoveOut}
         onclick={moveOut}
         title={translate(props.localeId, "customize.moveOut")}
-        type="button">↰</button
+        type="button"
       >
+        ↰
+      </button>
       {#if node.type === "container"}
         <button
           aria-label={translate(
@@ -490,8 +502,10 @@
               ? "customize.changeToColumn"
               : "customize.changeToRow",
           )}
-          type="button">{node.direction === "row" ? "↕" : "↔"}</button
+          type="button"
         >
+          {node.direction === "row" ? "↕" : "↔"}
+        </button>
       {/if}
       <button
         aria-label={translate(props.localeId, "customize.removeNode")}
@@ -499,8 +513,10 @@
         data-fennevia-widget-config-action="remove"
         onclick={removeNode}
         title={translate(props.localeId, "customize.removeNode")}
-        type="button">×</button
+        type="button"
       >
+        ×
+      </button>
     </div>
 
     {#if node.type === "container"}
@@ -510,7 +526,9 @@
           aria-label={translate(
             props.localeId,
             "customize.containerPaddingFor",
-            { label: localizeLayoutNodeLabel(props.localeId, node) },
+            {
+              label: localizeLayoutNodeLabel(props.localeId, node),
+            },
           )}
           class="fennevia-control"
           data-fennevia-widget-config-padding=""
@@ -518,9 +536,7 @@
           value={node.padding}
         >
           {#each toolbarLayoutContainerPaddings as padding (padding)}
-            <option value={padding}
-              >{containerPaddingLabel(padding)}</option
-            >
+            <option value={padding}>{containerPaddingLabel(padding)}</option>
           {/each}
         </select>
       </label>
@@ -539,9 +555,9 @@
           value={node.style}
         >
           {#each styleOptions as style (style)}
-            <option value={style}
-              >{localizeProjectWidgetStyle(props.localeId, style)}</option
-            >
+            <option value={style}>
+              {localizeProjectWidgetStyle(props.localeId, style)}
+            </option>
           {/each}
         </select>
       </label>

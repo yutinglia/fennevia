@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedFrom": "bun.lock",
-  "bunLockSha256": "8429a97345fc44c1f7dc3699582aa3eb51a3abf9af3d19502deb1b66b58c4bc3",
+  "bunLockSha256": "a99c187602fe23bacdea140fc9d603769bf559522a64b0fe3432ee2fb37047ab",
   "packageManager": "bun@1.5.0",
   "platform": {
     "arch": "x64",
@@ -9,22 +9,21 @@
     "os": "win32"
   },
   "summary": {
-    "binPackageCount": 8,
-    "directDependencyCount": 11,
+    "binPackageCount": 7,
+    "directDependencyCount": 9,
     "installScriptFlagCount": 1,
     "installedLifecyclePackageCount": 0,
-    "installedPackagePathCount": 58,
-    "lockPackagePathCount": 113,
-    "nativeFileCount": 14,
+    "installedPackagePathCount": 56,
+    "lockPackagePathCount": 111,
+    "nativeFileCount": 13,
     "optionalPackagePathCount": 60,
-    "uniqueNameVersionCount": 113,
+    "uniqueNameVersionCount": 111,
     "wasmFileCount": 0
   },
   "nativeFiles": [
     "node_modules/.bin/acorn.exe",
     "node_modules/.bin/biome.exe",
     "node_modules/.bin/nanoid.exe",
-    "node_modules/.bin/prettier.exe",
     "node_modules/.bin/rolldown.exe",
     "node_modules/.bin/svelte-check.exe",
     "node_modules/.bin/tsc.exe",
@@ -1939,42 +1938,6 @@
       "packagePath": "node_modules/postcss",
       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.35.tgz",
       "version": "8.5.35"
-    },
-    {
-      "bin": {
-        "prettier": "bin/prettier.cjs"
-      },
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": true,
-      "integrity": "sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "prettier",
-      "optional": false,
-      "os": null,
-      "packagePath": "node_modules/prettier",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.3.tgz",
-      "version": "3.10.3"
-    },
-    {
-      "bin": null,
-      "cpu": null,
-      "dev": true,
-      "hasInstallScript": false,
-      "installed": true,
-      "integrity": "sha512-VgUFSR6+7/KLloVSIgKMwY/9OFxaixY/xsOBUCP95ZKaxSa6JBtLKzq6L1L/Tw6Jc1C7K+op7D1Yu5qD+YdPHA==",
-      "libc": null,
-      "license": "MIT",
-      "lifecycleScripts": {},
-      "name": "prettier-plugin-svelte",
-      "optional": false,
-      "os": null,
-      "packagePath": "node_modules/prettier-plugin-svelte",
-      "resolved": "https://registry.npmjs.org/prettier-plugin-svelte/-/prettier-plugin-svelte-4.2.0.tgz",
-      "version": "4.2.0"
     },
     {
       "bin": null,

@@ -153,8 +153,9 @@
     --fennevia-edge-side-width: min(
       320px,
       calc(
-        100% - var(--fennevia-edge-inset) -
-          var(--fennevia-narrow-side-exit-corridor)
+        100% -
+        var(--fennevia-edge-inset) -
+        var(--fennevia-narrow-side-exit-corridor)
       )
     );
     --fennevia-edge-top-height: 52px;
@@ -165,11 +166,12 @@
 
   #fennevia-shell-frame-host[data-fennevia-bottom-visible],
   #fennevia-shell-frame-host:is(
-      [data-fennevia-panel-dodge-mode="single-reserved"],
-      [data-fennevia-panel-dodge-mode="multiple-reserved"]
-    )[data-fennevia-bottom-enabled] {
+    [data-fennevia-panel-dodge-mode="single-reserved"],
+    [data-fennevia-panel-dodge-mode="multiple-reserved"]
+  )[data-fennevia-bottom-enabled] {
     --fennevia-compact-bottom-clearance: calc(
-      var(--fennevia-edge-bottom-height) + var(--fennevia-edge-gap)
+      var(--fennevia-edge-bottom-height) +
+      var(--fennevia-edge-gap)
     );
   }
 
@@ -197,7 +199,8 @@
     )
     .fennevia-edge-panel {
     inset-block-end: calc(
-      var(--fennevia-edge-inset) + var(--fennevia-compact-bottom-clearance)
+      var(--fennevia-edge-inset) +
+      var(--fennevia-compact-bottom-clearance)
     );
     inline-size: var(--fennevia-edge-side-width);
   }
@@ -218,7 +221,9 @@
     )
     .fennevia-edge-panel {
     inline-size: calc(
-      50% - var(--fennevia-edge-inset) - var(--fennevia-narrow-side-half-gap)
+      50% -
+      var(--fennevia-edge-inset) -
+      var(--fennevia-narrow-side-half-gap)
     );
   }
 
@@ -316,22 +321,28 @@
 
   #fennevia-shell-frame-host .fennevia-customize {
     inset-block-start: calc(
-      var(--fennevia-edge-inset) + var(--fennevia-top-clearance)
+      var(--fennevia-edge-inset) +
+      var(--fennevia-top-clearance)
     );
     inset-block-end: calc(
-      var(--fennevia-edge-inset) + var(--fennevia-compact-bottom-clearance)
+      var(--fennevia-edge-inset) +
+      var(--fennevia-compact-bottom-clearance)
     );
     inset-inline: calc(var(--fennevia-edge-inset) + var(--fennevia-space-2));
     inline-size: auto;
     max-inline-size: min(
       420px,
       calc(
-        100% - (2 * var(--fennevia-edge-inset)) - (2 * var(--fennevia-space-2))
+        100% -
+        (2 * var(--fennevia-edge-inset)) -
+        (2 * var(--fennevia-space-2))
       )
     );
     max-block-size: calc(
-      100% - (2 * var(--fennevia-edge-inset)) - var(--fennevia-top-clearance) -
-        var(--fennevia-compact-bottom-clearance)
+      100% -
+      (2 * var(--fennevia-edge-inset)) -
+      var(--fennevia-top-clearance) -
+      var(--fennevia-compact-bottom-clearance)
     );
     gap: var(--fennevia-space-2);
     padding: var(--fennevia-space-2);
@@ -342,7 +353,9 @@
   #fennevia-shell-frame-host {
     --fennevia-edge-gap: 4px;
     --fennevia-edge-side-width: calc(
-      100% - var(--fennevia-edge-inset) - var(--fennevia-edge-inset)
+      100% -
+      var(--fennevia-edge-inset) -
+      var(--fennevia-edge-inset)
     );
     --fennevia-edge-top-height: 48px;
     --fennevia-edge-bottom-height: 60px;

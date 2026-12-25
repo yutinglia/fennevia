@@ -2,21 +2,45 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
     "includes": [
-      "src/**/*.{ts,svelte}",
+      "src/**/*.{ts,svelte,css}",
       "scripts/*.mjs",
       "tests/**/*.mjs",
       "profile/chrome/fennevia/content/*.mjs",
       "profile/chrome/fennevia/content/runtime/*.mjs",
       "*.config.{js,ts}",
-      "installer/ui/**/*.{ts,svelte}",
+      "installer/ui/**/*.{ts,svelte,css}",
       "installer/scripts/*.mjs",
       "installer/tests/*.mjs",
-      "installer/*.config.{js,ts}"
+      "installer/*.config.{js,ts}",
+      "biome.json",
+      "tsconfig*.json",
+      "package.json",
+      "release/release-config.json",
+      ".github/workflows/*.yml",
+      "installer/{package,tsconfig}.json",
+      "installer/src-tauri/tauri.conf.json",
+      "installer/src-tauri/capabilities/*.json"
     ]
   },
-  "html": { "experimentalFullSupportEnabled": true },
-  "formatter": { "enabled": false },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true,
+      "indentScriptAndStyle": true,
+      "whitespaceSensitivity": "css"
+    }
+  },
+  "css": { "formatter": { "enabled": true } },
+  "yaml": { "formatter": { "enabled": true } },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80,
+    "lineEnding": "lf"
+  },
   "linter": {
+    "includes": ["**/*.{js,mjs,ts,svelte}"],
     "rules": {
       "preset": "recommended",
       "nursery": { "noImpliedEval": "error" },
@@ -26,6 +50,10 @@
     }
   },
   "overrides": [
+    {
+      "includes": ["installer/ui/**/*.svelte"],
+      "html": { "formatter": { "lineWidth": 120 } }
+    },
     {
       "includes": ["**/*.{js,mjs}"],
       "linter": {

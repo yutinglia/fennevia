@@ -495,7 +495,9 @@
         <span class="fennevia-address-popup__brand">
           {t("address.productName")}
         </span>
-        <span aria-hidden="true" class="fennevia-address-popup__brand-divider"
+        <span
+          aria-hidden="true"
+          class="fennevia-address-popup__brand-divider"
         ></span>
         <h2 id="fennevia-address-popup-title">{t("address.title")}</h2>
         {#if props.windowKind === "private"}
@@ -557,7 +559,7 @@
         spellcheck="false"
         type="text"
         value={popupState.draftValue}
-      />
+      >
     </div>
 
     <output
@@ -581,7 +583,8 @@
       id="fennevia-urlbar-suggestions"
       role="listbox"
     >
-      {#each currentSuggestions.snapshot.results as result, index (result.token)}
+      {#each currentSuggestions.snapshot
+        .results as result, index (result.token)}
         <button
           aria-selected={activeSuggestionIndex === index}
           class="fennevia-address-popup__suggestion"
@@ -606,7 +609,7 @@
                 decoding="async"
                 onerror={handleSuggestionIconError}
                 src={result.icon}
-              />
+              >
             {/if}
           </span>
           <span class="fennevia-address-popup__suggestion-copy">
@@ -707,7 +710,8 @@
         </span>
       </button>
 
-      {#if currentCoverage.snapshot.permissions.sharing.length > 0 || currentCoverage.snapshot.permissions.blocked.length > 0}
+      {#if currentCoverage.snapshot.permissions.sharing.length > 0 ||
+        currentCoverage.snapshot.permissions.blocked.length > 0}
         <ul
           aria-label={t("permission.indicatorsAria")}
           class="fennevia-address-popup__permission-indicators"

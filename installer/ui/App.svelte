@@ -5,9 +5,7 @@
   import LocationField from "./LocationField.svelte";
   import ReviewPanel from "./ReviewPanel.svelte";
   import { Requests } from "./requests";
-  let language = $state(
-    navigator.language.toLowerCase().startsWith("zh") ? "zh-Hant" : "en",
-  );
+  let language = $state(navigator.language.toLowerCase().startsWith("zh") ? "zh-Hant" : "en");
   let text = $derived(language === "zh-Hant" ? zh : en);
   let data = $state<Scan>({
     programs: [],
@@ -29,19 +27,11 @@
   });
 
   function replace(next: Scan) {
-    const selectedFirefox = data.programs.find(
-      (p) => p.token === firefox,
-    )?.detail;
-    const selectedProfile = data.profiles.find(
-      (p) => p.token === profile,
-    )?.detail;
+    const selectedFirefox = data.programs.find((p) => p.token === firefox)?.detail;
+    const selectedProfile = data.profiles.find((p) => p.token === profile)?.detail;
     data = next;
-    firefox =
-      next.programs.find((p) => p.available && p.detail === selectedFirefox)
-        ?.token ?? "";
-    profile =
-      next.profiles.find((p) => p.available && p.detail === selectedProfile)
-        ?.token ?? "";
+    firefox = next.programs.find((p) => p.available && p.detail === selectedFirefox)?.token ?? "";
+    profile = next.profiles.find((p) => p.available && p.detail === selectedProfile)?.token ?? "";
   }
   async function run<T>(work: () => Promise<T>, commit: (value: T) => void) {
     if (busy) return;
@@ -121,9 +111,8 @@
     </div>
     <label class="language">
       {text.language}<select bind:value={language}>
-        <option value="en">English</option><option value="zh-Hant">
-          繁體中文
-        </option>
+        <option value="en">English</option>
+        <option value="zh-Hant">繁體中文</option>
       </select>
     </label>
   </header>
@@ -160,7 +149,7 @@
           browse={() => browse("profile")}
         />
         <label class="checkbox">
-          <input type="checkbox" bind:checked={showPaths} />{text.paths}
+          <input type="checkbox" bind:checked={showPaths}>{text.paths}
         </label>
         <div class="save">
           <button
@@ -176,73 +165,69 @@
       </section>
       <aside class="panel saved" aria-labelledby="saved-title">
         <h2 id="saved-title">{text.saved}</h2>
-        {#if data.savedError}<p class="notice">{text.savedError}</p>{/if}
-        {#if !data.saved.length}<p class="empty">{text.noSaved}</p>{/if}
+        {#if data.savedError}
+          <p class="notice">{text.savedError}</p>
+        {/if}
+        {#if !data.saved.length}
+          <p class="empty">{text.noSaved}</p>
+        {/if}
         {#each data.saved as item (item.id)}
           <article>
             <strong>{item.firefox.label}</strong>
             <p>
-              {item.profile.label}{item.profile.isDefault
-                ? ` · ${text.default}`
-                : ""}
+              {item.profile.label}{item.profile.isDefault ? ` · ${text.default}` : ""}
             </p>
-            {#if !item.firefox.available || !item.profile.available}<p
-                class="notice"
-              >
+            {#if !item.firefox.available || !item.profile.available}
+              <p class="notice">
                 {text.unavailable}
-              </p>{/if}
-            {#if showPaths}<p class="local-path">
-                {item.firefox.detail}<br />{item.profile.detail}
-              </p>{/if}
+              </p>
+            {/if}
+            {#if showPaths}
+              <p class="local-path">
+                {item.firefox.detail}<br>{item.profile.detail}
+              </p>
+            {/if}
             <div class="actions">
               <button
                 type="button"
                 onclick={() => useSaved(item)}
-                disabled={busy ||
-                  !item.firefox.available ||
-                  !item.profile.available}
+                disabled={busy || !item.firefox.available || !item.profile.available}
               >
                 {text.use}
-              </button><button
-                type="button"
-                class="quiet"
-                onclick={() => forget(item.id)}
-                disabled={busy}
-              >
+              </button><button type="button" class="quiet" onclick={() => forget(item.id)} disabled={busy}>
                 {text.forget}
               </button>
             </div>
           </article>
         {/each}
-        {#if data.saved.length || data.savedError}<button
-            type="button"
-            class="quiet clear"
-            onclick={() => (clearOpen = true)}
-            disabled={busy}
-          >
+        {#if data.saved.length || data.savedError}
+          <button type="button" class="quiet clear" onclick={() => (clearOpen = true)} disabled={busy}>
             {text.clear}
-          </button>{/if}
-        {#if clearOpen}<div class="confirm">
+          </button>
+        {/if}
+        {#if clearOpen}
+          <div class="confirm">
             <p>{text.clearConfirm}</p>
-            <button type="button" onclick={clear}>{text.clear}</button><button
-              type="button"
-              onclick={() => (clearOpen = false)}
-            >
+            <button type="button" onclick={clear}>{text.clear}</button
+            ><button type="button" onclick={() => (clearOpen = false)}>
               {language === "en" ? "Cancel" : "取消"}
             </button>
-          </div>{/if}
+          </div>
+        {/if}
       </aside>
     </div>
     <div class="status" role="status" aria-live="polite">
       {busy ? text.scanning : result}
     </div>
-    {#if error}<p role="alert" class="error">
-        {text.errorDetails[error] ?? text.error} · {error}
-      </p>{/if}
-    {#if data.warnings.length}<p class="notice">
+    {#if error}
+      <p role="alert" class="error">{text.errorDetails[error] ?? text.error} · {error}</p>
+    {/if}
+    {#if data.warnings.length}
+      <p class="notice">
         {text.warning}
         {data.warnings.join(" · ")}
-      </p>{/if}
+      </p>
+    {/if}
     <ReviewPanel
       {firefox}
       {profile}

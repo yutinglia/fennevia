@@ -14,10 +14,14 @@ empty trusted dependency list. Frozen installs used `--ignore-scripts`,
 record tarball URLs, integrity, package paths, CLI entries, platform
 restrictions and native files.
 
+The following counts describe the original TypeScript 7 migration at
+`v0.22.0-beta.1`. The [formatting follow-up](#formatting-follow-up)
+records the subsequent removal of two development dependencies.
+
 | Project | Direct | Locked | Installed | Optional | Native files |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Root](frontend-toolchain-lock-inventory.json) | 11 | 113 | 58 | 60 | 14 |
-| [Installer](tauri-installer-lock-inventory.json) | 10 | 101 | 55 | 50 | 12 |
+| Root | 11 | 113 | 58 | 60 | 14 |
+| Installer | 10 | 101 | 55 | 50 | 12 |
 
 The root moved from 190 locked packages to 113, largely by removing the
 ESLint stack. The installer moved from 84 to 101. Across both locks,
@@ -46,9 +50,10 @@ for declarations. Neither lock retains TypeScript 6.
 
 `typescript-eslint` 8.77.0 rejected TypeScript 7 during loading. Replace
 the ESLint stack with [Biome 2.6.12](https://github.com/biomejs/biome/tree/691c06857888c5107cf320e5441cf38f5b6ec0dc/packages/@biomejs/biome)
-for linting both trees. Retain Prettier 3.10.3 and its Svelte plugin 4.2.0
-for formatting. Biome's wrapper and ten platform packages declare MIT or
-Apache-2.0. Use the MIT option and keep the wrapper's `LICENSE-MIT`,
+for linting both trees. The initial migration retained Prettier 3.10.3
+and its Svelte plugin 4.2.0 for formatting. Biome's wrapper and ten
+platform packages declare MIT or Apache-2.0. Use the MIT option and keep
+the wrapper's `LICENSE-MIT`,
 `ROME-LICENSE-MIT` and `LICENSE-APACHE`. All eleven registry provenance
 payloads referenced the linked revision and matched their tarball digests.
 The wrapper spawns the platform executable. Keep
@@ -73,6 +78,28 @@ packages in the lock before generating either inventory.
 | Lightning CSS 1.33.0 x64 binding | `d043df0f0675e7fffed4cf8b8c33e28639ec9f21d445c21e7fe4985e4a9b5a91` |
 | Process creation time x64 binding | `9ae07ee1c98a9cc84dae577569b501c982adb82db8c68ea949b2877f0da82860` |
 | Process creation time arm64 binding shipped in the same package | `8a26731293600f22cde01eee20eabd328a40dc7da8df5e006b8416fb10116d61` |
+
+## Formatting follow-up
+
+After the 0.22 prerelease tag, both projects switched formatting to the
+same pinned Biome executable used for linting. Removing Prettier and
+`prettier-plugin-svelte` from each lock changed no other package version
+or integrity value. The previous formatter decision is superseded.
+
+| Current Windows x64 inventory | Direct | Locked | Installed | Optional | Native files | Launchers |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Root](frontend-toolchain-lock-inventory.json) | 9 | 111 | 56 | 60 | 13 | 7 |
+| [Installer](tauri-installer-lock-inventory.json) | 8 | 99 | 53 | 50 | 11 | 6 |
+
+Clean frozen installs reproduced both inventories. Both Bun audits passed.
+All 37 Svelte components produced byte-identical client and server JavaScript
+before and after formatting, excluding source maps. The installer uses a
+120-column template width to preserve inline spacing in the review summary.
+The Firefox CSS bundle and hashes were regenerated from the reformatted
+sources. The shipped JavaScript bundles and bundled licenses are unchanged.
+To revert this change alone, restore the formatter configuration, locks,
+inventories and source formatting from the tag, reinstall both trees and
+rebuild the Firefox package.
 
 ## Distributed JavaScript and notices
 

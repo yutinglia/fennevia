@@ -50,18 +50,10 @@
     } catch {
       // The authoritative apply result reports failures; progress is advisory.
     } finally {
-      if (applying && !disposed)
-        progressTimer = globalThis.setTimeout(pollProgress, 500);
+      if (applying && !disposed) progressTimer = globalThis.setTimeout(pollProgress, 500);
     }
   }
-  const actions: Action[] = [
-    "install",
-    "update",
-    "repair",
-    "disable",
-    "enable",
-    "uninstall",
-  ];
+  const actions: Action[] = ["install", "update", "repair", "disable", "enable", "uninstall"];
   $effect(() => {
     void firefox;
     void profile;
@@ -132,8 +124,7 @@
     );
   async function apply(elevate = false) {
     const approval = elevate ? applied?.elevationApproval : preview?.approval;
-    if (!approval || !preview || !accepted || applying || busy || parentBusy)
-      return;
+    if (!approval || !preview || !accepted || applying || busy || parentBusy) return;
     const digest = preview.digest;
     applying = true;
     progress = null;
@@ -171,48 +162,47 @@
 <section class="panel review" aria-labelledby="review-title">
   <div class="section-heading">
     <h2 id="review-title">{text.reviewTitle}</h2>
-    <button
-      type="button"
-      onclick={inspect}
-      disabled={busy || parentBusy || !firefox || !profile}
-    >
+    <button type="button" onclick={inspect} disabled={busy || parentBusy || !firefox || !profile}>
       {text.inspect}
     </button>
   </div>
   {#if status}
     <p role="status">
-      {text.installStates[status.state]}{status.version
-        ? ` · ${status.version}`
-        : ""}
+      {text.installStates[status.state]}{status.version ? ` · ${status.version}` : ""}
     </p>
-    {#if status.incomplete}<p class="notice">{text.incomplete}</p>{/if}
-    {#if status.missingFiles || status.changedFiles}<p class="notice">
-        {text.missingFiles}: {status.missingFiles} · {text.changedFiles}: {status.changedFiles}
-      </p>{/if}
+    {#if status.incomplete}
+      <p class="notice">{text.incomplete}</p>
+    {/if}
+    {#if status.missingFiles || status.changedFiles}
+      <p class="notice">{text.missingFiles}: {status.missingFiles} · {text.changedFiles}: {status.changedFiles}</p>
+    {/if}
   {/if}
   <p>{text.previewHint}</p>
   <div class="actions">
-    <button
-      type="button"
-      onclick={choosePackage}
-      disabled={busy || parentBusy || loadingSource}
-    >
+    <button type="button" onclick={choosePackage} disabled={busy || parentBusy || loadingSource}>
       {text.choosePackage}
-    </button>{#if loadingSource}<span role="status">
+    </button>{#if loadingSource}
+      <span role="status">
         {text.loadingPackage}
-      </span>{/if}{#if source}<span>
+      </span>
+    {/if}{#if source}
+      <span>
         {source.version} · {source.fileCount}
         {text.files}
-      </span>{/if}
+      </span>
+    {/if}
   </div>
   <label class="operation-label">
     {text.operation}<select bind:value={action} disabled={busy || parentBusy}>
-      {#each actions as option (option)}<option value={option}>
+      {#each actions as option (option)}
+        <option value={option}>
           {text.actions[option]}
-        </option>{/each}
+        </option>
+      {/each}
     </select>
   </label>
-  {#if isDefault}<label class="checkbox">
+  {#if isDefault}
+    <label class="checkbox">
       <input
         type="checkbox"
         bind:checked={confirmed}
@@ -222,8 +212,9 @@
           applied = null;
         }}
         disabled={busy || parentBusy}
-      />{text.confirmDefault}
-    </label>{/if}
+      >{text.confirmDefault}
+    </label>
+  {/if}
   <button
     type="button"
     class="primary"
@@ -238,38 +229,34 @@
   >
     {busy ? text.scanning : text.preview}
   </button>
-  {#if error}<p role="alert" class="error">
+  {#if error}
+    <p role="alert" class="error">
       {text.errorDetails[error] ?? text.error}
       <span class="error-code">({error})</span>
-    </p>{/if}
+    </p>
+  {/if}
   {#if preview}
     <div class="preview-result" role="status">
       <h3>{text.previewResult}</h3>
       <p>
-        {preview.operations.length
-          ? `${preview.operations.length} ${text.changes}`
-          : text.noChanges}
+        {preview.operations.length ? `${preview.operations.length} ${text.changes}` : text.noChanges}
       </p>
     </div>
-    {#if preview.operations.length}<ol class="operation-list">
-        {#each preview.operations as item (`${item.scope}:${item.kind}:${item.path}`)}<li>
-            <strong>{text.kinds[item.kind]}</strong> · {item.scope === "program"
-              ? text.firefox
-              : text.profile}<code>
-              {item.path}{item.destinationPath
-                ? ` → ${item.destinationPath}`
-                : ""}
+    {#if preview.operations.length}
+      <ol class="operation-list">
+        {#each preview.operations as item (`${item.scope}:${item.kind}:${item.path}`)}
+          <li>
+            <strong>{text.kinds[item.kind]}</strong> · {item.scope === "program" ? text.firefox : text.profile}<code>
+              {item.path}{item.destinationPath ? ` → ${item.destinationPath}` : ""}
             </code>
-          </li>{/each}
-      </ol>{/if}
+          </li>
+        {/each}
+      </ol>
+    {/if}
     {#if preview.approval || applied?.elevationApproval}
       <p class="notice">{text.writeWarning(preview.testedMajors)}</p>
       <label class="checkbox">
-        <input
-          type="checkbox"
-          bind:checked={accepted}
-          disabled={applying}
-        />{text.confirmChanges}
+        <input type="checkbox" bind:checked={accepted} disabled={applying}>{text.confirmChanges}
       </label>
       <button
         type="button"
@@ -279,22 +266,33 @@
       >
         {applied?.elevationApproval ? text.elevate : text.apply}
       </button>
-    {:else if !applied && !applying}<p class="hint">
+    {:else if !applied && !applying}
+      <p class="hint">
         {consumed ? text.previewAgain : text.readOnlyPreview}
-      </p>{/if}
+      </p>
+    {/if}
   {/if}
-  {#if applying}<p role="status">{text.applying}</p>
-    {#if progress}<p role="status">
+  {#if applying}
+    <p role="status">{text.applying}</p>
+    {#if progress}
+      <p role="status">
         {text.progressPhases[progress.phase]}{#if progress.total}
-          · {progress.completed} / {progress.total}{/if}
-      </p>{/if}
+          · {progress.completed} / {progress.total}
+        {/if}
+      </p>
+    {/if}
   {/if}
-  {#if applied}<p role="status">{text.outcomes[applied.outcome.state]}</p>
-    {#if applied.outcome.error}<p class="error" role="alert">
+  {#if applied}
+    <p role="status">{text.outcomes[applied.outcome.state]}</p>
+    {#if applied.outcome.error}
+      <p class="error" role="alert">
         {text.errorDetails[applied.outcome.error] ?? text.error}
-      </p>{/if}
-    {#if applied.elevationApproval}<p class="notice">
+      </p>
+    {/if}
+    {#if applied.elevationApproval}
+      <p class="notice">
         {text.elevationHint}
-      </p>{/if}
+      </p>
+    {/if}
   {/if}
 </section>

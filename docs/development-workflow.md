@@ -48,17 +48,24 @@ tool scripts with the native TypeScript compiler. Keep both configurations
 on the same compiler version. The [toolchain review](dependency-reviews/2026-12-toolchain.md)
 documents the native packages and their trust boundary.
 
-When upgrading an existing checkout from TypeScript 6, Bun can leave
-obsolete `tsserver` launchers in either `node_modules/.bin` directory.
+After a tool is removed, Bun can leave obsolete launchers such as
+`tsserver` or `prettier` in either `node_modules/.bin` directory.
 If the inventory reports `FENNEVIA_DEPENDENCY_AUDIT_SHIMS_INVALID`, move
 the affected generated `node_modules` directory aside. Repeat the
 [frozen install](../installer/README.md) in the corresponding project root.
 
-Run `bun run lint` in each project. Both commands use the root
-[Biome configuration](../biome.json). Keep full Svelte parsing enabled.
+Run `bun run format` at the root to format both projects with Biome.
+`bun run format:check` checks the same files without writing. Run either
+command in `installer/` to limit it to that frontend. The shared
+[Biome configuration](../biome.json) selects source, tests, CSS, Svelte,
+build configuration and workflow YAML. Keep generated bundles, dependency
+inventories, fixtures and vendored code outside the formatter. Use
+`cargo fmt --all` in `installer/` for Rust.
+
+Run `bun run lint` in each project. Keep full Svelte parsing enabled.
 The [Firefox boundary tests](../tests/firefox-boundary.test.mjs) exercise
 the linter against forbidden imports, globals and properties in both
-TypeScript and Svelte. Prettier remains the formatter.
+TypeScript and Svelte.
 
 ### Windows CI
 

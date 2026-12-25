@@ -19,8 +19,8 @@ WebView2 inventory independently of the file hashes supplied by the package.
 The retired C# launcher's source is outside the inventory.
 The [December toolchain review](dependency-reviews/2026-12-toolchain.md)
 records the fixed runtime pin and the build-time TypeScript, Svelte and
-Biome changes. The checkers and Svelte content mapper run on the build
-host only. They never execute in the privileged Firefox runtime.
+Biome changes. The formatter, checkers and Svelte content mapper run on
+the build host only. They never execute in the privileged Firefox runtime.
 
 The user may explicitly remember at most ten executable/profile pairs in
 `%LOCALAPPDATA%/Fennevia/Setup/targets.json` (64 KiB, schema version 1).

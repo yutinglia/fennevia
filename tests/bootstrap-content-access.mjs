@@ -11,7 +11,7 @@ function readArguments(argv) {
 
   if (argv.length % 2 !== 0) {
     throw new Error(
-      "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
+      "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>",
     );
   }
 
@@ -24,7 +24,7 @@ function readArguments(argv) {
       options.has(name)
     ) {
       throw new Error(
-        "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>"
+        "Usage: bun --no-install --no-env-file ./tests/bootstrap-content-access.mjs --firefox <absolute-path> --profile <absolute-path> --screenshot <absolute-path>",
       );
     }
     options.set(name, value);
@@ -46,8 +46,8 @@ function readArguments(argv) {
   return { firefox, profile, screenshot };
 }
 
-const delay = milliseconds =>
-  new Promise(resolveDelay => setTimeout(resolveDelay, milliseconds));
+const delay = (milliseconds) =>
+  new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
 
 async function waitForScreenshot(pathname, deadline) {
   while (Date.now() < deadline) {
@@ -68,22 +68,20 @@ async function waitForScreenshot(pathname, deadline) {
 }
 
 async function main() {
-  const { firefox, profile, screenshot } = readArguments(
-    process.argv.slice(2)
-  );
+  const { firefox, profile, screenshot } = readArguments(process.argv.slice(2));
   const [firefoxDetails, profileDetails] = await Promise.all([
     stat(firefox),
     stat(profile),
   ]);
   if (!firefoxDetails.isFile() || !profileDetails.isDirectory()) {
     throw new Error(
-      "Firefox must be a file and the profile must be a directory."
+      "Firefox must be a file and the profile must be a directory.",
     );
   }
   try {
     await stat(screenshot);
     throw new Error(
-      "The screenshot target already exists; refusing to overwrite it."
+      "The screenshot target already exists; refusing to overwrite it.",
     );
   } catch (error) {
     if (error?.code !== "ENOENT") {
@@ -92,7 +90,7 @@ async function main() {
   }
 
   const fixturePath = fileURLToPath(
-    new URL("./fixtures/bootstrap-content-access.html", import.meta.url)
+    new URL("./fixtures/bootstrap-content-access.html", import.meta.url),
   );
   const fixture = await readFile(fixturePath);
   let reportResult;
@@ -148,10 +146,10 @@ async function main() {
     {
       stdio: "ignore",
       windowsHide: true,
-    }
+    },
   );
   child.once("error", rejectReport);
-  child.once("exit", code => {
+  child.once("exit", (code) => {
     if (code && reportResult === undefined) {
       rejectReport(new Error(`Firefox exited with code ${code}.`));
     }
@@ -162,7 +160,7 @@ async function main() {
   const timeout = new Promise((_resolveTimeout, rejectTimeout) => {
     timeoutId = setTimeout(() => {
       rejectTimeout(
-        new Error("Timed out waiting for the ordinary-content access result.")
+        new Error("Timed out waiting for the ordinary-content access result."),
       );
     }, TIMEOUT_MS);
   });
@@ -175,14 +173,14 @@ async function main() {
     }
 
     process.stdout.write(
-      `PASS: ordinary HTTP content could not fetch the privileged package; screenshot bytes: ${screenshotBytes}.\n`
+      `PASS: ordinary HTTP content could not fetch the privileged package; screenshot bytes: ${screenshotBytes}.\n`,
     );
   } finally {
     clearTimeout(timeoutId);
     if (reportResult === undefined && child.exitCode === null) {
       child.kill();
     }
-    const closing = new Promise(resolveClose => server.close(resolveClose));
+    const closing = new Promise((resolveClose) => server.close(resolveClose));
     server.closeAllConnections();
     await closing;
   }

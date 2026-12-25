@@ -392,7 +392,12 @@
     onpointerup={panelWindowDrag.release}
     role="region"
   >
-    {#if props.addressPopup && props.bookmarks && props.downloads && props.navigation && props.tabs && props.windowControls}
+    {#if props.addressPopup &&
+      props.bookmarks &&
+      props.downloads &&
+      props.navigation &&
+      props.tabs &&
+      props.windowControls}
       <ComposableLayout
         addressPopup={props.addressPopup}
         bookmarks={props.bookmarks}
@@ -475,7 +480,14 @@
     {/if}
   {/if}
 
-  {#if props.edge === "top" && customizeOpen && selectedLayoutInstanceId && selectedLayoutLocation && currentToolbarWidgets && props.toolbarWidgets && props.customizeSession && rootElement}
+  {#if props.edge === "top" &&
+    customizeOpen &&
+    selectedLayoutInstanceId &&
+    selectedLayoutLocation &&
+    currentToolbarWidgets &&
+    props.toolbarWidgets &&
+    props.customizeSession &&
+    rootElement}
     <WidgetInspector
       anchorRoot={props.frame}
       container={rootElement}

@@ -211,7 +211,10 @@
         event.clientX,
         event.clientY,
         bounds,
-        { blockSize: bounds.height, inlineSize: bounds.width },
+        {
+          blockSize: bounds.height,
+          inlineSize: bounds.width,
+        },
       );
       transfer.setDragImage(
         tile,
@@ -399,7 +402,7 @@
                 placeholder={t("customize.paletteSearchPlaceholder")}
                 type="search"
                 value={paletteQuery}
-              />
+              >
             </label>
             <div
               aria-label={t("customize.paletteCategoriesAria")}

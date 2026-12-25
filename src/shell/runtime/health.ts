@@ -209,10 +209,10 @@ const verifyLayoutNodes = (
 const hasSurfaceFocusTarget = (root: HTMLElement | null): boolean =>
   Boolean(
     root?.querySelector("[data-fennevia-default-focus]") ??
-    root?.querySelector(
-      'button:not(:disabled):not([tabindex="-1"]), select:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([tabindex="-1"])',
-    ) ??
-    root?.querySelector("[data-fennevia-focus-fallback]"),
+      root?.querySelector(
+        'button:not(:disabled):not([tabindex="-1"]), select:not(:disabled):not([tabindex="-1"]), input:not(:disabled):not([tabindex="-1"])',
+      ) ??
+      root?.querySelector("[data-fennevia-focus-fallback]"),
   );
 
 const hasConfiguredProgressLight = (
@@ -378,17 +378,17 @@ export function getShellAppCapabilities({
   ) as Record<EdgeName, HTMLElement | null>;
   const layoutAvailable = Boolean(
     toolbarSnapshot &&
-    edgeNames.every(
-      (edge) =>
-        roots[edge] &&
-        verifyLayoutNodes(
-          roots[edge] as HTMLElement,
-          toolbarSnapshot.layout[edge],
-          defaultToolbarLayoutDirection(edge),
-          windowKind,
-        ),
-    ) &&
-    findEnabledWidgetEdge(toolbarSnapshot, "customize-shell"),
+      edgeNames.every(
+        (edge) =>
+          roots[edge] &&
+          verifyLayoutNodes(
+            roots[edge] as HTMLElement,
+            toolbarSnapshot.layout[edge],
+            defaultToolbarLayoutDirection(edge),
+            windowKind,
+          ),
+      ) &&
+      findEnabledWidgetEdge(toolbarSnapshot, "customize-shell"),
   );
   return Object.freeze([
     Object.freeze({
@@ -404,12 +404,12 @@ export function getShellAppCapabilities({
     Object.freeze({
       available: Boolean(
         shellSnapshot &&
-        toolbarSnapshot &&
-        edgeNames.every(
-          (edge) =>
-            shellSnapshot.surfaces[edge].phase ===
-            (panelEnabledFor(toolbarSnapshot, edge) ? "hidden" : "disabled"),
-        ),
+          toolbarSnapshot &&
+          edgeNames.every(
+            (edge) =>
+              shellSnapshot.surfaces[edge].phase ===
+              (panelEnabledFor(toolbarSnapshot, edge) ? "hidden" : "disabled"),
+          ),
       ),
       name: "frontend.edge-controller",
     }),
@@ -443,47 +443,47 @@ export function getShellAppCapabilities({
     Object.freeze({
       available: Boolean(
         mounted &&
-        !mounted.urlbarCoverage.status().disposed &&
-        overlayTarget.querySelector(
-          'button[data-fennevia-permission-detail][data-fennevia-browser-tool="site-permissions"]',
-        ) &&
-        overlayTarget.querySelector("[data-fennevia-urlbar-coverage]") &&
-        overlayTarget.querySelector("[data-fennevia-native-urlbar-access]"),
+          !mounted.urlbarCoverage.status().disposed &&
+          overlayTarget.querySelector(
+            'button[data-fennevia-permission-detail][data-fennevia-browser-tool="site-permissions"]',
+          ) &&
+          overlayTarget.querySelector("[data-fennevia-urlbar-coverage]") &&
+          overlayTarget.querySelector("[data-fennevia-native-urlbar-access]"),
       ),
       name: "frontend.urlbar-coverage-state",
     }),
     Object.freeze({
       available: Boolean(
         mounted &&
-        !mounted.urlbarSuggestions.status().disposed &&
-        overlayTarget.querySelector(
-          '[role="listbox"][data-fennevia-urlbar-suggestions]',
-        ) &&
-        overlayTarget.querySelector(
-          'input[role="combobox"][data-fennevia-address-popup-input]',
-        ),
+          !mounted.urlbarSuggestions.status().disposed &&
+          overlayTarget.querySelector(
+            '[role="listbox"][data-fennevia-urlbar-suggestions]',
+          ) &&
+          overlayTarget.querySelector(
+            'input[role="combobox"][data-fennevia-address-popup-input]',
+          ),
       ),
       name: "frontend.urlbar-suggestions-state",
     }),
     Object.freeze({
       available: Boolean(
         mounted &&
-        !mounted.addressPopup.status().disposed &&
-        !mounted.navigation.status().disposed &&
-        overlayTarget.querySelector("[data-fennevia-address-popup-input]"),
+          !mounted.addressPopup.status().disposed &&
+          !mounted.navigation.status().disposed &&
+          overlayTarget.querySelector("[data-fennevia-address-popup-input]"),
       ),
       name: "frontend.address-popup-state",
     }),
     Object.freeze({
       available: Boolean(
         mounted &&
-        !mounted.browserTools.status().disposed &&
-        overlayTarget.querySelector(
-          'button[data-fennevia-trust-detail][data-fennevia-browser-tool="site-information"]',
-        ) &&
-        overlayTarget.querySelector(
-          'button[data-fennevia-permission-detail][data-fennevia-browser-tool="site-permissions"]',
-        ),
+          !mounted.browserTools.status().disposed &&
+          overlayTarget.querySelector(
+            'button[data-fennevia-trust-detail][data-fennevia-browser-tool="site-information"]',
+          ) &&
+          overlayTarget.querySelector(
+            'button[data-fennevia-permission-detail][data-fennevia-browser-tool="site-permissions"]',
+          ),
       ),
       name: "frontend.firefox-site-status",
     }),
@@ -498,25 +498,25 @@ export function getShellAppCapabilities({
     Object.freeze({
       available: Boolean(
         toolbarSnapshot &&
-        hasConfiguredProgressLight(
-          roots.top,
-          toolbarSnapshot.panels.topProgressLight,
-        ) &&
-        hasConfiguredProgressLight(
-          roots.bottom,
-          toolbarSnapshot.panels.bottomProgressLight,
-        ),
+          hasConfiguredProgressLight(
+            roots.top,
+            toolbarSnapshot.panels.topProgressLight,
+          ) &&
+          hasConfiguredProgressLight(
+            roots.bottom,
+            toolbarSnapshot.panels.bottomProgressLight,
+          ),
       ),
       name: "frontend.progress-lights",
     }),
     Object.freeze({
       available: Boolean(
         toolbarSnapshot &&
-        edgeNames.every(
-          (edge) =>
-            !panelEnabledFor(toolbarSnapshot, edge) ||
-            hasSurfaceFocusTarget(roots[edge]),
-        ),
+          edgeNames.every(
+            (edge) =>
+              !panelEnabledFor(toolbarSnapshot, edge) ||
+              hasSurfaceFocusTarget(roots[edge]),
+          ),
       ),
       name: "frontend.edge-keyboard-focus",
     }),

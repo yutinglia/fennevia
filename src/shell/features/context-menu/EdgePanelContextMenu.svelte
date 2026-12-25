@@ -60,7 +60,7 @@
   let canEditFennevia = $derived(
     Boolean(
       props.customizeSession &&
-      props.toolbarWidgets?.snapshot().snapshot.canEdit,
+        props.toolbarWidgets?.snapshot().snapshot.canEdit,
     ),
   );
   let hasPanelAction = $derived(
@@ -364,26 +364,34 @@
       <button
         onclick={() => void runContextAction("new-tab")}
         role="menuitem"
-        type="button">{t("panelContext.newTab")}</button
+        type="button"
       >
+        {t("panelContext.newTab")}
+      </button>
     {:else if props.sidePanelRole === "bookmarks" && props.bookmarks}
       <button
         onclick={() => void runContextAction("manage-bookmarks")}
         role="menuitem"
-        type="button">{t("bookmarks.manage")}</button
+        type="button"
       >
+        {t("bookmarks.manage")}
+      </button>
     {:else if props.hasDownloadsStatus && browserToolsSnapshot?.downloads}
       <button
         onclick={() => void runContextAction("open-downloads")}
         role="menuitem"
-        type="button">{t("panelContext.openDownloads")}</button
+        type="button"
       >
+        {t("panelContext.openDownloads")}
+      </button>
     {:else if browserToolsSnapshot?.settings}
       <button
         onclick={() => void runContextAction("settings")}
         role="menuitem"
-        type="button">{t("panelContext.settings")}</button
+        type="button"
       >
+        {t("panelContext.settings")}
+      </button>
     {/if}
 
     {#if hasPanelAction && hasCommonAction}
@@ -394,22 +402,28 @@
       <button
         onclick={() => void runContextAction("customize-fennevia")}
         role="menuitem"
-        type="button">{t("panelContext.customizeFennevia")}</button
+        type="button"
       >
+        {t("panelContext.customizeFennevia")}
+      </button>
     {/if}
     {#if browserToolsSnapshot?.customize}
       <button
         onclick={() => void runContextAction("customize-firefox")}
         role="menuitem"
-        type="button">{t("panelContext.customizeFirefox")}</button
+        type="button"
       >
+        {t("panelContext.customizeFirefox")}
+      </button>
     {/if}
     {#if browserToolsSnapshot?.nativeToolbar}
       <button
         onclick={() => void runContextAction("native-toolbar")}
         role="menuitem"
-        type="button">{t("panelContext.nativeToolbar")}</button
+        type="button"
       >
+        {t("panelContext.nativeToolbar")}
+      </button>
     {/if}
   </div>
 {/if}

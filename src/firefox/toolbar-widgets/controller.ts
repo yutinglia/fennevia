@@ -303,7 +303,11 @@ export function createFirefoxToolbarWidgetsBridge({
     requireWindow();
     const editError = (
       reason:
-        "INVALID" | "UNAVAILABLE" | "STALE" | "FAILED" | "ROLLBACK_FAILED",
+        | "INVALID"
+        | "UNAVAILABLE"
+        | "STALE"
+        | "FAILED"
+        | "ROLLBACK_FAILED",
       symbol: string,
       cause?: unknown,
     ) =>

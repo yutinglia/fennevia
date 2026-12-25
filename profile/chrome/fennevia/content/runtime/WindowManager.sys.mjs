@@ -63,13 +63,13 @@ const isExactBrowserWindow = (window) => {
   try {
     return Boolean(
       window &&
-      !window.closed &&
-      window.isChromeWindow === true &&
-      window.top === window &&
-      window.document?.documentURI === BROWSER_DOCUMENT_URI &&
-      window.document?.documentElement?.getAttribute("windowtype") ===
-        BROWSER_WINDOW_TYPE &&
-      window.gBrowserInit?.delayedStartupFinished === true,
+        !window.closed &&
+        window.isChromeWindow === true &&
+        window.top === window &&
+        window.document?.documentURI === BROWSER_DOCUMENT_URI &&
+        window.document?.documentElement?.getAttribute("windowtype") ===
+          BROWSER_WINDOW_TYPE &&
+        window.gBrowserInit?.delayedStartupFinished === true,
     );
   } catch {
     return false;

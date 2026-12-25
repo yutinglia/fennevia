@@ -53,7 +53,11 @@
   const props: Props = $props();
 </script>
 
-{#if props.id === "back" || props.id === "forward" || props.id === "home" || props.id === "new-tab" || props.id === "reload-stop"}
+{#if props.id === "back" ||
+  props.id === "forward" ||
+  props.id === "home" ||
+  props.id === "new-tab" ||
+  props.id === "reload-stop"}
   <NavigationControlWidget
     customizeOpen={props.customizeOpen}
     id={props.id}
@@ -98,7 +102,12 @@
     onFatalError={props.onFatalError}
     shell={props.shell}
   />
-{:else if props.id === "application-menu" || props.id === "extensions" || props.id === "settings" || props.id === "show-bookmarks" || props.id === "show-downloads" || props.id === "show-translate"}
+{:else if props.id === "application-menu" ||
+  props.id === "extensions" ||
+  props.id === "settings" ||
+  props.id === "show-bookmarks" ||
+  props.id === "show-downloads" ||
+  props.id === "show-translate"}
   <BrowserToolWidget
     browserTools={props.browserTools}
     customizeOpen={props.customizeOpen}
@@ -111,7 +120,9 @@
     bookmarksEdge={props.bookmarksEdge}
     shell={props.shell}
   />
-{:else if props.id === "close-window" || props.id === "minimize-window" || props.id === "toggle-maximize-window"}
+{:else if props.id === "close-window" ||
+  props.id === "minimize-window" ||
+  props.id === "toggle-maximize-window"}
   <WindowControlWidget
     customizeOpen={props.customizeOpen}
     id={props.id}
@@ -119,7 +130,9 @@
     onFatalError={props.onFatalError}
     windowControls={props.windowControls}
   />
-{:else if props.id === "bookmarks" || props.id === "downloads-status" || props.id === "tabs"}
+{:else if props.id === "bookmarks" ||
+  props.id === "downloads-status" ||
+  props.id === "tabs"}
   <FeatureWidget
     bookmarks={props.bookmarks}
     direction={props.direction}

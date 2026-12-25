@@ -59,7 +59,9 @@
   };
 </script>
 
-{#if props.widget.kind === "separator" || props.widget.kind === "spacer" || props.widget.kind === "spring"}
+{#if props.widget.kind === "separator" ||
+  props.widget.kind === "spacer" ||
+  props.widget.kind === "spring"}
   <span
     aria-hidden="true"
     class={`fennevia-toolbar-widgets__item fennevia-toolbar-widgets__${props.widget.kind}`}

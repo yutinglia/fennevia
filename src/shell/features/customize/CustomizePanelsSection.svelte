@@ -153,7 +153,7 @@
             : false,
         )}
       type="checkbox"
-    />
+    >
     <span>{t("customize.multiplePlacements")}</span>
   </label>
   <p class="fennevia-customize__interaction-help">
@@ -166,7 +166,7 @@
       data-fennevia-customize-compact-window=""
       onchange={setAllowCompactWindow}
       type="checkbox"
-    />
+    >
     <span>{t("customize.allowCompactWindow")}</span>
   </label>
   <p class="fennevia-customize__interaction-help">
@@ -179,7 +179,7 @@
       data-fennevia-customize-left-panel=""
       onchange={(event) => setPanelEnabled("left", event)}
       type="checkbox"
-    />
+    >
     <span>{t("customize.leftPanel")}</span>
   </label>
 
@@ -189,7 +189,7 @@
       data-fennevia-customize-right-panel=""
       onchange={(event) => setPanelEnabled("right", event)}
       type="checkbox"
-    />
+    >
     <span>{t("customize.rightPanel")}</span>
   </label>
 
@@ -199,7 +199,7 @@
       data-fennevia-customize-bottom-panel=""
       onchange={(event) => setPanelEnabled("bottom", event)}
       type="checkbox"
-    />
+    >
     <span>{t("customize.bottomPanel")}</span>
   </label>
 

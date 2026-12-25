@@ -47,7 +47,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/runtime/HealthState.sys.mjs",
-      "sha256": "84a03687cfbccb63c498842caaefaa97c10cf775bf09d21c502eada9d460df38"
+      "sha256": "b6d76afb5b8364d6874367250343343280e8ffd2002aa7de13d90ce9948beeb3"
     },
     {
       "scope": "profile",
@@ -57,7 +57,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/runtime/NativeUi.sys.mjs",
-      "sha256": "8b154cb68931cd111a4fbdb16915777f629063fff7156873ee5c7806bc3bef69"
+      "sha256": "d0e05233b4dcb9f4beb1e01cd02cbea2d867aba7d722d852e258acb2cdedcdd5"
     },
     {
       "scope": "profile",
@@ -77,7 +77,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/runtime/WindowManager.sys.mjs",
-      "sha256": "34c50a9fce44f033387f6891e63124f7bf436006aa75889d413d11fb4fb3b8f9"
+      "sha256": "849089be2714d7d7f6c64129427008b2c6d58b823744b4e59e6a498ac7a0b1a1"
     },
     {
       "scope": "profile",
@@ -92,7 +92,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellStyles.sys.mjs",
-      "sha256": "5c99b570c009510c3973dabeb27d0225a464e07085f7b7e7b13bdac1e4d95ab7"
+      "sha256": "9b118671596c49fbeea998f7f5ab0e1bff43ea39a4f3ccf93514b06af9be44ef"
     },
     {
       "scope": "profile",
