@@ -28,9 +28,9 @@
       <option value="">{text.choose}</option>
       {#each choices as choice (choice.token)}
         <option value={choice.token} disabled={!choice.available}>
-          {choice.label}{choice.isDefault
-            ? ` · ${text.default}`
-            : ""}{!choice.available ? ` · ${text.unavailable}` : ""}
+          {choice.label}{choice.isDefault ? ` · ${text.default}` : ""}{!choice.available
+            ? ` · ${text.unavailable}`
+            : ""}
         </option>
       {/each}
     </select>
@@ -38,6 +38,10 @@
       {text.browse}
     </button>
   </div>
-  {#if !choices.length}<p class="hint">{text.empty}</p>{/if}
-  {#if showPaths && selected}<p class="local-path">{selected.detail}</p>{/if}
+  {#if !choices.length}
+    <p class="hint">{text.empty}</p>
+  {/if}
+  {#if showPaths && selected}
+    <p class="local-path">{selected.detail}</p>
+  {/if}
 </div>

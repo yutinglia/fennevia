@@ -11,16 +11,20 @@
   position: absolute;
   z-index: 3;
   inset-block-start: calc(
-    var(--fennevia-edge-inset) + var(--fennevia-top-clearance)
+    var(--fennevia-edge-inset) +
+    var(--fennevia-top-clearance)
   );
   inset-block-end: calc(
-    var(--fennevia-edge-inset) + var(--fennevia-bottom-clearance)
+    var(--fennevia-edge-inset) +
+    var(--fennevia-bottom-clearance)
   );
   inset-inline-start: calc(
-    var(--fennevia-edge-inset) + var(--fennevia-left-clearance)
+    var(--fennevia-edge-inset) +
+    var(--fennevia-left-clearance)
   );
   inset-inline-end: calc(
-    var(--fennevia-edge-inset) + var(--fennevia-right-clearance)
+    var(--fennevia-edge-inset) +
+    var(--fennevia-right-clearance)
   );
   display: flex;
   flex-direction: column;
@@ -28,8 +32,10 @@
   max-inline-size: 600px;
   block-size: fit-content;
   max-block-size: calc(
-    100% - (2 * var(--fennevia-edge-inset)) - var(--fennevia-top-clearance) -
-      var(--fennevia-bottom-clearance)
+    100% -
+    (2 * var(--fennevia-edge-inset)) -
+    var(--fennevia-top-clearance) -
+    var(--fennevia-bottom-clearance)
   );
   margin: auto;
   padding: var(--fennevia-space-3);

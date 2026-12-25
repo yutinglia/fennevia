@@ -1087,8 +1087,8 @@ export function createNativeUiController({ window, frame, onError }) {
     const urlbar = window.gURLBar;
     return Boolean(
       urlbar?.focused === true ||
-      urlbar?.hasAttribute?.("focused") ||
-      urlbar?.hasAttribute?.("open"),
+        urlbar?.hasAttribute?.("focused") ||
+        urlbar?.hasAttribute?.("open"),
     );
   };
 
@@ -1213,9 +1213,9 @@ export function createNativeUiController({ window, frame, onError }) {
     prunePopups();
     return Boolean(
       handoffPending ||
-      focusHeld ||
-      openPopups.size > 0 ||
-      isNativeSidebarOpen(),
+        focusHeld ||
+        openPopups.size > 0 ||
+        isNativeSidebarOpen(),
     );
   };
 

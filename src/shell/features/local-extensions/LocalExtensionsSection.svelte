@@ -131,7 +131,7 @@
 >
   <h3 class="fennevia-customize__heading">{t("heading")}</h3>
   <p class="fennevia-customize__interaction-help">{t("help")}</p>
-    {#if snapshot?.status !== "ready"}
+  {#if snapshot?.status !== "ready"}
     <p role="status">{t(snapshot?.status ?? "unavailable")}</p>
   {:else}
     <div class="fennevia-customize__confirm-actions">
@@ -175,7 +175,9 @@
         {t("disableAll")}
       </button>
     </div>
-    {#if !snapshot.rows.length}<p>{t("empty")}</p>{/if}
+    {#if !snapshot.rows.length}
+      <p>{t("empty")}</p>
+    {/if}
     <ul class="extension-list">
       {#each snapshot.rows as row, index (index)}
         {const canDisable = $derived(canDisableLocalExtension(row))}
@@ -277,17 +279,29 @@
       {#if preview}
         <p>{t("version")}{preview.version}</p>
         <h5>{t("required")}</h5>
-        {#if preview.required.length}<ul>
-            {#each preview.required as item (item)}<li>
+        {#if preview.required.length}
+          <ul>
+            {#each preview.required as item (item)}
+              <li>
                 {permission(item)}
-              </li>{/each}
-          </ul>{:else}<p>{t("none")}</p>{/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p>{t("none")}</p>
+        {/if}
         <h5>{t("optional")}</h5>
-        {#if preview.optional.length}<ul>
-            {#each preview.optional as item (item)}<li>
+        {#if preview.optional.length}
+          <ul>
+            {#each preview.optional as item (item)}
+              <li>
                 {permission(item)}
-              </li>{/each}
-          </ul>{:else}<p>{t("none")}</p>{/if}
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p>{t("none")}</p>
+        {/if}
       {/if}
       <div class="fennevia-customize__confirm-actions">
         <button

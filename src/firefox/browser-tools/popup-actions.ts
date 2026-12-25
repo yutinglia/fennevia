@@ -73,7 +73,8 @@ export function createBrowserToolsPopupActionInvoker({
     const originalOpenPopup = panelMultiView?.openPopup;
     const routedPanelIds = new Set(popupPanelByAction[action]);
     let routedOpenPopup:
-      ((candidatePanel: unknown, ...rest: unknown[]) => unknown) | null = null;
+      | ((candidatePanel: unknown, ...rest: unknown[]) => unknown)
+      | null = null;
     if (panelMultiView && isFunction(originalOpenPopup)) {
       routedOpenPopup = (candidatePanel, ...rest) => {
         if (
@@ -322,7 +323,8 @@ export function createBrowserToolsPopupActionInvoker({
     const panelMultiView = readPanelMultiViewOwner(ownerWindow);
     const originalOpenPopup = panelMultiView?.openPopup;
     let routedOpenPopup:
-      ((candidatePanel: unknown, ...rest: unknown[]) => unknown) | null = null;
+      | ((candidatePanel: unknown, ...rest: unknown[]) => unknown)
+      | null = null;
     if (panelMultiView && isFunction(originalOpenPopup)) {
       routedOpenPopup = (candidatePanel, ...rest) => {
         if (

@@ -310,10 +310,10 @@ export function isEmergencyFallbackEvent(event) {
     event?.code === "F12" || event?.key === "F12" || event?.keyCode === 0x7b;
   return Boolean(
     isF12 &&
-    event.altKey === true &&
-    event.ctrlKey === true &&
-    event.shiftKey === true &&
-    event.metaKey !== true,
+      event.altKey === true &&
+      event.ctrlKey === true &&
+      event.shiftKey === true &&
+      event.metaKey !== true,
   );
 }
 

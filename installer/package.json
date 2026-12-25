@@ -16,8 +16,8 @@
     "lint": "bun --no-install --no-env-file ../node_modules/@biomejs/biome/bin/biome lint --diagnostic-level=warn --error-on-warnings ui scripts tests *.config.js *.config.ts",
     "smoke:native": "bun --no-install --no-env-file scripts/smoke-native.mjs",
     "verify": "bun run format:check && bun run lint && bun run check && bun run test && bun audit --audit-level=moderate && bun run build",
-    "format:check": "bun --bun prettier --check ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json",
-    "format": "bun --bun prettier --write ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json"
+    "format:check": "bun --no-install --no-env-file ../node_modules/@biomejs/biome/bin/biome format .",
+    "format": "bun --no-install --no-env-file ../node_modules/@biomejs/biome/bin/biome format --write ."
   },
   "dependencies": {
     "@tauri-apps/api": "2.13.0"
@@ -26,8 +26,6 @@
     "@sveltejs/ts-content-mapper": "0.2.2",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/node": "26.6.12",
-    "prettier": "3.10.3",
-    "prettier-plugin-svelte": "4.2.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
     "typescript": "7.1.2",

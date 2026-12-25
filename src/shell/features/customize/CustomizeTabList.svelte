@@ -99,7 +99,9 @@
       onclick={() => selectTab(tab)}
       role="tab"
       tabindex={props.selected === tab ? 0 : -1}
-      type="button">{tabLabel(tab)}</button
+      type="button"
     >
+      {tabLabel(tab)}
+    </button>
   {/each}
 </div>

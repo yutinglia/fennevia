@@ -185,9 +185,9 @@ test("composable widget chrome stays centered, compact, and axis-aware", async (
 });
 
 test("narrow windows reflow all four panels before and below Firefox's normal floor", async () => {
-  const css = await readProjectFile(
-    "src/shell/styles/responsive-accessibility.css",
-  );
+  const css = (
+    await readProjectFile("src/shell/styles/responsive-accessibility.css")
+  ).replace(/\s+/gu, " ");
   const narrowTier = css.indexOf("@media (max-width: 560px)");
   const ultraCompactTier = css.indexOf("@media (max-width: 360px)");
 

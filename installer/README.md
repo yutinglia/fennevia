@@ -30,7 +30,7 @@ Build on Windows x64 with [Bun 1.5.0](../.bun-version),
 [Rust 1.101.0](rust-toolchain.toml) and Visual Studio C++ build tools.
 The root and `installer/` use the same Bun version
 and separate [root](../bun.lock) and [installer](bun.lock) lockfiles.
-The installer lint command uses the root Biome installation. Start in
+Formatting and linting share the root Biome installation. Start in
 the repository root with PowerShell 7 and stop if any command fails.
 
 ```powershell

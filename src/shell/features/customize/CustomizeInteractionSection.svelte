@@ -62,7 +62,8 @@
       >
       <output
         class="fennevia-customize__interaction-value"
-        for="fennevia-customize-auto-hide-delay">{autoHideDelay} ms</output
+        for="fennevia-customize-auto-hide-delay"
+        >{autoHideDelay} ms</output
       >
     </label>
     <input
@@ -76,7 +77,7 @@
       onchange={() => setStyle({ autoHideDelay })}
       step="20"
       type="range"
-    />
+    >
     <small
       class="fennevia-customize__interaction-help"
       id="fennevia-customize-auto-hide-delay-help"
@@ -107,7 +108,7 @@
       onchange={() => setStyle({ windowLeaveHideDelay })}
       step="20"
       type="range"
-    />
+    >
     <small
       class="fennevia-customize__interaction-help"
       id="fennevia-customize-window-leave-hide-delay-help"
@@ -138,7 +139,7 @@
       onchange={() => setStyle({ temporaryRevealDuration })}
       step="100"
       type="range"
-    />
+    >
     <small
       class="fennevia-customize__interaction-help"
       id="fennevia-customize-temporary-reveal-duration-help"
@@ -171,7 +172,7 @@
       onchange={() => setStyle({ shortcutHintDuration })}
       step="100"
       type="range"
-    />
+    >
     <small
       class="fennevia-customize__interaction-help"
       id="fennevia-customize-shortcut-hint-duration-help"
@@ -187,7 +188,8 @@
       >
       <output
         class="fennevia-customize__interaction-value"
-        for="fennevia-customize-edge-trigger-size">{edgeTriggerSize} px</output
+        for="fennevia-customize-edge-trigger-size"
+        >{edgeTriggerSize} px</output
       >
     </label>
     <input
@@ -201,7 +203,7 @@
       onchange={() => setStyle({ edgeTriggerSize })}
       step="1"
       type="range"
-    />
+    >
     <small
       class="fennevia-customize__interaction-help"
       id="fennevia-customize-edge-trigger-size-help"
@@ -214,7 +216,8 @@
     class="fennevia-customize__style-row"
     role="group"
   >
-    <span class="fennevia-customize__style-label">{t("customize.density")}</span
+    <span class="fennevia-customize__style-label"
+      >{t("customize.density")}</span
     >
     {#each toolbarStyleDensities as density (density)}
       <button
@@ -222,8 +225,10 @@
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-density={density}
         onclick={() => setStyle({ density })}
-        type="button">{densityLabel(density)}</button
+        type="button"
       >
+        {densityLabel(density)}
+      </button>
     {/each}
   </div>
 
@@ -241,8 +246,10 @@
         class="fennevia-control fennevia-customize__option"
         data-fennevia-customize-motion={motion}
         onclick={() => setStyle({ motion })}
-        type="button">{motion}ms</button
+        type="button"
       >
+        {motion}ms
+      </button>
     {/each}
   </div>
 </section>

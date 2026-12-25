@@ -361,7 +361,10 @@
 
   const activateContextMenuAction = (
     action:
-      "manage-bookmarks" | "open-current" | "open-new-tab" | "toggle-folder",
+      | "manage-bookmarks"
+      | "open-current"
+      | "open-new-tab"
+      | "toggle-folder",
   ): void => {
     const target = contextMenu;
     if (!target) {
@@ -681,7 +684,7 @@
                       decoding="async"
                       draggable="false"
                       referrerpolicy="no-referrer"
-                    />
+                    >
                   {/if}
                   <span class="fennevia-bookmarks__item-fallback">
                     <FirefoxIcon
@@ -741,7 +744,8 @@
             {:else if row.branch.items.length === 0}
               <span>{t("bookmarks.emptyFolder")}</span>
             {/if}
-            {#if row.branch.phase === "ready" && (row.branch.offset > 0 || row.branch.truncated)}
+            {#if row.branch.phase === "ready" &&
+              (row.branch.offset > 0 || row.branch.truncated)}
               <div
                 aria-label={t("bookmarks.folderPages")}
                 class="fennevia-bookmarks__pager"

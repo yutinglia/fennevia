@@ -149,7 +149,9 @@ export function createNativeLocalExtensionPort(
   ]);
   const Extension = env.ChromeUtils.importESModule(
     "resource://gre/modules/Extension.sys.mjs",
-  ).ExtensionData as new (uri: unknown) => ExtensionData;
+  ).ExtensionData as new (
+    uri: unknown,
+  ) => ExtensionData;
   if (typeof Extension !== "function")
     throw new LocalExtensionError("unavailable", "ExtensionData");
   const io = env.IOUtils;

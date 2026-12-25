@@ -639,7 +639,9 @@
   index: number,
   direction: ToolbarLayoutDirection,
 )}
-  {#if dropPreview?.parentKey === parentKey && dropPreview.index === index && dragDescriptor}
+  {#if dropPreview?.parentKey === parentKey &&
+    dropPreview.index === index &&
+    dragDescriptor}
     <LayoutDragPreview descriptor={dragDescriptor} {direction} />
   {/if}
 {/snippet}
@@ -763,7 +765,9 @@
           </div>
         {/if}
 
-        {#if props.customizeOpen && !isBaseContainer && (node.type !== "item" || structuralItem)}
+        {#if props.customizeOpen &&
+          !isBaseContainer &&
+          (node.type !== "item" || structuralItem)}
           <span
             aria-hidden="true"
             class="fennevia-layout-node__structure-label"
@@ -803,7 +807,9 @@
             ondragover={(event) => handleDragOver(event, path, node.direction)}
             ondrop={(event) => handleDrop(event, path, node.direction)}
           >
-            {#if props.customizeOpen && node.children.length === 0 && dropPreview?.parentKey !== pathKey(path)}
+            {#if props.customizeOpen &&
+              node.children.length === 0 &&
+              dropPreview?.parentKey !== pathKey(path)}
               <span class="fennevia-layout-container__placeholder">
                 {translate(props.localeId, "customize.emptyPanelDrop")}
               </span>
@@ -841,7 +847,9 @@
               ? (event) => handleDrop(event, path, direction)
               : undefined}
           >
-            {#if props.customizeOpen && node.children.length === 0 && dropPreview?.parentKey !== pathKey(path)}
+            {#if props.customizeOpen &&
+              node.children.length === 0 &&
+              dropPreview?.parentKey !== pathKey(path)}
               <span class="fennevia-layout-container__placeholder">
                 {translate(props.localeId, "customize.emptyPanelDrop")}
               </span>
@@ -934,7 +942,9 @@
     ondrop={(event) => handleDrop(event, rootDropParentPath, rootDirection)}
     tabindex="-1"
   >
-    {#if props.customizeOpen && nodes.length === 0 && dropPreview?.parentKey !== "root"}
+    {#if props.customizeOpen &&
+      nodes.length === 0 &&
+      dropPreview?.parentKey !== "root"}
       <button
         class="fennevia-layout-container__placeholder fennevia-layout-container__placeholder--root"
         data-fennevia-empty-panel-drop-target=""

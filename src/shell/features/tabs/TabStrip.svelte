@@ -1307,7 +1307,7 @@
                 decoding="async"
                 draggable="false"
                 referrerpolicy="no-referrer"
-              />
+              >
             {/if}
             <span class="fennevia-tab-strip__fallback">
               <FirefoxIcon name="tab" />

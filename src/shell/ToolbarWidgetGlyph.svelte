@@ -40,7 +40,7 @@
 </script>
 
 {#if extensionImageUrl}
-  <img alt="" class="fennevia-toolbar-widgets__icon" src={extensionImageUrl} />
+  <img alt="" class="fennevia-toolbar-widgets__icon" src={extensionImageUrl}>
 {:else if nativeMaskImage}
   <span
     aria-hidden="true"

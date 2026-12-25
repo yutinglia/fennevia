@@ -615,7 +615,8 @@ export function createFirefoxUrlbarSuggestionsBridge({
     };
     if (gesture.kind === "pointer") {
       const MouseEventConstructor = currentWindow.MouseEvent as
-        NativeEventConstructor | undefined;
+        | NativeEventConstructor
+        | undefined;
       if (!MouseEventConstructor) {
         throw createUrlbarSuggestionsError(
           boundary,
@@ -627,7 +628,8 @@ export function createFirefoxUrlbarSuggestionsBridge({
       return new MouseEventConstructor("click", init);
     }
     const KeyboardEventConstructor = currentWindow.KeyboardEvent as
-      NativeEventConstructor | undefined;
+      | NativeEventConstructor
+      | undefined;
     if (!KeyboardEventConstructor) {
       throw createUrlbarSuggestionsError(
         boundary,
