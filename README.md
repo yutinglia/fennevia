@@ -11,9 +11,9 @@ keeps the web page in the foreground and places browser controls in four
 floating edge panels that stay hidden until you need them.
 
 > [!WARNING]
-> Fennevia is a public **prerelease**, not a stable daily-driver product. It runs
-> privileged code and depends on unsupported Firefox internals. The current release has automated
-> evidence on Firefox **162**. Firefox **153**, **154**, **157** and **159** retain historical
+> Fennevia is **prerelease software**. It runs privileged code and depends on
+> unsupported Firefox internals. Automated checks target Firefox **162**.
+> Firefox **153**, **154**, **157** and **159** retain historical
 > evidence. Later Firefox versions may break the shell. If you confirm install
 > on a newer version, there is **no
 > promise** that everything will work. Use a dedicated Firefox profile, and
@@ -22,11 +22,12 @@ floating edge panels that stay hidden until you need them.
 > plan to maintain compatibility with every historical Firefox version, and it
 > does not target ESR, Beta, or Nightly.
 
-[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
-fixes a stuck tab list after dragging a tab through another window and
-restores popups for extensions opened from the Extensions list. We tested
-Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
-See the [release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
+[Fennevia 0.23.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1)
+brings Firefox's page actions and tab search to the `Ctrl+L` popup. Preview
+folded groups, edit them in Firefox, drag a tab into a group or move a split
+pair between windows. The [new controls](#new-controls-in-023) also include
+keyboard shortcuts for opening addresses and reordering tabs.
+See the [release record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
 and [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
 
 ## What Fennevia changes
@@ -44,7 +45,7 @@ enable and uninstall with rollback and a separate UAC worker. The release
 bundles a fixed offline WebView2 runtime. The PowerShell console remains an
 independent backup and shares the explicitly saved locations. Manual UAC,
 clean-machine and accessibility checks remain incomplete. See the
-[validation record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md).
+[validation record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md).
 
 At rest, Firefox mostly shows the current page. Move the pointer to an edge, or
 use the keyboard, to reveal:
@@ -201,11 +202,10 @@ interface when a feature is unsupported or recovery is needed.
 Firefox may reveal its complete native interface for an extension installation
 prompt. This preserves access to Firefox's security controls.
 
-## Current release
+## Windows x64 prerelease
 
-**[`v0.22.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)**
-was published on 2026-12-25 (Taipei). The
-[release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
+For **[`v0.23.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1)**, the
+[release record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
 covers the automated checks and remaining limitations.
 
 | Requirement      | Tested value                                         |
@@ -213,7 +213,7 @@ covers the automated checks and remaining limitations.
 | Operating system | Windows x64                                          |
 | Firefox          | Stock Firefox 162.0.2, release channel                |
 | Firefox Build ID | `20261218144139`                                     |
-| Package          | `fennevia-0.22.0-beta.1-windows.zip`                   |
+| Package          | `fennevia-0.23.0-beta.1-windows.zip`                   |
 
 Firefox 153.0.4, 154.0, 154.0.1, 157.0 and 159.0.1 have historical validation.
 Their full matrices were not rerun for this package.
@@ -234,8 +234,9 @@ need to build Firefox from source.
 ## Current progress
 
 The [current status](docs/current-status.md) summarizes the latest checks,
-known limitations and priorities. The [release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
-distinguishes the local test package from the published ZIP.
+known limitations and priorities. The Firefox 162 checks cover
+[page actions and navigation](docs/research/firefox-162-native-workflows.md)
+and [tab groups and split views](docs/research/firefox-162-tab-groups.md).
 
 ## Install
 
@@ -257,20 +258,20 @@ privileges.
 
 Download both files from the same release.
 
-- [`fennevia-0.22.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip)
-- [`fennevia-0.22.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip.sha256)
+- [`fennevia-0.23.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip)
+- [`fennevia-0.23.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip.sha256)
 
 Before extracting the ZIP, run this in PowerShell from the download directory:
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.22.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.22.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.23.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.23.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
 Do not continue if the checksum does not match.
 
-**Upgrading from 0.21?** Keep the old ZIP for recovery. Extract the new
+**Upgrading from 0.22?** Keep the old ZIP for recovery. Extract the new
 ZIP into a separate empty folder. With Firefox closed, run the new
 `FenneviaSetup.exe` as a regular user, choose the same Firefox and profile,
 and review **Update** before confirming.
@@ -345,10 +346,7 @@ built-in native Firefox fallback. If that does not work, close Firefox and use
 the package's `Disable` action from the same release archive. Do not manually
 delete unknown files from the Firefox program or profile.
 
-### New controls in the source checkout
-
-These changes require a build from the current source. The published
-`0.22.0-beta.1` ZIP predates them.
+### New controls in 0.23
 
 - **Address bar.** Press `Ctrl+L` and type without selecting a suggestion.
   From a nonempty tab with default Firefox settings, `Alt+Enter` opens a
@@ -368,7 +366,7 @@ These changes require a build from the current source. The published
   ungroup or use the other actions Firefox offers in that window.
 - **Preview and organise.** Hover over the preview button beside a folded
   group or press `Enter` on it. Pick a tab from the list, or press `Esc` to
-  return to the button. To add one ordinary unpinned tab in the same window,
+  return to the button. To add one unpinned tab outside a split in the same window,
   drag it onto the centre of the heading and release when highlighted.
   Use either end to reorder. For multiple tabs use Firefox's context menu.
 - **Split view.** When Firefox enables split view, choose
@@ -382,7 +380,8 @@ These changes require a build from the current source. The published
   `Shift+Arrow` along the strip to select a range. `Ctrl+Shift+Arrow` moves
   one position. `Ctrl+Shift+Home` and `Ctrl+Shift+End` move to the start or
   end of the pinned or regular section, preserving the order of selected
-  tabs in that section.
+  tabs in that section. A drag preview includes both panes of a selected
+  split even when you start dragging from another selected tab.
 - **History and VPN.** Right-click an enabled **Back** or **Forward** button
   to open the current tab's history menu in Firefox. If Firefox offers a VPN
   widget, its shield is neutral. Open the Firefox VPN panel to check

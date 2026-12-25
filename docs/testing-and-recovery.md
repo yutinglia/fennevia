@@ -244,6 +244,14 @@ behavior, accessibility and fallback.
 
 ## 1. Current validated baseline
 
+The [0.23.0-beta.1 feature tree](research/firefox-162-0.23.0-beta.1-release-validation.md)
+passed 653 automated tests. Browser checks used a Windows x64 copy of
+Firefox 162.0.2 (BuildID `20261218144139`) and a marker-owned profile.
+The [page and tab probes](#source-checkout-page-and-tab-checks) exercise
+the new controls. The SessionStore rehearsal confirmed that a grouped
+split pair survived a restart with both panes pending. Activating one
+pane loaded both when the frontend was absent.
+
 [Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
 was checked with stock Firefox 162.0.2 on Windows x64 (BuildID `20261218144139`).
 The [validation record](research/firefox-162-0.22.0-beta.1-release-validation.md)
