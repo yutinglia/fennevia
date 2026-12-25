@@ -108,6 +108,53 @@ test("consume and cancel make drag completion idempotent", () => {
   });
 });
 
+test("preview cleanup is scoped to one transfer and its live same-kind targets", () => {
+  const coordinator = createCoordinator();
+  let live = true;
+  const begin = () =>
+    coordinator.begin({
+      isActive: () => live,
+      pinned: false,
+      sourceContextId: "source",
+      sourceWindowKind: "normal",
+      tab: createTab(),
+    });
+  const notices = [];
+  const inspect = (contextId, windowKind = "normal") =>
+    coordinator.inspect({ contextId, windowKind }, (id) => {
+      notices.push([contextId, id]);
+    });
+
+  const first = begin();
+  inspect("source");
+  assert.equal(inspect("private", "private"), null);
+  inspect("passed");
+  inspect("passed");
+  inspect("closed");
+  inspect("accepting");
+  assert.equal(coordinator.cancelContext("closed"), false);
+  assert.equal(coordinator.consume(first, "accepting"), true);
+  assert.deepEqual(notices, [["passed", first]]);
+
+  const second = begin();
+  inspect("next");
+  assert.equal(coordinator.cancelContext("source"), true);
+  assert.deepEqual(notices, [
+    ["passed", first],
+    ["next", second],
+  ]);
+
+  const third = begin();
+  inspect("third");
+  live = false;
+  assert.equal(inspect("other"), null);
+  assert.deepEqual(notices, [
+    ["passed", first],
+    ["next", second],
+    ["third", third],
+  ]);
+});
+
 test("stale native tabs are cleared and token factories are validated", () => {
   let active = true;
   const coordinator = createCoordinator();

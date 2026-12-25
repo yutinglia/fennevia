@@ -367,7 +367,9 @@ Required controls:
 - ADR-063's single ephemeral privileged coordinator retains one active native
   tab only long enough for same-kind target `adoptTab` or source
   `replaceTabWithWindow`. Ordinary target inspection contains only a bounded
-  random ID, pinned boolean, and same/other-window enum. Normal/private crossing
+  random ID, pinned boolean, and same/other-window enum. The coordinator
+  releases pending previews through the existing per-target subscription
+  when the source ends the matching drag elsewhere. Normal/private crossing
   is rejected, completed native state is not retained, and every terminal path
   or controller disposal clears the transfer, captured row geometry, shifts,
   marker, visible target row, hidden layout slot, capture listeners, and shared

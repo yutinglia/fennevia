@@ -1163,8 +1163,14 @@ test("a new same-window drag recovers a transfer left active by a missed no-op d
     const staleDragId = pair.controller.tabs.beginDrag(firstId);
     const staleCoordinatorState = pair.dragCoordinator.snapshot();
     assert.equal(staleCoordinatorState.activeId, staleDragId);
+    const ended = [];
+    pair.dragCoordinator.inspect(
+      { contextId: "other-window", windowKind: "normal" },
+      (id) => ended.push(id),
+    );
 
     const nextDragId = pair.controller.tabs.beginDrag(secondId);
+    assert.deepEqual(ended, [staleDragId]);
     assert.notEqual(nextDragId, staleDragId);
     assert.deepEqual(pair.dragCoordinator.snapshot(), {
       active: true,
@@ -1287,6 +1293,54 @@ test("same-window drag rejects a native move that leaves the order unchanged", (
     );
   } finally {
     disposePair(pair);
+  }
+});
+
+test("a window passed over during a drag is released without a local drop or dragend", () => {
+  const dragCoordinator = createTestDragCoordinator();
+  const createPair = () =>
+    createController(
+      createNativeWindow(),
+      [],
+      undefined,
+      {},
+      { dragCoordinator },
+    );
+  const source = createPair();
+  const target = createPair();
+  const third = createPair();
+  try {
+    const events = [];
+    const sourceTabs = source.controller.tabs;
+    const targetTabs = target.controller.tabs;
+    targetTabs.subscribe((event) => events.push(event));
+    const original = targetTabs.snapshot();
+    const tab = sourceTabs.snapshot()[1];
+    const first = sourceTabs.beginDrag(tab.id);
+    // A dragenter and repeated dragovers can be the last events in this window.
+    assert.equal(targetTabs.inspectDrag().id, first);
+    assert.equal(targetTabs.inspectDrag().id, first);
+    assert.deepEqual(events, []);
+    const cancel = { cancelled: true, screenX: 0, screenY: 0 };
+    sourceTabs.endDrag(first, cancel);
+    assert.deepEqual(events, [{ type: "drag-ended", id: first }]);
+    assert.strictEqual(targetTabs.snapshot(), original);
+
+    const second = sourceTabs.beginDrag(tab.id);
+    assert.equal(targetTabs.inspectDrag().id, second);
+    third.controller.tabs.dropDrag(0);
+    sourceTabs.endDrag(second, cancel);
+    assert.deepEqual(events, [
+      { type: "drag-ended", id: first },
+      { type: "drag-ended", id: second },
+    ]);
+    const next = targetTabs.beginDrag(original[0].id);
+    assert.equal(targetTabs.endDrag(next, cancel), "cancelled");
+    assert.equal(events.length, 2);
+  } finally {
+    disposePair(third);
+    disposePair(target);
+    disposePair(source);
   }
 });
 

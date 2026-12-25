@@ -346,8 +346,15 @@ position with one fixed-label, packaged-icon tab-shaped row over a real layout
 slot. List drops move the same generic preview to the resolved insertion point;
 no source title, URL, or favicon is copied into the target window. A null
 window-capture `dragleave.relatedTarget` clears a no-drop target exit, while
-non-null internal transitions preserve the shared hold. An otherwise
-unconsumed drag delegates to Firefox's `replaceTabWithWindow`. ADR-081 first
+non-null internal transitions preserve the shared hold. A window passed
+over during a drag may receive no terminal event. The coordinator keeps
+one completion listener per same-kind target that inspected the active
+transfer. It releases those listeners on completion or target disposal.
+The existing tab subscription delivers the matching opaque drag ID so
+the strip can release its hold and remove the transparent receiver and
+preview. The window that accepted the drop handles its own cleanup.
+An otherwise unconsumed drag delegates to Firefox's `replaceTabWithWindow`.
+ADR-081 first
 requires its valid `dragend` screen point to be at least 16 CSS pixels from
 source `dragstart`; otherwise the existing terminal bridge call is cancelled.
 That delta is intent evidence only and does not delay the original event route

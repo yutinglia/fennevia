@@ -2209,6 +2209,29 @@ Firefox 153.0.4 milestone tests did not require routine startup-cache clearing.
 
 ## 12. Real Firefox harnesses
 
+Use these modes one at a time on a fresh, marker-owned installed pair.
+
+```powershell
+bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
+  --firefox $firefox --profile $profile --tab-drag-pass-probe
+bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
+  --firefox $firefox --profile $profile --extension-action-probe
+```
+
+The first uses two browser windows and synthetic drag events. The target
+receives no drop, terminal leave or drag end. After the source ends the
+gesture, check that the target loses its preview and transparent receiver,
+then select and reorder its tabs. Also pass the pointer across another
+window with a physical mouse when available.
+
+The second requires an unset layout preference. It installs two temporary
+local browser actions without permissions or remote content, places them
+on Top and sends trusted test clicks. Check the popup anchor and dimensions,
+the click listener's button and modifier data, a new tab, a badge-only
+action and Shift-click. Confirm that removal restores the layout and tabs.
+This test exercises Firefox's action contract without loading personal
+extensions. Test-specific extension state stays in the disposable profile.
+
 The focused `--native-dialog-probe` mode exercises native tab/content/window
 confirmations and actual beforeunload tab close, each with accept and cancel.
 It checks native button availability, unchanged hidden-toolbox layout, custom

@@ -439,8 +439,14 @@ scrolling partitions. Their native scrollbars stay visible at the real position.
 The optional project scroller applies temporary `overflow: hidden` only to the
 receiver's project-owned ancestors up to the surface root and restores their
 markers on cleanup. It does not invoke these internals or change native DOM.
-Recheck hit-test ancestry, visible scrollbars, stable gutters, and cleanup on
-Firefox updates. Evidence: `docs/research/firefox-155-tab-drag-scroll.md`.
+The receiver covers the interactive rows. A target cannot rely on receiving
+`drop`, `dragleave` or `dragend` after a pass through the window. The
+[drag coordinator](../src/firefox/tabs/drag-coordinator.ts) signals the end
+of the inspected transfer over the existing tab bridge. Recheck hit-test
+ancestry, visible scrollbars, stable gutters and cleanup on Firefox updates.
+Include passing through a second window, cancelling in the source and
+selecting and dragging tabs in the second window immediately afterwards.
+See `docs/research/firefox-155-tab-drag-scroll.md` for the scroll evidence.
 
 ### Selected-navigation bridge
 
@@ -676,6 +682,24 @@ minimum sequence are in
 The 2026-08-22 activation correction compares Firefox 153.0.4 and 154.0,
 classifies delegated/menu/compound widget owners, and is recorded in
 `docs/research/firefox-153-154-toolbar-widget-activation.md`.
+
+Firefox 162.0 release, BuildID `20261202184225`, source revision
+`5edea51bc9616b29e820e8c724a5b003c1db90c1`. The local archive's
+`browser/components/extensions/parent/ext-browserAction.js` (367–387,
+414–464) prepares button and modifier information in `onBeforeCommand`
+and runs the action when the view is shown. Sending only the subview
+request lost click information in the real-window fixture.
+`browser/components/customizableui/CustomizableUI.sys.mjs` (3015–3071)
+passes the same command to `PanelUI.showSubView` synchronously.
+`toolkit/components/extensions/ExtensionActions.sys.mjs` (240–259)
+chooses between the configured popup and the click listener.
+
+The bridge dispatches one bubbling primary-button command to the connected,
+enabled inner action button. It redirects only that command and view to the
+visible host, restores the method synchronously and checks the resulting
+panel anchor. No popup is a valid result for click actions. Do not retry.
+This supersedes the missing click-state caveat in the
+[original mirror research](research/firefox-153-toolbar-widget-mirror.md#remaining-compatibility-risk).
 
 The 2026-08-26 Firefox 154 localization follow-up verified that the internal
 `getLocalizedProperty` implementation is byte-identical across the pinned 153

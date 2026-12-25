@@ -66,7 +66,10 @@ export type TabContextMenuEvent = Readonly<{
   type: "context-menu";
 }>;
 
-export type TabStateEvent = TabContextMenuEvent | TabSnapshotEvent;
+export type TabStateEvent =
+  | TabContextMenuEvent
+  | TabSnapshotEvent
+  | Readonly<{ type: "drag-ended"; id: string }>;
 
 export type OpenTabOptions = Readonly<{
   relatedToCurrent?: boolean;
@@ -158,6 +161,7 @@ export type BrowserTabsStateAdapter = Readonly<{
   }>;
   subscribe: (listener: (state: BrowserTabsState) => void) => () => boolean;
   subscribeContextMenu: (listener: (open: boolean) => void) => () => boolean;
+  subscribeDragEnd: (listener: (id: string) => void) => () => boolean;
   toggleMultiSelect: (tabId: string) => void;
   toggleMute: (tabId: string) => void;
   unpin: (tabId: string) => void;
@@ -191,6 +195,9 @@ export function isTabDragEndResult(value: unknown): value is TabDragEndResult {
   return typeof value === "string" && tabDragEndResultSet.has(value);
 }
 
+const isDragId = (id: unknown): id is string =>
+  typeof id === "string" && id.length > 0 && id.length <= 160;
+
 const copyTabDragSnapshot = (candidate: unknown): TabDragSnapshot | null => {
   if (candidate === null) {
     return null;
@@ -199,9 +206,7 @@ const copyTabDragSnapshot = (candidate: unknown): TabDragSnapshot | null => {
     !candidate ||
     typeof candidate !== "object" ||
     !("id" in candidate) ||
-    typeof candidate.id !== "string" ||
-    candidate.id.length === 0 ||
-    candidate.id.length > 160 ||
+    !isDragId(candidate.id) ||
     !("pinned" in candidate) ||
     typeof candidate.pinned !== "boolean" ||
     !("source" in candidate) ||
@@ -340,7 +345,7 @@ export function reduceBrowserTabsState(
   state: BrowserTabsState,
   event: TabStateEvent,
 ): BrowserTabsState {
-  if (event?.type === "context-menu") {
+  if (event?.type === "context-menu" || event?.type === "drag-ended") {
     return state;
   }
   if (
@@ -389,8 +394,16 @@ export function createBrowserTabsStateAdapter(
   let state = createBrowserTabsState(bridge.snapshot());
   const listeners = new Set<(state: BrowserTabsState) => void>();
   const contextMenuListeners = new Set<(open: boolean) => void>();
+  const dragEndListeners = new Set<(id: string) => void>();
   const unsubscribeBridge = bridge.subscribe((event) => {
     if (disposed) {
+      return;
+    }
+    if (event?.type === "drag-ended") {
+      if (!isDragId(event.id)) {
+        throw createStateError("FENNEVIA_TAB_STATE_EVENT_INVALID");
+      }
+      for (const listener of Array.from(dragEndListeners)) listener(event.id);
       return;
     }
     if (event?.type === "context-menu") {
@@ -423,6 +436,24 @@ export function createBrowserTabsStateAdapter(
     return activeBridge;
   };
 
+  function subscribe<T>(
+    set: Set<(value: T) => void>,
+    listener: (value: T) => void,
+  ) {
+    requireBridge();
+    if (typeof listener !== "function") {
+      throw createStateError("FENNEVIA_TAB_STATE_LISTENER_INVALID");
+    }
+    set.add(listener);
+    let subscribed = true;
+    return Object.freeze(() => {
+      if (!subscribed) return false;
+      subscribed = false;
+      set.delete(listener);
+      return true;
+    });
+  }
+
   return Object.freeze({
     activateKeepingMultiSelect(tabId: string): void {
       requireBridge().activateKeepingMultiSelect(tabId);
@@ -430,11 +461,7 @@ export function createBrowserTabsStateAdapter(
 
     beginDrag(tabId: string): string {
       const dragId = requireBridge().beginDrag(tabId);
-      if (
-        typeof dragId !== "string" ||
-        dragId.length === 0 ||
-        dragId.length > 160
-      ) {
+      if (!isDragId(dragId)) {
         throw createStateError("FENNEVIA_TAB_STATE_DRAG_INVALID");
       }
       return dragId;
@@ -456,6 +483,7 @@ export function createBrowserTabsStateAdapter(
       activeBridge = null;
       listeners.clear();
       contextMenuListeners.clear();
+      dragEndListeners.clear();
       unsubscribeBridge();
       return true;
     },
@@ -514,37 +542,15 @@ export function createBrowserTabsStateAdapter(
     },
 
     subscribe(listener: (state: BrowserTabsState) => void): () => boolean {
-      requireBridge();
-      if (typeof listener !== "function") {
-        throw createStateError("FENNEVIA_TAB_STATE_LISTENER_INVALID");
-      }
-      listeners.add(listener);
-      let subscribed = true;
-      return Object.freeze(() => {
-        if (!subscribed) {
-          return false;
-        }
-        subscribed = false;
-        listeners.delete(listener);
-        return true;
-      });
+      return subscribe(listeners, listener);
     },
 
     subscribeContextMenu(listener: (open: boolean) => void): () => boolean {
-      requireBridge();
-      if (typeof listener !== "function") {
-        throw createStateError("FENNEVIA_TAB_STATE_LISTENER_INVALID");
-      }
-      contextMenuListeners.add(listener);
-      let subscribed = true;
-      return Object.freeze(() => {
-        if (!subscribed) {
-          return false;
-        }
-        subscribed = false;
-        contextMenuListeners.delete(listener);
-        return true;
-      });
+      return subscribe(contextMenuListeners, listener);
+    },
+
+    subscribeDragEnd(listener: (id: string) => void): () => boolean {
+      return subscribe(dragEndListeners, listener);
     },
 
     toggleMultiSelect(tabId: string): void {

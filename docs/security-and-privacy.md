@@ -508,8 +508,11 @@ Rules:
   source `endDrag` during target consumption. After DOM reconciliation it also
   releases focus/keyboard holds only when focus is no longer within the source
   surface. Non-null `relatedTarget` transitions stay inside the window.
-  Target-window reveal uses that hold and adds no private timer or browsing
-  data.
+  The coordinator notifies each same-kind window that inspected the
+  active drag when that drag ends elsewhere. Only the matching opaque
+  drag ID crosses the existing subscription. Notifications are discarded
+  on consumption, cancellation or disposal. This also releases a preview
+  that never received a native leave or drop event.
 
 ### 7.2 Navigation and address/status popup — implemented (#12 and #13)
 
@@ -945,6 +948,15 @@ resulting Firefox-owned panels use the existing ADR-042 hold/release and
 re-anchor path. Fennevia-owned widgets run fixed frontend actions without
 touching the bridge. Edit operations accept only the validated fixed operation
 set, bounded paths, and a revision guard.
+
+For WebExtension buttons, the privileged bridge rechecks the live wrapper,
+private-window exclusion, owner document and disabled state. It forwards a
+single primary command with the click's modifier flags to Firefox's inner
+action button. Only the exact command and view may substitute the project
+anchor during synchronous dispatch. The original method is restored in
+`finally`. Firefox decides whether to run the action, open a tab or show a
+panel, and owns permissions and all extension content. Missing or ineligible
+actions never fall back to a second command on the container.
 The capability is optional: a missing `CustomizableUI`/`PanelUI` hides the
 layouts, a drifted compound child marks that placement missing, and a missing
 `Services.prefs` disables editing, in every case without joining activation

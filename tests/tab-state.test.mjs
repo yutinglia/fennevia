@@ -218,10 +218,12 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
   const adapter = createBrowserTabsStateAdapter(bridge);
   const observed = [];
   const menuEvents = [];
+  const dragEnds = [];
   const unsubscribe = adapter.subscribe((state) => observed.push(state));
   const unsubscribeMenu = adapter.subscribeContextMenu((open) =>
     menuEvents.push(open),
   );
+  const unsubscribeDrag = adapter.subscribeDragEnd((id) => dragEnds.push(id));
 
   for (const listener of bridgeListeners) {
     listener({
@@ -230,7 +232,18 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
       type: "snapshot",
     });
     listener({ open: true, type: "context-menu" });
+    listener({ type: "drag-ended", id: "tab-transfer-00000001" });
+    assert.throws(
+      () => listener({ type: "drag-ended", id: "" }),
+      /FENNEVIA_TAB_STATE_EVENT_INVALID/u,
+    );
   }
+  assert.equal(unsubscribeDrag(), true);
+  assert.equal(unsubscribeDrag(), false);
+  for (const listener of bridgeListeners) {
+    listener({ type: "drag-ended", id: "tab-transfer-00000002" });
+  }
+  assert.deepEqual(dragEnds, ["tab-transfer-00000001"]);
   assert.equal(adapter.snapshot().tabs[0].loading, true);
   assert.equal(observed.length, 1);
   assert.deepEqual(menuEvents, [true]);
