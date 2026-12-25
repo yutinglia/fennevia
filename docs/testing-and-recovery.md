@@ -244,20 +244,22 @@ behavior, accessibility and fallback.
 
 ## 1. Current validated baseline
 
-For 0.22, see the [Windows x64 validation record](research/firefox-162-0.22.0-beta.1-release-validation.md).
+[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+was checked with stock Firefox 162.0.2 on Windows x64 (BuildID `20261218144139`).
+The [validation record](research/firefox-162-0.22.0-beta.1-release-validation.md)
+covers the extension popups, cross-window drag, installation and recovery,
+published hashes, CI and remaining manual checks under the
+[personal prerelease checklist](#personal-prereleases).
+
 Run the extension probes on separate fresh, marked profiles. Verify the
 Marionette argument boundary in `tests/local-extension-probes.test.mjs` and
 the Windows private-directory checks in `fennevia-platform-windows`.
 The patched WebView2 crate has a separate library test suite outside the
 workspace. Run it from a disposable copy when changing that patch.
 
-[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
-restores native widget labels in Customize and the paused download indicator
-on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
-See the [validation record](research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
-hashes, CI, publication and remaining manual checks. The [personal prerelease checklist](#personal-prereleases)
-applies to this release. Previous [0.20 evidence](research/firefox-159-0.20.0-beta.1-release-validation.md)
-covers Firefox 159.0.1, with its own manual-test exception.
+The [0.21 record](research/firefox-162-0.21.0-beta.1-release-validation.md)
+covers the Firefox 162 transition. The [0.20 record](research/firefox-159-0.20.0-beta.1-release-validation.md)
+covers Firefox 159.0.1 and its manual-test exception.
 
 Historical public baseline, 2026-10-01:
 

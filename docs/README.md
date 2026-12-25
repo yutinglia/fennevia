@@ -96,6 +96,7 @@ current design decisions. Browse [all plans](../plans/) or start with a topic.
 | Panel behavior | [Panel placement](../plans/013-configurable-panel-dodge-and-horizontal-features.md), [narrow windows](../plans/015-narrow-window-four-panel-ui-ux.md), [URL editing and padding](../plans/016-urlbar-editing-and-container-padding.md), [defaults and backdrop](../plans/017-owner-default-layout-and-customize-backdrop.md) |
 | Settings and distribution | [Settings transfer](../plans/018-settings-import-export.md), [Windows installer](../plans/019-native-gui-installer.md), [local extensions](../plans/020-local-extension-loader.md) |
 | Development tooling | [Bun migration and verification](../plans/021-bun-tooling-evaluation.md) |
+| Update options | [Self-update research and proposed Windows flow](../plans/022-self-update.md) (TODO, on hold) |
 
 ## Historical research and validation records
 

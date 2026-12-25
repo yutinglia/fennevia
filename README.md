@@ -22,10 +22,11 @@ floating edge panels that stay hidden until you need them.
 > plan to maintain compatibility with every historical Firefox version, and it
 > does not target ESR, Beta, or Nightly.
 
-[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
-restores native widget labels in Customize and the paused download indicator
-on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
-See the [release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+fixes a stuck tab list after dragging a tab through another window and
+restores popups for extensions opened from the Extensions list. We tested
+Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
+See the [release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
 and [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
 
 ## What Fennevia changes
@@ -43,7 +44,7 @@ enable and uninstall with rollback and a separate UAC worker. The release
 bundles a fixed offline WebView2 runtime. The PowerShell console remains an
 independent backup and shares the explicitly saved locations. Manual UAC,
 clean-machine and accessibility checks remain incomplete. See the
-[validation record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md).
+[validation record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md).
 
 At rest, Firefox mostly shows the current page. Move the pointer to an edge, or
 use the keyboard, to reveal:
@@ -202,9 +203,9 @@ prompt. This preserves access to Firefox's security controls.
 
 ## Current release
 
-**[`v0.21.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)**
+**[`v0.22.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)**
 was published on 2026-12-25 (Taipei). The
-[release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+[release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
 covers the automated checks and remaining limitations.
 
 | Requirement      | Tested value                                         |
@@ -212,7 +213,7 @@ covers the automated checks and remaining limitations.
 | Operating system | Windows x64                                          |
 | Firefox          | Stock Firefox 162.0.2, release channel                |
 | Firefox Build ID | `20261218144139`                                     |
-| Package          | `fennevia-0.21.0-beta.1-windows.zip`                   |
+| Package          | `fennevia-0.22.0-beta.1-windows.zip`                   |
 
 Firefox 153.0.4, 154.0, 154.0.1, 157.0 and 159.0.1 have historical validation.
 Their full matrices were not rerun for this package.
@@ -233,7 +234,7 @@ need to build Firefox from source.
 ## Current progress
 
 The [current status](docs/current-status.md) summarizes the latest checks,
-known limitations and priorities. The [release record](docs/research/firefox-162-0.21.0-beta.1-release-validation.md)
+known limitations and priorities. The [release record](docs/research/firefox-162-0.22.0-beta.1-release-validation.md)
 distinguishes the local test package from the published ZIP.
 
 ## Install
@@ -256,18 +257,23 @@ privileges.
 
 Download both files from the same release.
 
-- [`fennevia-0.21.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip)
-- [`fennevia-0.21.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.21.0-beta.1/fennevia-0.21.0-beta.1-windows.zip.sha256)
+- [`fennevia-0.22.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip)
+- [`fennevia-0.22.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.22.0-beta.1/fennevia-0.22.0-beta.1-windows.zip.sha256)
 
 Before extracting the ZIP, run this in PowerShell from the download directory:
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.21.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.21.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.22.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.22.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
 Do not continue if the checksum does not match.
+
+**Upgrading from 0.21?** Keep the old ZIP for recovery. Extract the new
+ZIP into a separate empty folder. With Firefox closed, run the new
+`FenneviaSetup.exe` as a regular user, choose the same Firefox and profile,
+and review **Update** before confirming.
 
 ### 3. Preview the installation
 
