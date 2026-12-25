@@ -209,6 +209,7 @@ try {
     New-Item -ItemType Directory -Path $env:APPDATA, $env:LOCALAPPDATA, $env:USERPROFILE -Force | Out-Null
 
     . (Join-Path $PSScriptRoot "native-distribution.fixture.ps1")
+    $version = (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot "package.json") | ConvertFrom-Json).version
     $fixture = New-TestNativeDistribution -TestRoot $canonicalTestRoot
     Import-Module (Join-Path $fixture.Tools "FenneviaRelease.psm1") -Force
     $release = New-FenneviaReleaseArtifacts `
@@ -216,7 +217,7 @@ try {
         -NativeInstallerDirectory $fixture.Directory `
         -OutputDirectory (Join-Path $canonicalTestRoot "release output") `
         -SourceCommit "0123456789abcdef0123456789abcdef01234567" `
-        -ExpectedTag "v0.21.0-beta.1" `
+        -ExpectedTag "v$version" `
         -TestAllowDirtySource
     # The staged CLI loads its own sibling verifier. Keep that disposable
     # copy and its release record consistent with the isolated test tools.

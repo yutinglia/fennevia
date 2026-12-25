@@ -73,6 +73,13 @@ their destination directory ACL after rename; staging and saved preferences stay
 private. An ACL failure triggers undo. Cleanup is nonrecursive and limited to
 recorded transaction items.
 
+The private-directory check keeps the Windows security descriptor alive
+while reading its owner and discretionary access control list. Require a
+valid owner SID for the current user, a valid ACL and exactly one access
+entry. Use Windows to get the used byte count and the entry location.
+Reject truncated or inconsistent entries before comparing the access mask
+and complete owner SID. The worker and saved-location checks share this rule.
+
 IPC uses a one-shot SID-only, local named pipe, bounded 64 KiB messages, random
 nonce, 15-minute expiry, exact peer PID/image and same-SID validation. The GUI and
 worker images remain open without write/delete sharing throughout the exchange.
@@ -95,6 +102,10 @@ This does not disable Windows telemetry or system-wide SmartScreen. Runtime
 diagnostic behavior and unrun network-capture checks are documented in ADR-097
 and the dependency review. No network content, runtime download or updater is
 part of the GUI flow.
+
+The [vendored COM adapter](../installer/vendor/webview2-com/FENNEVIA-PATCH.md)
+also checks custom scheme registration arrays and allocation failures.
+This adds no new scheme, network access or GUI capability.
 
 Commit/rollback writes a durable `result.json` receipt before waiting for GUI
 acknowledgement. Missing acknowledgement retains journals and blocks both engines.

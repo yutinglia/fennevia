@@ -244,6 +244,13 @@ behavior, accessibility and fallback.
 
 ## 1. Current validated baseline
 
+For 0.22, see the [Windows x64 validation record](research/firefox-162-0.22.0-beta.1-release-validation.md).
+Run the extension probes on separate fresh, marked profiles. Verify the
+Marionette argument boundary in `tests/local-extension-probes.test.mjs` and
+the Windows private-directory checks in `fennevia-platform-windows`.
+The patched WebView2 crate has a separate library test suite outside the
+workspace. Run it from a disposable copy when changing that patch.
+
 [Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
 restores native widget labels in Customize and the paused download indicator
 on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).

@@ -79,7 +79,7 @@ for (const pkg of packages) {
   text += `\n===== ${pkg.name} ${pkg.version} =====\nLicense: ${pkg.license}\nSource: ${pkg.repository ?? pkg.source}\nExact unmodified source: https://crates.io/api/v1/crates/${pkg.name}/${pkg.version}/download\n`;
   if (pkg.name === "webview2-com")
     text +=
-      "Fennevia changes the environment default to disable external crash uploads. Modified source: installer/vendor/webview2-com at the Fennevia source commit identified in RELEASE-MANIFEST.json.\n";
+      "Fennevia disables external crash uploads by default and checks custom scheme registration arrays. See installer/vendor/webview2-com at the Fennevia source commit identified in RELEASE-MANIFEST.json.\n";
   for (const name of names)
     text += `\n--- ${name} ---\n${readFileSync(join(directory, name), "utf8")}\n`;
   if (supplement)

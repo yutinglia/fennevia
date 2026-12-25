@@ -23,7 +23,7 @@ try {
       client,
       `
       const registrar=Components.manager.QueryInterface(Ci.nsIComponentRegistrar);
-      registrar.autoRegister(Services.io.newURI(${JSON.stringify(manifestURI)}).QueryInterface(Ci.nsIFileURL).file);
+      registrar.autoRegister(Services.io.newURI(input.manifestURI).QueryInterface(Ci.nsIFileURL).file);
       ChromeUtils.importESModule('chrome://fennevia/content/Bootstrap.sys.mjs');
       const wait=async (predicate,phase)=>{for(let i=0;i<200;i++){if(predicate())return;await new Promise(resolve=>window.setTimeout(resolve,25));}throw new Error('FENNEVIA_LOCAL_UI_'+phase);};
       await wait(()=>document.querySelector('[data-fennevia-action="customize-shell"]'),'SHELL');
@@ -57,6 +57,7 @@ try {
         return result;
       }finally{registrar.unregisterFactory(cid,factory);registrar.registerFactory(prior,'',contract,null);}
     `,
+      { manifestURI },
     );
     for (const [key, value] of Object.entries(evidence))
       assert.equal(value, true, key);

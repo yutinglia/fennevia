@@ -27,7 +27,7 @@ const initialize = async (client) => {
   await execute(
     client,
     `
-    Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler).setSubstitution("fennevia-local-test",Services.io.newURI(${JSON.stringify(bridgeBase)}));
+    Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler).setSubstitution("fennevia-local-test",Services.io.newURI(input.bridgeBase));
     const {createFirefoxLocalExtensionsRuntime}=ChromeUtils.importESModule("resource://fennevia-local-test/BridgeBoundary.sys.mjs");
     const abort=new AbortController();const errors=[];
     const runtime=createFirefoxLocalExtensionsRuntime(error=>errors.push(error?.code??'native-error'));
@@ -43,24 +43,30 @@ const initialize = async (client) => {
     state.factory=factory;registrar.registerFactory(cid,'Fennevia local fixture selection',contract,factory);
     window.fenneviaLocalFixture=state;return true;
   `,
+    { bridgeBase },
   );
   for (let attempt = 0; attempt < 100; attempt++) {
-    const snapshot = await execute(
-      client,
-      "return window.fenneviaLocalFixture.bridge.snapshot();",
-    );
-    if (snapshot.status !== "starting" && !snapshot.busy) return snapshot;
+    const current = await snapshot(client);
+    if (current.status !== "starting" && !current.busy) return current;
     await delay(50);
   }
   throw new Error("FENNEVIA_LOCAL_RUNTIME_START_TIMEOUT");
 };
-const request = (client, value) =>
-  execute(
-    client,
-    `return window.fenneviaLocalFixture.bridge.request(${JSON.stringify(value)});`,
+export const request = (client, value) =>
+  client.execute(
+    "return window.fenneviaLocalFixture.bridge.request(arguments[0]);",
+    30_000,
+    [value],
   );
 const snapshot = (client) =>
-  execute(client, "return window.fenneviaLocalFixture.bridge.snapshot();");
+  client.execute(
+    "return window.fenneviaLocalFixture.bridge.snapshot();",
+    30_000,
+  );
+const fixtureAbsent = (client) =>
+  execute(client, "return !(await AddonManager.getAddonByID(input.id));", {
+    id,
+  });
 const cleanup = (client) =>
   execute(
     client,
@@ -136,10 +142,7 @@ async function main() {
             (await request(client, { type: "cancel" })).status,
             "cancelled",
           );
-          result.cancelNoInstall = await execute(
-            client,
-            `return !(await AddonManager.getAddonByID('${id}'));`,
-          );
+          result.cancelNoInstall = await fixtureAbsent(client);
           phase = "import";
           const accepted = await request(client, {
             type: "prepare",
@@ -168,7 +171,8 @@ async function main() {
         }
         const uuid = await execute(
           client,
-          `return ExtensionParent.GlobalManager.getExtension('${id}').uuid;`,
+          "return ExtensionParent.GlobalManager.getExtension(input.id).uuid;",
+          { id },
         );
         firstUuid ??= uuid;
         result.uuidStable = uuid === firstUuid;
@@ -180,7 +184,8 @@ async function main() {
         if (boot === 1)
           await execute(
             client,
-            `const extension=ExtensionParent.GlobalManager.getExtension('${id}');await ExtensionPermissions.add('${id}',{permissions:['bookmarks'],origins:[]},extension);return true;`,
+            `const extension=ExtensionParent.GlobalManager.getExtension(input.id);await ExtensionPermissions.add(input.id,{permissions:['bookmarks'],origins:[]},extension);return true;`,
+            { id },
           );
         if (boot === 2) {
           phase = "disable";
@@ -195,7 +200,8 @@ async function main() {
           );
           result.nativeDisabled = await execute(
             client,
-            `return (await AddonManager.getAddonByID('${id}')).userDisabled;`,
+            "return (await AddonManager.getAddonByID(input.id)).userDisabled;",
+            { id },
           );
           assert.equal(result.nativeDisabled, true);
           phase = "enable";
@@ -242,10 +248,7 @@ async function main() {
           );
           result.removed =
             (await snapshot(client)).rows.length === 0 &&
-            (await execute(
-              client,
-              `return !(await AddonManager.getAddonByID('${id}'));`,
-            ));
+            (await fixtureAbsent(client));
           assert.equal(result.removed, true);
           phase = "archive";
           await execute(
@@ -343,19 +346,20 @@ async function main() {
     JSON.stringify(evidence, null, 2),
   );
 }
-try {
-  await main();
-} catch (error) {
-  console.error(
-    JSON.stringify({
-      phase,
-      code: /^FENNEVIA_[A-Z_]+$/.test(String(error?.message))
-        ? error.message
-        : "FENNEVIA_LOCAL_RUNTIME_FAILED",
-      frame: String(error?.stack).match(
-        /firefox-local-extensions-runtime\.mjs:\d+:\d+/,
-      )?.[0],
-    }),
-  );
-  process.exitCode = 1;
-}
+if (import.meta.main)
+  try {
+    await main();
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        phase,
+        code: /^FENNEVIA_[A-Z_]+$/.test(String(error?.message))
+          ? error.message
+          : "FENNEVIA_LOCAL_RUNTIME_FAILED",
+        frame: String(error?.stack).match(
+          /firefox-local-extensions-runtime\.mjs:\d+:\d+/,
+        )?.[0],
+      }),
+    );
+    process.exitCode = 1;
+  }

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "target": "x86_64-pc-windows-msvc",
   "reviewStatus": "windows-distribution-reviewed-see-2026-12-toolchain",
-  "cargoLockSha256": "ca949537c1307cb1367c3329753e3508c26501be326f24fb6e77fe4616a33d1c",
+  "cargoLockSha256": "f8538b03e46ee47145a80227f9a342e2ac2049034fc85903195fb5c77a25515f",
   "crates": [
     {
       "name": "adler2",
@@ -4768,7 +4768,7 @@
       "name": "webview2-com",
       "version": "0.39.1",
       "checksum": null,
-      "source": "vendored:webview2-com (privacy default patch; see FENNEVIA-PATCH.md)",
+      "source": "vendored:webview2-com (privacy default and COM array handling, see FENNEVIA-PATCH.md)",
       "repository": "https://github.com/wravery/webview2-rs",
       "license": "MIT",
       "licenseFile": null,

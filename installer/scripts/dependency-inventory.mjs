@@ -81,7 +81,7 @@ const crates = metadata.packages
       checksum: cargoChecksums.get(`${pkg.name}@${pkg.version}`),
       source:
         pkg.source ??
-        "vendored:webview2-com (privacy default patch; see FENNEVIA-PATCH.md)",
+        "vendored:webview2-com (privacy default and COM array handling, see FENNEVIA-PATCH.md)",
       repository: pkg.repository,
       license: pkg.license,
       licenseFile: pkg.license_file,

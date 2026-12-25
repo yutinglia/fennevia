@@ -1,5 +1,10 @@
 # Current Project Status
 
+The [0.22.0-beta.1 candidate](research/firefox-162-0.22.0-beta.1-release-validation.md)
+includes the extension popup and cross-window drag fixes, the native installer
+checks and updated development tools. Use the release page to confirm which
+packages have been published.
+
 [**Fennevia 0.21.0-beta.1**](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
 is the Windows x64 prerelease published on 2026-12-25 (Taipei). It restores
 native widget names in Customize and the paused Downloads indicator on

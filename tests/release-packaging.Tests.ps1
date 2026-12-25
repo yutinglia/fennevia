@@ -83,6 +83,14 @@ New-Item -ItemType Directory -Path $canonicalTestRoot | Out-Null
 
 Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaRelease.psm1") -Force
 try {
+    $version = (Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot "package.json") | ConvertFrom-Json).version
+    $tag = "v$version"
+    $treeName = "fennevia-$version"
+    foreach ($path in @("installer/package.json", "installer/src-tauri/tauri.conf.json")) {
+        $metadata = Get-Content -Raw -LiteralPath (Join-Path $repositoryRoot $path) | ConvertFrom-Json
+        Assert-Equal -Actual $metadata.version -Expected $version -Message "$path must match the root release version."
+    }
+
     . (Join-Path $PSScriptRoot "native-distribution.fixture.ps1")
     $fixture = New-TestNativeDistribution -TestRoot $canonicalTestRoot
     $native = $fixture.Directory
@@ -99,13 +107,13 @@ try {
     }
     Remove-Module FenneviaRelease
     Import-Module (Join-Path $fixture.Tools "FenneviaRelease.psm1") -Force
-    $first = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "first output") -ExpectedTag "v0.21.0-beta.1"
-    $second = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "second output") -ExpectedTag "v0.21.0-beta.1"
+    $first = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "first output") -ExpectedTag $tag
+    $second = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "second output") -ExpectedTag $tag
 
-    Assert-Equal -Actual $first.Version -Expected "0.21.0-beta.1" -Message "The canonical package version must drive release staging."
-    Assert-Equal -Actual $first.Tag -Expected "v0.21.0-beta.1" -Message "The exact tag must be derived from the package version."
+    Assert-Equal -Actual $first.Version -Expected $version -Message "The canonical package version must drive release staging."
+    Assert-Equal -Actual $first.Tag -Expected $tag -Message "The exact tag must be derived from the package version."
     Assert-True -Condition $first.Prerelease -Message "The public package must remain marked as a prerelease."
-    Assert-Equal -Actual $first.ArchiveName -Expected "fennevia-0.21.0-beta.1-windows.zip" -Message "The archive name must be deterministic and versioned."
+    Assert-Equal -Actual $first.ArchiveName -Expected "$treeName-windows.zip" -Message "The archive name must be deterministic and versioned."
     Assert-Equal -Actual $first.ArchiveSha256 -Expected $second.ArchiveSha256 -Message "Two clean builds must produce byte-identical ZIP archives."
     Assert-Equal -Actual (Get-TestSha256 -Path $first.ManifestPath) -Expected (Get-TestSha256 -Path $second.ManifestPath) -Message "Two clean builds must produce byte-identical release manifests."
 
@@ -127,7 +135,7 @@ try {
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\installer\Transaction.ps1") -PathType Leaf) -Message "The release tree must include the installer transaction implementation."
     Assert-True -Condition (-not (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\FirefoxDevProfile.psm1"))) -Message "The development-profile helper must not ship in the release ZIP."
     Assert-Equal -Actual ([string] $validation.Manifest.source.commit) -Expected $sourceCommit -Message "The release manifest must record the complete source commit."
-    Assert-Equal -Actual ([string] $validation.Manifest.source.archive) -Expected "https://github.com/yutinglia/fennevia/archive/refs/tags/v0.21.0-beta.1.zip" -Message "The release manifest must identify corresponding preferred source."
+    Assert-Equal -Actual ([string] $validation.Manifest.source.archive) -Expected "https://github.com/yutinglia/fennevia/archive/refs/tags/$tag.zip" -Message "The release manifest must identify corresponding preferred source."
     Assert-Equal -Actual @($validation.Manifest.firefoxCompatibility).Count -Expected 6 -Message "The release must carry historical Firefox 153/154/157/159 and current Firefox 162 compatibility records."
     Assert-Equal -Actual ([string] $validation.Manifest.firefoxCompatibility[0].buildId) -Expected "20260810162159" -Message "Compatibility must still record the Firefox 153.0.4 BuildID."
     Assert-Equal -Actual ([string] $validation.Manifest.firefoxCompatibility[1].version) -Expected "154.0" -Message "Compatibility must record the owner-confirmed Firefox 154.0 version."
@@ -184,7 +192,7 @@ try {
         $sortedNames = [string[]] @($entryNames)
         [Array]::Sort($sortedNames, [StringComparer]::Ordinal)
         Assert-Equal -Actual ([string]::Join("|", $entryNames)) -Expected ([string]::Join("|", $sortedNames)) -Message "ZIP entries must use deterministic ordinal-style order."
-        Assert-True -Condition (@($entryNames | Where-Object { -not $_.StartsWith("fennevia-0.21.0-beta.1/", [StringComparison]::Ordinal) }).Count -eq 0) -Message "Every ZIP entry must remain under one versioned top-level directory."
+        Assert-True -Condition (@($entryNames | Where-Object { -not $_.StartsWith("$treeName/", [StringComparison]::Ordinal) }).Count -eq 0) -Message "Every ZIP entry must remain under one versioned top-level directory."
         Assert-True -Condition (@($entryNames | Where-Object { $_.EndsWith("/", [StringComparison]::Ordinal) }).Count -eq 0) -Message "The deterministic ZIP must not contain platform-dependent directory entries."
         Assert-True -Condition (@($archive.Entries | Where-Object { $_.LastWriteTime.Year -ne 1980 -or $_.LastWriteTime.Month -ne 1 -or $_.LastWriteTime.Day -ne 1 }).Count -eq 0) -Message "Every ZIP entry must use the fixed 1980-01-01 timestamp."
     }
@@ -194,7 +202,7 @@ try {
 
     $extractRoot = Join-Path $canonicalTestRoot "unicode and spaces 測試"
     [IO.Compression.ZipFile]::ExtractToDirectory($first.ArchivePath, $extractRoot)
-    $extractedRoot = Join-Path $extractRoot "fennevia-0.21.0-beta.1"
+    $extractedRoot = Join-Path $extractRoot $treeName
     $extractedValidation = Test-FenneviaReleaseTree -PackageRoot $extractedRoot
     Assert-True -Condition $extractedValidation.Passed -Message "The exact extracted ZIP must validate from a Unicode and spaces path."
 
@@ -204,12 +212,15 @@ try {
         Test-FenneviaReleaseTree -PackageRoot $extractedRoot | Out-Null
     }
 
-    $unexpectedPath = Join-Path $second.PackageRoot "unexpected.txt"
-    [IO.File]::WriteAllText($unexpectedPath, "unexpected", (New-Object Text.UTF8Encoding($false)))
-    Assert-Throws -Message "An unexpected staged file must fail strict inventory validation." -Operation {
-        Test-FenneviaReleaseTree -PackageRoot $second.PackageRoot | Out-Null
+    foreach ($path in @("unexpected.txt", "scripts/gui/FenneviaSetup.cs")) {
+        $unexpectedPath = Join-Path $second.PackageRoot $path
+        [void] [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($unexpectedPath))
+        [IO.File]::WriteAllText($unexpectedPath, "unexpected", (New-Object Text.UTF8Encoding($false)))
+        Assert-Throws -Message "An unexpected staged file must fail strict inventory validation." -ExpectedError "The release tree contains an unexpected or missing file." -Operation {
+            Test-FenneviaReleaseTree -PackageRoot $second.PackageRoot | Out-Null
+        }
+        Remove-Item -LiteralPath $unexpectedPath -Force
     }
-    Remove-Item -LiteralPath $unexpectedPath -Force
     Remove-Item -LiteralPath (Join-Path $second.PackageRoot "LICENSE") -Force
     Assert-Throws -Message "A missing required staged file must fail strict inventory validation." -Operation {
         Test-FenneviaReleaseTree -PackageRoot $second.PackageRoot | Out-Null
@@ -219,19 +230,21 @@ try {
     Copy-Item -LiteralPath $first.PackageRoot -Destination $versionMismatchRoot -Recurse
     $versionManifestPath = Join-Path $versionMismatchRoot "RELEASE-MANIFEST.json"
     $versionManifest = Get-Content -Raw -LiteralPath $versionManifestPath | ConvertFrom-Json
-    $versionManifest.version = "0.10.0"
-    $versionManifest.tag = "v0.10.0"
+    $wrongVersion = "0.10.0"
+    $wrongTag = "v$wrongVersion"
+    $versionManifest.version = $wrongVersion
+    $versionManifest.tag = $wrongTag
     $versionManifest.prerelease = $false
-    $versionManifest.source.archive = "https://github.com/yutinglia/fennevia/archive/refs/tags/v0.10.0.zip"
-    $versionManifest.release.archive = "fennevia-0.10.0-windows.zip"
-    $versionManifest.release.checksum = "fennevia-0.10.0-windows.zip.sha256"
+    $versionManifest.source.archive = "https://github.com/yutinglia/fennevia/archive/refs/tags/$wrongTag.zip"
+    $versionManifest.release.archive = "fennevia-$wrongVersion-windows.zip"
+    $versionManifest.release.checksum = "$($versionManifest.release.archive).sha256"
     [IO.File]::WriteAllText($versionManifestPath, (($versionManifest | ConvertTo-Json -Depth 10) + "`n"), (New-Object Text.UTF8Encoding($false)))
-    Assert-Throws -Message "Release and package-manifest version disagreement must fail validation." -Operation {
+    Assert-Throws -Message "Release and package-manifest version disagreement must fail validation." -ExpectedError "The release and package manifest versions differ." -Operation {
         Test-FenneviaReleaseTree -PackageRoot $versionMismatchRoot | Out-Null
     }
 
-    Assert-Throws -Message "A mismatched requested tag must stop release staging." -Operation {
-        New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "wrong tag") -ExpectedTag "v0.10.0" | Out-Null
+    Assert-Throws -Message "A mismatched requested tag must stop release staging." -ExpectedError "The requested release tag does not match package.json." -Operation {
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "wrong tag") -ExpectedTag $wrongTag | Out-Null
     }
 
     Assert-Throws -Message "A non-empty output directory must stop stale artifact publication." -Operation {

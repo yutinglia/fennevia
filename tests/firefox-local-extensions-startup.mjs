@@ -95,20 +95,21 @@ await session(async (client) => {
       const contract='@mozilla.org/filepicker;1',prior=registrar.contractIDToCID(contract),cid=Services.uuid.generateUUID();
       const factory={QueryInterface:ChromeUtils.generateQI(['nsIFactory']),createInstance(iid){return {
         QueryInterface:ChromeUtils.generateQI(['nsIFilePicker']),init(){},appendFilter(){},
-        get file(){const f=Services.dirsvc.get('ProfD',Ci.nsIFile);f.append(${JSON.stringify(path.basename(fixture))});return f;},
+        get file(){const f=Services.dirsvc.get('ProfD',Ci.nsIFile);f.append(input.fixtureName);return f;},
         open(callback){window.setTimeout(()=>callback.done(Ci.nsIFilePicker.returnOK),0);}
       }.QueryInterface(iid);}};
       registrar.registerFactory(cid,'Fennevia release fixture picker',contract,factory);
       try{
         find('add-folder').click();await wait(()=>find('confirm')&&!find('confirm').disabled);
         find('confirm').click();await wait(async()=>!!(await AddonManager.getAddonByID(id))?.isActive);
-        if(!${interrupt}){
+        if(!input.interrupt){
           await wait(()=>!find('preview')&&!find('add-folder').disabled);
           document.querySelector('[data-fennevia-customize-close]').click();
         }
         return {installed:true,autoConfigActive:true};
       }finally{registrar.unregisterFactory(cid,factory);registrar.registerFactory(prior,'',contract,null);}
     `,
+    { fixtureName: path.basename(fixture), interrupt },
   );
   assert.deepEqual(result, { installed: true, autoConfigActive: true });
   console.log(JSON.stringify({ boot: 1, ...result }));
@@ -134,7 +135,7 @@ await session(async (client) => {
     client,
     setup +
       `
-      if(!${interrupt})await wait(async()=>!!(await AddonManager.getAddonByID(id))?.isActive);
+      if(!input.interrupt)await wait(async()=>!!(await AddonManager.getAddonByID(id))?.isActive);
       await panel();
       const addon=await AddonManager.getAddonByID(id);
       const root=Services.dirsvc.get('ProfD',Ci.nsIFile).path;
@@ -149,6 +150,7 @@ await session(async (client) => {
       document.querySelector('[data-fennevia-customize-close]').click();
       return {restored:!!addon?.temporarilyInstalled,interrupted:!!entry.interrupted,removed:true,autoConfigActive:true};
     `,
+    { interrupt },
   );
   assert.equal(result.restored || (interrupt && result.interrupted), true);
   assert.equal(result.removed, true);
