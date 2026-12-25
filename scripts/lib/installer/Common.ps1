@@ -119,26 +119,21 @@ function Assert-FenneviaInstallerNoReparseAncestor {
         [string] $Code = "FENNEVIA_INSTALL_REPARSE_POINT"
     )
 
-    $currentPath = $Path
-    $pathRoot = [IO.Path]::GetPathRoot($Path)
-
-    while (-not [string]::IsNullOrWhiteSpace($currentPath)) {
-        if (Test-Path -LiteralPath $currentPath) {
-            $item = Get-Item -Force -LiteralPath $currentPath
-            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
-                Throw-FenneviaInstallerError -Code $Code -Message "A selected path has a reparse-point ancestor."
-            }
+    # Re-read every component, including the leaf and volume root. A missing
+    # destination can still have a junction further up its path.
+    for ($current = $Path; $current; $current = [IO.Path]::GetDirectoryName($current)) {
+        try {
+            $attributes = [IO.File]::GetAttributes($current)
         }
-
-        if ([string]::Equals($currentPath, $pathRoot, [StringComparison]::OrdinalIgnoreCase)) {
-            break
+        catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+            continue
         }
-
-        $parentPath = Split-Path -Parent $currentPath
-        if ([string]::IsNullOrWhiteSpace($parentPath) -or [string]::Equals($parentPath, $currentPath, [StringComparison]::OrdinalIgnoreCase)) {
-            break
+        catch {
+            Throw-FenneviaInstallerError -Code $Code -Message "A selected path component could not be inspected."
         }
-        $currentPath = $parentPath
+        if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            Throw-FenneviaInstallerError -Code $Code -Message "A selected path has a reparse-point ancestor."
+        }
     }
 }
 

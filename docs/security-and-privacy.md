@@ -1260,6 +1260,15 @@ Install, update, repair, disable, enable, and uninstall must:
 - never silently choose a default or daily-use profile;
 - leave unrelated profile content untouched.
 
+The PowerShell installer inspects each path component on every check, from
+the leaf through the volume root. A missing component can be created later,
+so its existing parents still need inspection. An unreadable component or
+a reparse point stops the operation. Release verification reads current
+file metadata and streams the bytes for SHA-256. The outer inventory can
+reuse a native digest only within the same verification pass. An earlier
+preview, a matching timestamp or an unchanged size never substitutes for
+the next verification.
+
 `Disable` and `Uninstall` intentionally do not require release compatibility or
 a readable release manifest. Uninstall may also use one valid surviving
 ownership record, but cannot delete a changed present file or proceed through

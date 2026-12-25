@@ -39,7 +39,12 @@ function Get-FenneviaNativeDistributionPaths {
         if ($null -ne $pinned -and ($pinned.sha256 -cne $file.sha256 -or $pinned.size -ne $file.size)) { throw 'A native runtime file differs from the pin.' }
         $source = Join-FenneviaReleaseRootPath -Root $Root -RelativePath $path
         Assert-FenneviaReleaseNoReparseAncestor $source
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or (Get-Item -LiteralPath $source).Length -ne [long] $file.size -or (Get-FenneviaReleaseSha256 $source) -cne $file.sha256) { throw 'A native installer file differs from its recorded size or hash.' }
+        # Keep the previous non-Force lookup's rejection of hidden payloads.
+        $item = [IO.FileInfo]::new($source)
+        if (-not $item.Exists -or ($item.Attributes -band [IO.FileAttributes]::Hidden) -or
+            $item.Length -ne [long] $file.size -or (Get-FenneviaReleaseSha256 $source) -cne $file.sha256) {
+            throw 'A native installer file differs from its recorded size or hash.'
+        }
         if ($null -ne $VerifiedFiles) { $VerifiedFiles.Add($path, $file) }
     }
     return @('INSTALLER-MANIFEST.json') + @($seen | Sort-Object)

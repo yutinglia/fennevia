@@ -145,29 +145,35 @@ function Get-TestTreeFingerprint {
     )
 
     $records = New-Object "Collections.Generic.List[string]"
-    foreach ($root in $Roots) {
-        $rootName = Split-Path -Leaf $root
+    # Program and profile fixtures have the same leaf name. Keep their
+    # identities distinct even for identical relative paths such as ownership.
+    for ($index = 0; $index -lt $Roots.Count; $index++) {
+        $root = $Roots[$index]
         if (-not (Test-Path -LiteralPath $root -PathType Container)) {
-            $records.Add("$rootName|<absent>")
+            $records.Add("$index|<absent>")
             continue
         }
         $pending = New-Object "Collections.Generic.Queue[string]"
         $pending.Enqueue($root)
         while ($pending.Count -gt 0) {
             $directory = $pending.Dequeue()
-            foreach ($child in @(Get-ChildItem -Force -LiteralPath $directory | Sort-Object Name)) {
+            foreach ($child in [IO.DirectoryInfo]::new($directory).EnumerateFileSystemInfos()) {
+                if ($child.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    throw "Unexpected reparse point in test snapshot."
+                }
                 $relative = $child.FullName.Substring($root.Length).TrimStart("\", "/").Replace("\", "/")
-                if ($child.PSIsContainer) {
-                    $records.Add("$rootName|D|$relative")
+                if ($child -is [IO.DirectoryInfo]) {
+                    $records.Add("$index|D|$relative")
                     $pending.Enqueue($child.FullName)
                 }
                 else {
-                    $records.Add("$rootName|F|$relative|$(Get-TestHash -Path $child.FullName)")
+                    $records.Add("$index|F|$relative|$(Get-TestHash -Path $child.FullName)")
                 }
             }
         }
     }
-    return (@($records | Sort-Object) -join [Environment]::NewLine)
+    $records.Sort([StringComparer]::Ordinal)
+    return ($records -join [Environment]::NewLine)
 }
 
 function Assert-NoTransactionResidue {
@@ -369,6 +375,16 @@ try {
     New-Item -ItemType Junction -Path $junctionProfile -Target $junctionTarget | Out-Null
     Assert-ThrowsCode -Code "FENNEVIA_INSTALL_REPARSE_POINT" -Message "A reparse-point profile must be rejected." -Operation {
         Invoke-FenneviaPackageAction -Action Install -FirefoxPath $unsafeTarget.FirefoxPath -ProfilePath $junctionProfile -PackageRoot $script:RepositoryRoot -DryRun | Out-Null
+    }
+    $linkedChrome = Join-Path $unsafeTarget.ProfileRoot "chrome"
+    New-Item -ItemType Junction -Path $linkedChrome -Target $junctionTarget | Out-Null
+    try {
+        Assert-ThrowsCode -Code "FENNEVIA_INSTALL_REPARSE_POINT" -Message "Missing package directories must not conceal a junction above them." -Operation {
+            Invoke-FenneviaPackageAction -Action Install -FirefoxPath $unsafeTarget.FirefoxPath -ProfilePath $unsafeTarget.ProfileRoot -PackageRoot $script:RepositoryRoot -DryRun | Out-Null
+        }
+    }
+    finally {
+        [IO.Directory]::Delete($linkedChrome, $false)
     }
 
     $traversalPackage = Copy-TestPackage -Name "traversal" -Version "1.0.0" -BootstrapMarker "traversal fixture"

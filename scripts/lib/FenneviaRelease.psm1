@@ -157,7 +157,15 @@ function Get-FenneviaReleaseSha256 {
         [string] $Path
     )
 
-    return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLowerInvariant()
+    $algorithm = [Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [IO.File]::OpenRead($Path)
+        try {
+            return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace("-", "").ToLowerInvariant()
+        }
+        finally { $stream.Dispose() }
+    }
+    finally { $algorithm.Dispose() }
 }
 
 function Test-FenneviaReleaseChecksum {
@@ -812,10 +820,10 @@ function Test-FenneviaReleaseTree {
             throw "The release manifest contains an unexpected or duplicate file record."
         }
         $filePath = Join-FenneviaReleaseRootPath -Root $canonicalRoot -RelativePath $path
-        if (-not (Test-Path -LiteralPath $filePath -PathType Leaf)) {
+        $item = [IO.FileInfo]::new($filePath)
+        if (-not $item.Exists) {
             throw "A release manifest file is missing."
         }
-        $item = Get-Item -Force -LiteralPath $filePath
         # Reuse native file checks only within this validation pass. The outer
         # manifest must independently agree on both the exact size and digest.
         if ($native.ContainsKey($path)) {
