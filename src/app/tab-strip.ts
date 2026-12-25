@@ -445,47 +445,45 @@ export function resolveTabDropIndex(
   itemMids: readonly number[],
   pointerY: number,
   movingIds = getTabDragIds(tabs, draggingTabId),
+  draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId),
+  pinnedCount = tabs.filter((tab) => tab.pinned).length,
 ): number | null {
-  const draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId);
   if (
     draggingIndex < 0 ||
     itemMids.length !== tabs.length ||
-    itemMids.some((midpoint) => !Number.isFinite(midpoint)) ||
     !Number.isFinite(pointerY)
   ) {
     return null;
   }
   const dragging = tabs[draggingIndex];
-  if (!dragging) {
+  if (!dragging || dragging.id !== draggingTabId) {
     return null;
   }
 
-  let insertBefore = tabs.length;
-  for (const [index, midpoint] of itemMids.entries()) {
-    const tab = tabs[index];
-    if (tab && isCollapsedDragMember(tabs, draggingTabId, tab.id, movingIds)) {
-      continue;
-    }
-    if (pointerY < midpoint) {
+  // The pinned and regular lists scroll independently. Offscreen pinned
+  // rows can overlap the regular viewport in measured coordinates.
+  const start = dragging.pinned ? 0 : pinnedCount;
+  const end = dragging.pinned ? pinnedCount : tabs.length;
+  let insertBefore = end;
+  for (let index = 0; index < itemMids.length; index++) {
+    const midpoint = itemMids[index];
+    if (!Number.isFinite(midpoint)) return null;
+    if (
+      index >= start &&
+      index < end &&
+      insertBefore === end &&
+      pointerY < midpoint &&
+      (index === draggingIndex || !movingIds.has(tabs[index].id))
+    ) {
       insertBefore = index;
-      break;
     }
   }
 
   if (sameSplit(tabs[insertBefore - 1], tabs[insertBefore])) {
     insertBefore += insertBefore > draggingIndex ? 1 : -1;
   }
-  let targetIndex =
-    insertBefore > draggingIndex ? insertBefore - 1 : insertBefore;
-  const pinnedCount = tabs.filter((tab) => tab.pinned).length;
-  if (dragging.pinned) {
-    targetIndex = Math.min(
-      Math.max(targetIndex, 0),
-      Math.max(pinnedCount - 1, 0),
-    );
-  } else {
-    targetIndex = Math.min(Math.max(targetIndex, pinnedCount), tabs.length - 1);
-  }
+  const slot = insertBefore > draggingIndex ? insertBefore - 1 : insertBefore;
+  const targetIndex = Math.min(Math.max(slot, start), end - 1);
   return targetIndex === draggingIndex || sameSplit(dragging, tabs[targetIndex])
     ? null
     : targetIndex;
@@ -496,8 +494,8 @@ export function resolveTabDropPreview(
   draggingTabId: string,
   targetIndex: number | null,
   movingIds = getTabDragIds(tabs, draggingTabId),
+  draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId),
 ): TabDropPreview {
-  const draggingIndex = tabs.findIndex((tab) => tab.id === draggingTabId);
   if (
     draggingIndex < 0 ||
     targetIndex === null ||
@@ -513,10 +511,13 @@ export function resolveTabDropPreview(
     targetIndex < draggingIndex ? "before" : "after";
   const marker = tabs[markerIndex];
   if (marker && movingIds.has(marker.id)) {
-    const remainingAfter = tabs.findIndex(
-      (tab, index) => index >= markerIndex && !movingIds.has(tab.id),
-    );
-    if (remainingAfter >= 0) {
+    let remainingAfter = markerIndex + 1;
+    while (
+      remainingAfter < tabs.length &&
+      movingIds.has(tabs[remainingAfter].id)
+    )
+      remainingAfter++;
+    if (remainingAfter < tabs.length) {
       markerIndex = remainingAfter;
       position = "before";
     } else {
@@ -555,8 +556,7 @@ export function resolveTabDragShift(
     !Number.isSafeInteger(itemIndex) ||
     itemIndex < 0 ||
     itemIndex >= tabs.length ||
-    !item ||
-    movingIds.has(item.id)
+    !item
   ) {
     return null;
   }
@@ -565,14 +565,14 @@ export function resolveTabDragShift(
     itemIndex >= targetIndex &&
     itemIndex < draggingIndex
   ) {
-    return "down";
+    return movingIds.has(item.id) ? null : "down";
   }
   if (
     targetIndex > draggingIndex &&
     itemIndex > draggingIndex &&
     itemIndex <= targetIndex
   ) {
-    return "up";
+    return movingIds.has(item.id) ? null : "up";
   }
   return null;
 }
@@ -582,13 +582,16 @@ export function resolveExternalTabDropIndex(
   itemMids: readonly number[],
   pointerY: number,
   pinned: boolean,
+  pinnedCount = tabs.filter((tab) => tab.pinned).length,
 ): number | null {
   if (itemMids.length !== tabs.length || !Number.isFinite(pointerY)) {
     return null;
   }
 
-  let insertBefore = tabs.length;
-  for (const [index, midpoint] of itemMids.entries()) {
+  const end = pinned ? pinnedCount : tabs.length;
+  let insertBefore = end;
+  for (let index = pinned ? 0 : pinnedCount; index < end; index++) {
+    const midpoint = itemMids[index];
     if (!Number.isFinite(midpoint)) {
       return null;
     }
@@ -602,10 +605,7 @@ export function resolveExternalTabDropIndex(
     const center = (itemMids[insertBefore - 1] + itemMids[insertBefore]) / 2;
     insertBefore += pointerY < center ? -1 : 1;
   }
-  const pinnedCount = tabs.filter((tab) => tab.pinned).length;
-  return pinned
-    ? Math.min(Math.max(insertBefore, 0), pinnedCount)
-    : Math.min(Math.max(insertBefore, pinnedCount), tabs.length);
+  return insertBefore;
 }
 
 export function resolveExternalTabDragShift(

@@ -404,6 +404,18 @@ process IDs, windows, and threads. This API and its results never enter
 production runtime, Svelte state, persistence, telemetry, or a network sink.
 ADR-034 and static privacy assertions own this exception.
 
+On 2026-12-26 the owner approved three additional local measurements
+under ADR-104. The `--tab-performance-100-probe`,
+`--tab-performance-500-probe` and `--tab-performance-1000-probe` modes
+require a disposable, marker-owned normal Firefox copy with one empty
+tab and lazy restore enabled. Only these sizes may replace that window's
+state with synthetic blank tabs using `SessionStore.setWindowState`.
+Never read back the session. Check counts, order, health and cleanup
+in memory. Return only fixed counts, durations and completion booleans.
+An external sampler may sum private bytes of processes matching that
+exact copied executable. Retain only aggregate memory and sample counts.
+Never sample personal Firefox or record paths, process IDs or tab data.
+
 ### 6.5 Test-only persisted-session evidence
 
 `--session-restore` may inspect Firefox-owned tab/session state only inside the
@@ -424,6 +436,15 @@ Firefox to one blank tab, restores preference ownership/value state, performs a
 normal shutdown, and removes the marker after process exit. SessionStore APIs
 and evidence have no production caller, persistence sink, telemetry, or network
 path. ADR-035 and contract/static tests own this exception.
+
+ADR-104 also permits the isolated History widget check to start with an
+empty closed-tab list, flush and close one fixed local test page and
+restore the sole row through Firefox's Recently Closed Tabs panel. Check
+counts and native UI state only. Never read history entries, session
+records, titles or row contents. Only that fixture may be forgotten on
+failure. Restore the original tab and widget placement. The Sidebar and
+Firefox View checks likewise observe only control state, placement,
+visibility, focus and cleanup. Return booleans only.
 
 ## 7. User-derived frontend data
 
@@ -448,7 +469,8 @@ The tabs bridge/application/UI may expose:
   identity color name and `label` is at most 80 text characters;
 - optional group with a window-local opaque handle, text label bounded to
   80 UTF-16 code units, allowlisted Firefox color, collapsed state, tab
-  visibility and the availability of toggle, native editing and adding a tab;
+  visibility and the availability of toggle, native editing, adding tabs
+  and moving the group;
 - optional split pair with a window-local opaque handle, side (0 or 1),
   active-pane flag and availability of the native unsplit operation.
 
@@ -476,9 +498,19 @@ Rules:
   controls save availability or creates, deletes and restores groups.
   The panel uses the existing context-menu hold and releases its listener
   on close or teardown;
-- a drop on a heading accepts a single ordinary, unpinned, unsplit tab
-  in this window. Firefox's `addTabs` receives one revalidated native tab.
-  This does not authorize text, URLs, files or external history drops;
+- under ADR-104, approved by the owner on 2026-12-26, trusted hover or
+  visible keyboard focus in a normal window may anchor Firefox's own tab
+  preview to the corresponding project button. Respect Firefox's preview,
+  thumbnail and popup preferences. Private windows retain text hints.
+  Do not read, draw, copy, store or transmit preview contents or images.
+  Release the owned preview on dismissal, tab removal or disposal.
+  History and Recently Closed Tabs stay inside Firefox's widget panel;
+- a heading accepts one or more revalidated ordinary local tabs through
+  Firefox's `addTabs`. Reject pinned tabs, split panes and existing
+  members. The shell may use Firefox's configured drag delay to offer
+  `addTabGroup` for two ungrouped, unpinned, unsplit tabs outside a
+  multi-selection. Firefox owns the editor. This does not authorize text,
+  URLs, files or external history drops;
 - new-tab action accepts no arbitrary URL;
 - stale/foreign/disposed IDs fail before native access;
 - container labels follow the title rule: shown as text/accessible name, never
@@ -512,10 +544,12 @@ Rules:
   mirror title/favicon pixels already visible in the same owning window, but
   Fennevia creates no page screenshot or bitmap and exposes no title, URL,
   thumbnail, or favicon bytes through drag data. One process coordinator may
-  temporarily retain only the active native tab plus source context/window
-  kind, pinned state, and liveness callback; target windows inspect only a
-  bounded random ID, pinned boolean, and same/other-window enum. The native
-  value never reaches Svelte, another window's reactive state, DOM, logs,
+  temporarily retain the active native tab and its ordered selection
+  (at most 1,000), source context/window kind, pinned state, liveness
+  callback and a privileged whole-group operation flag. Target controls
+  inspect only a bounded random ID, pinned boolean, same/other-window
+  enum and count. A whole group appears as one unit outside the source.
+  Native handles never reach Svelte, another window's reactive state, DOM, logs,
   persistence, clipboard, telemetry, or a network sink. A successful move may
   interpolate the existing bounded title into one text-only live output under
   the same restrictions. A target window's visible tab-shaped preview uses
@@ -534,6 +568,13 @@ Rules:
   own snapshot. Never carry a group name, split handle, focus flag or
   additional transfer field. A rejected drop cannot trigger a second
   detach on drag end;
+- for a heading drag, revalidate the exact contiguous membership, source
+  owner and target boundary. Move the native group with `moveTabsBefore`
+  or `moveTabsAfter` locally, or `adoptTabGroup` only on a confirmed
+  same-kind drop. Firefox retains all group and split data. No name,
+  native ID, URL, image or member list is transferred to target controls.
+  A missed group drop cannot detach a window. Dissolution cancels the
+  transfer and clears both previews even if no drag-end event arrives;
 - `gBrowser.adoptTab`, `adoptSplitView` and `replaceTabWithWindow` remain privileged named
   actions. Missing capabilities fail health open, and no native tab DOM is
   copied, moved, or mounted by Svelte;
@@ -1442,6 +1483,13 @@ border/radius/clip styling. Every native caption copy is collapsed at rest;
 ADR-038 project-owned top-row buttons call Firefox window commands without
 clicking those nodes. Native focus, an open native sidebar, #37 Urlbar handoff,
 and the ADR-037 original-toolbar action reveal the complete native owner.
+In horizontal hide-on-close mode the Sidebar widget may request the same
+reveal for Firefox's launcher. Recheck its window and actual visibility
+after the native transition. A restored launcher alone cannot reveal the
+toolbar. Hiding the launcher or pressing Escape releases this hold.
+Closing a child document must not disable native visibility, integrity
+or recovery checks in the owning window.
+
 Fennevia-initiated Trust, permission, Downloads, extensions, and
 application-menu panels that are token-listed or re-anchored to a project host
 do not reveal the navbar. ADR-056 gives other non-security hidden-toolbox XUL popups one
@@ -1512,9 +1560,9 @@ Global rules:
 - no browsing-derived persistence;
 - no private URL/title/query/bookmark/download data in diagnostics;
 - no process-global copy of private browsing-derived feature state;
-- no persistent or general cross-window native handle. ADR-063 permits only
-  one short-lived active native tab in its privileged drag coordinator, keyed
-  by window kind and invisible across the normal/private boundary;
+- no persistent or general cross-window native handle. ADR-063 and ADR-104
+  permit one short-lived active transfer as bounded in §7.1, keyed by
+  window kind and invisible across the normal/private boundary;
 - no profile preference reflecting private activity;
 - exact per-window cleanup on close/fallback/disposal;
 - uncertainty means complete native fallback.

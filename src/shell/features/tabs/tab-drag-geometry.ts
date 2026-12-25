@@ -9,13 +9,13 @@ import {
   resolveExternalTabDropIndex,
   resolveTabDropIndex,
   resolveTabDropPreview,
-  tabGroupSizeAtStart,
   type TabDropPreview,
 } from "../../../app/tab-strip.ts";
 
 type Strip = Readonly<{
   horizontal: boolean;
   tabs: readonly TabSnapshot[];
+  draggingGroup?: boolean;
   pinned?: HTMLElement;
   regular?: HTMLElement;
 }>;
@@ -33,7 +33,14 @@ type MeasuredRow = Readonly<{
 
 type Measurements = Readonly<{
   dragId: string;
+  draggingGroup: boolean;
   horizontal: boolean;
+  snapshot: readonly TabSnapshot[] | null;
+  sourceIndex: number;
+  movingIds: ReadonlySet<string>;
+  split: number;
+  headers: readonly number[];
+  mids: readonly number[];
   rows: readonly MeasuredRow[];
   pinnedScroll: number;
   regularScroll: number;
@@ -43,6 +50,7 @@ type Measurements = Readonly<{
 export type DropGeometry = Readonly<{
   targetIndex: number | null;
   groupTargetId?: string;
+  createTargetId?: string;
   translation: number | null;
   preview: TabDropPreview;
   marker: number | null;
@@ -55,10 +63,88 @@ const size = (rect: DOMRect, horizontal: boolean) =>
 const scroll = (element: HTMLElement | undefined, horizontal: boolean) =>
   horizontal ? element?.scrollLeft : element?.scrollTop;
 
+function startsGroup(tabs: readonly TabSnapshot[], index: number) {
+  const group = tabs[index]?.group;
+  return group !== undefined && group.id !== tabs[index - 1]?.group?.id;
+}
+
+// Single ordinary tabs and whole groups keep all their measured rows. Only
+// those drags have ordered midpoints, including duplicates in folded groups.
+function slotAt(mids: readonly number[], first: number, point: number) {
+  let end = mids.length;
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2);
+    if (point < mids[middle]) end = middle;
+    else first = middle + 1;
+  }
+  return first;
+}
+
+function groupSlot(
+  tabs: readonly TabSnapshot[],
+  { mids, split, sourceIndex }: Measurements,
+  point: number,
+): number | null {
+  const source = tabs[sourceIndex].group;
+  if (!source) return null;
+  let slot = slotAt(mids, split, point);
+  if (
+    tabs[slot]?.group?.id === source.id ||
+    tabs[slot - 1]?.group?.id === source.id
+  ) {
+    return null;
+  }
+  const direction = slot > sourceIndex ? 1 : -1;
+  // Keep neighbouring groups and splits intact. Firefox adjusts the original
+  // slot for the number of tabs in the moving group.
+  while (slot > split && slot < tabs.length) {
+    const left = tabs[slot - 1];
+    const right = tabs[slot];
+    const sameGroup = left.group && left.group.id === right.group?.id;
+    const samePair = left.split && left.split.id === right.split?.id;
+    if (!sameGroup && !samePair) break;
+    slot += direction;
+  }
+  return slot;
+}
+
+function creationTarget(
+  tabs: readonly TabSnapshot[],
+  { rows, mids, split, sourceIndex }: Measurements,
+  point: number,
+): string | undefined {
+  // Use the raw pointer against the original row centres. Edge snapping and
+  // the animation that makes room for a drop must not start a hover timer.
+  const slot = slotAt(mids, split, point);
+  for (let i = Math.max(slot - 1, split); i <= slot && i < rows.length; i++) {
+    if (
+      i !== sourceIndex &&
+      !tabs[i].multiselected &&
+      !tabs[i].group &&
+      !tabs[i].split &&
+      Math.abs(point - mids[i]) < rows[i].size * 0.2
+    )
+      return rows[i].id;
+  }
+  return undefined;
+}
+
 // Keep row positions relative to the list and independent of animated transforms.
 // During a drag only the list's origin and the two scroll offsets need updating.
 export function createTabDragGeometry(read: () => Strip) {
   let measured: Measurements | null = null;
+  let lastPreview: TabDropPreview = null;
+
+  // Each row observes the preview, even when only the pointer has moved.
+  function stablePreview(next: TabDropPreview): TabDropPreview {
+    if (
+      lastPreview?.index !== next?.index ||
+      lastPreview?.position !== next?.position
+    ) {
+      lastPreview = next && Object.freeze(next);
+    }
+    return lastPreview;
+  }
 
   function capture(
     list: HTMLElement,
@@ -69,18 +155,18 @@ export function createTabDragGeometry(read: () => Strip) {
       preservePointerOffset?: boolean;
     }>,
   ): boolean {
-    const { tabs, horizontal, pinned, regular } = read();
+    const { tabs, horizontal, pinned, regular, draggingGroup = false } = read();
     const items = list.querySelectorAll<HTMLElement>(
       "[data-fennevia-tab-item], [data-fennevia-tab-group]",
     );
     const source = local ? tabs.findIndex((tab) => tab.id === local.tabId) : -1;
     if (
-      // The DOM renders every pinned row before the regular rows.
-      tabs.some((tab, i) => tab.pinned && i > 0 && !tabs[i - 1].pinned) ||
-      (local &&
-        (source < 0 ||
-          !isTabVisible(tabs[source]) ||
-          !Number.isFinite(local.pointer)))
+      local &&
+      (source < 0 ||
+        (draggingGroup
+          ? tabs[source].pinned || !startsGroup(tabs, source)
+          : !isTabVisible(tabs[source])) ||
+        !Number.isFinite(local.pointer))
     ) {
       measured = null;
       return false;
@@ -89,12 +175,22 @@ export function createTabDragGeometry(read: () => Strip) {
     // Folded members share the header's hit area or that of the last
     // visible member. Their slots still count in Firefox's native order.
     const rows: MeasuredRow[] = [];
+    const headers: number[] = [];
+    const mids: number[] = [];
+    let split = 0;
     let cursor = 0;
     let bounds: DOMRect | undefined;
-    for (const [index, tab] of tabs.entries()) {
+    for (let index = 0; index < tabs.length; index++) {
+      const tab = tabs[index];
+      // The DOM renders every pinned row before the regular rows.
+      if (tab.pinned) {
+        if (index !== split) break;
+        split++;
+      }
       let headerStart: number | undefined;
       let headerSize: number | undefined;
-      if (tabGroupSizeAtStart(tabs, index)) {
+      if (startsGroup(tabs, index)) {
+        headers.push(index);
         bounds = items[cursor++]?.getBoundingClientRect();
         if (!bounds) break;
         headerStart = start(bounds, horizontal) - origin;
@@ -103,6 +199,9 @@ export function createTabDragGeometry(read: () => Strip) {
       const visible = isTabVisible(tab);
       if (visible) bounds = items[cursor++]?.getBoundingClientRect();
       if (!bounds) break;
+      const rowStart = start(bounds, horizontal) - origin;
+      const rowSize = size(bounds, horizontal);
+      mids.push(rowStart + rowSize / 2);
       rows.push({
         id: tab.id,
         pinned: tab.pinned,
@@ -110,8 +209,8 @@ export function createTabDragGeometry(read: () => Strip) {
         headerStart,
         headerSize,
         visible,
-        start: start(bounds, horizontal) - origin,
-        size: size(bounds, horizontal),
+        start: rowStart,
+        size: rowSize,
       });
     }
     if (rows.length !== tabs.length || cursor !== items.length) {
@@ -119,7 +218,7 @@ export function createTabDragGeometry(read: () => Strip) {
       return false;
     }
     let pointerOffset = null;
-    if (local) {
+    if (local && !draggingGroup) {
       const row = rows[source];
       pointerOffset =
         local.preservePointerOffset && measured?.dragId === dragId
@@ -128,7 +227,17 @@ export function createTabDragGeometry(read: () => Strip) {
     }
     measured = {
       dragId,
+      draggingGroup,
       horizontal,
+      snapshot: Object.isFrozen(tabs) ? tabs : null,
+      sourceIndex: source,
+      movingIds:
+        measured?.snapshot === tabs && measured.sourceIndex === source
+          ? measured.movingIds
+          : getTabDragIds(tabs, local?.tabId ?? null),
+      split,
+      headers,
+      mids,
       rows,
       pointerOffset,
       pinnedScroll: scroll(pinned, horizontal) ?? 0,
@@ -140,10 +249,11 @@ export function createTabDragGeometry(read: () => Strip) {
   function itemSize(partition: HTMLElement, pinned: boolean): number {
     const { horizontal } = read();
     if (measured?.horizontal === horizontal) {
-      const first = measured.rows.find(
-        (row) => row.pinned === pinned && row.visible && row.size > 0,
-      );
-      if (first) return first.size;
+      const { rows, split } = measured;
+      const end = pinned ? split : rows.length;
+      for (let i = pinned ? 0 : split; i < end; i++) {
+        if (rows[i].visible && rows[i].size > 0) return rows[i].size;
+      }
     }
     const row = partition.querySelector<HTMLElement>(
       '[data-fennevia-tab-item]:not([data-fennevia-drag-collapsed="true"])',
@@ -158,23 +268,44 @@ export function createTabDragGeometry(read: () => Strip) {
     localId: string | null,
     pointer?: number,
   ): DropGeometry | null {
-    const { tabs, horizontal, pinned, regular } = read();
+    const { tabs, horizontal, pinned, regular, draggingGroup = false } = read();
     const local = drag.source === "same-window";
     const matches =
       measured?.dragId === drag.id &&
+      measured.draggingGroup === draggingGroup &&
       measured.horizontal === horizontal &&
-      measured.rows.length === tabs.length &&
-      measured.rows.every(
-        (row, index) =>
-          row.id === tabs[index].id &&
-          row.pinned === tabs[index].pinned &&
-          row.groupId === tabs[index].group?.id &&
-          row.visible === isTabVisible(tabs[index]),
-      );
+      (measured.snapshot === tabs ||
+        (measured.rows.length === tabs.length &&
+          measured.rows.every(
+            (row, index) =>
+              row.id === tabs[index].id &&
+              row.pinned === tabs[index].pinned &&
+              row.groupId === tabs[index].group?.id &&
+              row.visible === isTabVisible(tabs[index]),
+          )));
     // Only an external target may be remeasured after its tab list changes.
     if (!matches && (local || !capture(list, drag.id))) return null;
     if (!measured) return null;
-    const { rows, pointerOffset, pinnedScroll, regularScroll } = measured;
+    // App snapshots are immutable. Revalidate layout and refresh selection
+    // once per new snapshot, not once per pointer or auto-scroll event.
+    if (measured.snapshot !== tabs) {
+      measured = {
+        ...measured,
+        snapshot: Object.isFrozen(tabs) ? tabs : null,
+        movingIds: getTabDragIds(tabs, localId),
+      };
+    }
+    const {
+      rows,
+      pointerOffset,
+      pinnedScroll,
+      regularScroll,
+      mids,
+      headers,
+      split,
+      sourceIndex,
+      movingIds,
+    } = measured;
     const listBounds = list.getBoundingClientRect();
     const origin = start(listBounds, horizontal);
     const pinnedDelta =
@@ -195,30 +326,37 @@ export function createTabDragGeometry(read: () => Strip) {
       pointer === undefined
         ? null
         : normalizeTabDropPointerY(pointer, lowerBound, upperBound);
-    const mids = rows.map((row) => origin + position(row) + row.size / 2);
-    const pinnedCount = rows.findIndex((row) => !row.pinned);
-    const split = pinnedCount < 0 ? rows.length : pinnedCount;
+    // Compare the pointer in the measured partition's coordinate system.
+    const partitionOrigin = origin + (drag.pinned ? pinnedDelta : regularDelta);
     const end = drag.pinned ? split : rows.length;
-    if (local) {
+    if (local && !draggingGroup) {
       if (!localId || pointer === undefined) return null;
-      const sourceIndex = rows.findIndex((row) => row.id === localId);
       const source = rows[sourceIndex];
-      if (!source || source.pinned !== drag.pinned) return null;
+      if (!source || source.id !== localId || source.pinned !== drag.pinned)
+        return null;
       const handle = tabs[sourceIndex];
-      const movingIds = getTabDragIds(tabs, localId);
       let groupTargetId: string | undefined;
+      let createTargetId: string | undefined;
       let hit = normalized;
       if (
         !drag.pinned &&
-        drag.count === 1 &&
         !handle.split &&
-        !handle.multiselected &&
+        movingIds.size === drag.count &&
+        (!handle.multiselected || drag.count > 1) &&
         pointer >= lowerBound &&
         pointer < upperBound
       ) {
+        if (drag.count === 1 && !handle.group) {
+          createTargetId = creationTarget(
+            tabs,
+            measured,
+            pointer - partitionOrigin,
+          );
+        }
         // Test the actual heading before edge snapping. Otherwise the first
         // or last heading can fall entirely inside the magnetic reorder zone.
-        for (const [index, row] of rows.entries()) {
+        for (const index of headers) {
+          const row = rows[index];
           if (
             !row.headerSize ||
             row.pinned ||
@@ -231,7 +369,13 @@ export function createTabDragGeometry(read: () => Strip) {
           hit = pointer;
           if (
             offset >= row.headerSize / 4 &&
-            offset < (3 * row.headerSize) / 4
+            offset < (3 * row.headerSize) / 4 &&
+            (drag.count === 1 ||
+              !tabs.some(
+                (tab) =>
+                  movingIds.has(tab.id) &&
+                  (tab.split || tab.group?.id === row.groupId),
+              ))
           ) {
             groupTargetId = row.id;
           }
@@ -241,12 +385,23 @@ export function createTabDragGeometry(read: () => Strip) {
       const targetIndex =
         groupTargetId || hit === null
           ? null
-          : resolveTabDropIndex(tabs, localId, mids, hit, movingIds);
-      const preview = resolveTabDropPreview(
-        tabs,
-        localId,
-        targetIndex,
-        movingIds,
+          : resolveTabDropIndex(
+              tabs,
+              localId,
+              mids,
+              hit - partitionOrigin,
+              movingIds,
+              sourceIndex,
+              split,
+            );
+      const preview = stablePreview(
+        resolveTabDropPreview(
+          tabs,
+          localId,
+          targetIndex,
+          movingIds,
+          sourceIndex,
+        ),
       );
       let translation = null;
       if (pointerOffset !== null) {
@@ -277,6 +432,7 @@ export function createTabDragGeometry(read: () => Strip) {
       return {
         targetIndex,
         ...(groupTargetId ? { groupTargetId } : {}),
+        ...(createTargetId ? { createTargetId } : {}),
         translation,
         preview,
         marker: !markerRow
@@ -287,13 +443,34 @@ export function createTabDragGeometry(read: () => Strip) {
       };
     }
 
-    const targetIndex =
-      pointer === undefined
-        ? end
-        : normalized === null
-          ? null
-          : resolveExternalTabDropIndex(tabs, mids, normalized, drag.pinned);
-    if (targetIndex === null) return null;
+    let targetIndex: number | null;
+    if (local) {
+      if (
+        drag.pinned ||
+        !localId ||
+        rows[sourceIndex]?.id !== localId ||
+        normalized === null
+      )
+        return null;
+      targetIndex = groupSlot(tabs, measured, normalized - partitionOrigin);
+      if (targetIndex === null) {
+        return { targetIndex, translation: null, preview: null, marker: null };
+      }
+    } else {
+      targetIndex =
+        pointer === undefined
+          ? end
+          : normalized === null
+            ? null
+            : resolveExternalTabDropIndex(
+                tabs,
+                mids,
+                normalized - partitionOrigin,
+                drag.pinned,
+                split,
+              );
+      if (targetIndex === null) return null;
+    }
     const append = targetIndex === end;
     const lastRow = rows[end - 1];
     const marker = !append
@@ -305,13 +482,14 @@ export function createTabDragGeometry(read: () => Strip) {
       targetIndex,
       translation: null,
       marker,
-      preview:
+      preview: stablePreview(
         end === 0
           ? null
           : {
               index: append ? end - 1 : targetIndex,
               position: append ? "after" : "before",
             },
+      ),
     };
   }
 
@@ -321,6 +499,7 @@ export function createTabDragGeometry(read: () => Strip) {
     resolve,
     clear() {
       measured = null;
+      lastPreview = null;
     },
   };
 }

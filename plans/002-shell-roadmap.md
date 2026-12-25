@@ -18,10 +18,16 @@ restart rehearsal verified that Firefox restores a grouped split pair
 and keeps both background tabs pending until activation.
 
 [ADR-102](../docs/architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
-adds native page and history shortcuts, keyboard navigation, group folding
-and split pane controls in 0.23. The [group workflow follow-up](../docs/research/firefox-162-tab-groups.md)
-adds heading drops, member previews, native editing and cross-window split
-moves. Mini Window, Fire Button and all group dialogs stay with Firefox.
+and the [group workflow follow-up](../docs/research/firefox-162-tab-groups.md)
+cover the 0.23 page shortcuts, keyboard navigation, folded group previews,
+native group editing and cross-window split moves.
+
+[ADR-104](../docs/architecture-decisions.md#adr-104-delegate-previews-and-group-moves-to-firefox)
+adds native single-tab previews, group creation by dragging, multi-tab
+heading drops, whole-group moves and batching for large tab lists.
+The History, Firefox View and sidebar widgets retain their Firefox
+owners. The [source checkout checks](../docs/research/firefox-162-tab-performance.md)
+are separate from the 0.23 package evidence.
 A separate group manager and dragging history items to the strip remain deferred.
 
 [Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
@@ -209,13 +215,13 @@ visual and assistive-technology rows remain pending in
 ADR-063 adds the owner-requested terminal drag behavior: marker-only OS data,
 same-kind target-strip adoption, another Firefox window's content-area append,
 Firefox-owned detach outside Firefox, normal/private rejection, and
-capture-phase plus source-snapshot cleanup of the shared left hold. Its
+capture-phase plus source-snapshot cleanup of the configured edge hold. Its
 external target preview reserves one real row-height layout slot so short lists
 grow without a false
 overflow scrollbar, overlays a visible generic tab row at the accepted point,
 and clears both on a no-drop target-window exit. It uses one ephemeral
-privileged coordinator and the current `adoptTab`/`replaceTabWithWindow`
-boundaries. Focused automation is complete and the ordinary gate passes; the
+privileged coordinator. The [current transfer paths](../docs/firefox-internals-map.md#whole-groups)
+also handle native split pairs and whole groups. Focused automation is complete and the ordinary gate passes; the
 real multi-window/content/external-drop matrix remains pending in
 `docs/testing-and-recovery.md` §6.1.
 
@@ -425,16 +431,17 @@ The current public tabs contract provides:
 
 - ordered immutable tab snapshots;
 - stable context-bound opaque IDs;
-- selected, title, safe favicon, pinned, loading, and order state;
-- select, open-new-tab, close, pin, and unpin;
-- event-driven reconciliation from the minimal current Firefox tab event set;
+- selected, title, safe favicon, pinned, loading, order, group and split state;
+- selection, opening, closing, pinning, movement and native panel handoffs;
+- event-driven updates with immutable row reuse, batched moves and
+  [per-window restore handling](../docs/firefox-internals-map.md#event-batching);
 - stale, malformed, and foreign-window failures;
 - deterministic subscription/controller disposal.
 
 A Svelte-independent adapter copies only allowlisted primitive fields.
 
-Evidence: ADR-024 and
-`docs/research/firefox-153-tabs-bridge.md`.
+See ADR-024, the [original bridge](../docs/research/firefox-153-tabs-bridge.md)
+and [current Firefox dependencies](../docs/firefox-internals-map.md#address-navigation-and-tab-handoffs).
 
 ### E.2 Accessible tab UI (#11)
 
@@ -471,21 +478,30 @@ Issue #60 completes the remaining row-level native parity on that same strip:
   native loading asset's built-in reduced-motion behavior;
 - drag reorder with a live pointer-following source row, pointer-aligned full-row
   browser ghost, transform-only neighbor gap, insertion marker, target-window
-  left-surface reveal/hold, row-height target layout reservation with a visible
+  reveal of the configured tabs edge, row-height target layout reservation with a visible
   generic landing row and no-drop exit cleanup, ordinary default cursor, and
-  `Ctrl+Shift+ArrowUp/Down` with a polite move announcement;
+  orientation-aware keyboard reordering with a polite move announcement;
 - Firefox-owned `#tabContextMenu` handoff with #31 popup hold, synchronous lazy
   Fluent activation, and the NativeUi token that prevents original chrome from
   revealing around its native-tab anchor.
 
-Deferred:
+The [Firefox 162 tab workflows](../docs/firefox-internals-map.md#tab-previews-group-drops-and-history)
+add these paths to the same strip.
 
-- custom group editing, workspaces and custom split layouts (see ADR-102);
-- page thumbnails (folded groups have a text preview);
-- container icon loads from `resource://usercontext-content/`.
+- Hovering or focusing an individual tab can open Firefox's preview in
+  normal windows. Private windows and disabled previews keep text tooltips.
+  Folded groups use a text list of their members.
+- Drop a tab or eligible selection onto a heading to join the group.
+  Dwell over another ungrouped tab and drop to create a group when Firefox
+  permits it. The native editor handles naming, color, saving and removal.
+- Drag a heading to move a whole group within a window or to another
+  window of the same privacy kind. Cancelling never detaches a member.
+
+Custom group editing, workspaces, custom split layouts and container icon
+loads from `resource://usercontext-content/` remain deferred.
 
 Issue #109 adds Firefox-owned tab multi-select on the existing strip (Accel
-toggle, Shift range, group drag/keyboard move, row close/mute/pin, native
+toggle, Shift range, selection drag/keyboard move, row close/mute/pin, native
 menu). Evidence: ADR-071 and
 `docs/research/firefox-153-154-tab-multiselect.md`.
 
@@ -886,7 +902,8 @@ Evidence: ADR-030 and
 
 - short launcher remains bounded location plus one combined Firefox Trust
   shield for real connection/HTTPS and ETP status;
-- centered popup adds permission and applicable-action detail;
+- the centered popup shows permission indicators and the available
+  [native page actions](../docs/firefox-internals-map.md#address-navigation-and-tab-handoffs);
 - native identity/trust/protections/permission/extension/page-action panels,
   prompts, providers, suggestions, and one-offs remain Firefox-owned;
 - one explicit action closes the project popup and invokes current
@@ -952,17 +969,22 @@ ADR-032 implements the final `healthy -> active` production transition and one
 exact per-window native visibility controller. ADR-037 extends its stylesheet
 to seven exact rules for reviewed toolbox/toolbar geometry, non-caption
 content, bookmarks/sidebar collapse, a 7px content gutter, and tabbox border.
-ADR-064 adds the active native status capsule and forced-colors override,
-bringing the current exact stylesheet contract to nine top-level rules.
+ADR-064 adds the active native status capsule and forced-colors override.
+ADR-068 adds the compact-window rule. Health checks ten top-level rules.
 ADR-038 collapses every native caption copy at rest and places project-owned
 window controls on the top row. Native vertical-tab titlebar ownership,
 notifications, popups, dialogs, content, and DevTools remain intact. Native
 focus, open sidebar panels, #37's Urlbar handoff, and ADR-037's original-toolbar
-handoff temporarily reveal the complete native owner. Fennevia-initiated
+handoff temporarily reveal the complete native owner. With horizontal
+Firefox tabs in `hide-on-close` mode, the same reveal keeps a
+[visible sidebar launcher](../docs/firefox-internals-map.md#sidebar)
+usable even with no panel open. Vertical tabs alone do not hold it open.
+Fennevia-initiated
 host-anchored or token-listed panels do not reveal the navbar. ADR-056 also
 proxies other non-excluded non-security hidden-toolbox XUL popups to a fixed
 project anchor after yielding to an exact feature host; missing or ineffective
 movement retains Firefox chrome and a thrown move suspends before fail-open.
+ADR-103 moves only the new-group editor to that proxy while it is opening.
 ADR-057 excludes `#notification-popup` from post-open movement and preserves
 Firefox's lazy owner while pre-anchoring healthy hidden-toolbox notifications
 to the fixed project proxy. Original chrome stays hidden on that path;

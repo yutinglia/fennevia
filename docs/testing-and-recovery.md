@@ -304,6 +304,66 @@ window. Check order, active side, cleanup and both windows' controls.
 See [the original checks](research/firefox-162-native-workflows.md) and
 [the group follow-up](research/firefox-162-tab-groups.md).
 
+### Source checkout previews, group dragging and Firefox widgets
+
+Use the current build in a [marker-owned Firefox copy and disposable
+profile](development-setup.md). Never use a personal profile. Start each
+mode in a fresh process with the default Fennevia layout and one empty,
+unpinned tab in a normal window. Keep the test window visible and let the
+harness control focus. With the paths above, choose one flag per run.
+
+```powershell
+$mode = '--history-widget-probe'
+bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
+    --firefox $devFirefox --profile $devProfile $mode
+if ($LASTEXITCODE) { throw "Firefox check failed for $mode" }
+```
+
+- `--history-widget-probe` requires an empty Recently Closed Tabs list.
+  It places Firefox's History widget on Top through Customize, closes a
+  fixture tab and restores it through the anchored native panel. Check
+  dismissal, the original tab, the empty closed list and widget placement.
+  The probe uses the sole fixture row without reading history labels.
+- `--sidebar-widget-probe` requires Firefox's revamped sidebar, horizontal
+  native tabs, the default hide-on-close mode, a closed sidebar panel
+  and no open Firefox View tab. Firefox may remember a visible launcher.
+  It adds both widgets through Customize and checks Firefox View's hidden
+  tab, actual launcher visibility, focus return and layout restoration.
+  Check that a remembered launcher stays hidden at rest and appears on
+  the first explicit request.
+- `--tab-preview-probe` requires `browser.tabs.hoverPreview.enabled` and
+  `browser.tabs.hoverPreview.showThumbnails` on and `ui.popup.disable_autohide`
+  off. It checks Firefox's panel anchor on a background tab with mouse
+  hover and explicit visible keyboard focus, then dismissal on pointer
+  exit, Escape and tab close. It never reads preview pixels.
+- `--group-drag-probe` needs tab groups, drag-to-create and split view
+  enabled. Keep Firefox's default creation delay. The probe opens a second
+  normal window, waits for the creation highlight before dropping, cancels
+  the native editor and adds a selection to an existing group. It checks
+  group order and split pairing across reordering and transfer, then
+  removes a source group mid-drag to check cleanup without a drop.
+
+These modes use synthetic input. Physical gestures, private-window behavior
+and thumbnail appearance need separate checks. On failure, retain only
+the failing phase and privacy-safe evidence. Start over with a clean fixture.
+
+### Synthetic tab performance
+
+Use the same command with `--tab-performance-100-probe`,
+`--tab-performance-500-probe` or `--tab-performance-1000-probe`.
+**Each size replaces the disposable window's session state.** Start a
+fresh process for each size with `browser.sessionstore.restore_on_demand`
+and `browser.sessionstore.restore_tabs_lazily` enabled. The probe creates
+lazy blank tabs, checks the rendered list and pending count, switches
+between two tabs and sends 20 drag updates without dropping. Check that
+the order is unchanged and cleanup leaves one tab and no drag receiver.
+
+Compare `tabPerformanceEvidence` on the same machine and Firefox build.
+It separates initial list time, first and warm switches, synchronous drag
+dispatch and time through the next animation frame. The timings include
+Firefox and Fennevia. They do not measure real page loads, memory use or
+physical input latency. See the [measurement notes](research/firefox-162-tab-performance.md).
+
 ### Earlier validation
 
 Historical public baseline, 2026-10-01:

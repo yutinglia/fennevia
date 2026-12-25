@@ -31,6 +31,7 @@ import {
   MAXIMUM_SCREEN_COORDINATE,
   CONTEXTUAL_IDENTITY_URI,
   isNativeRecord,
+  isNativeEventTarget,
   isFunction,
   getDocumentElementById,
   isNativeTabContextMenu,
@@ -38,7 +39,8 @@ import {
   createTabsError,
   asNativeTab,
   sanitizeFaviconUrl,
-  snapshotsEqual,
+  sameTabSnapshot,
+  SNAPSHOT_ATTRIBUTES,
   isRelevantAttributeEvent,
   resolveContainerColor,
   resolveTabSharingState,
@@ -53,6 +55,9 @@ import type {
 import type { FirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 import { createTabOrganization, insideNativeSplit } from "./organization.ts";
 import { adoptDraggedTabs } from "./split-transfer.ts";
+import { createGroupDrag, moveGroup } from "./group-transfer.ts";
+import { dropTabsOnGroup, groupCreationDelay } from "./group-drop.ts";
+import { createTabPreview } from "./tab-preview.ts";
 import { createTabGroupActions } from "./group-actions.ts";
 export { createFirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 
@@ -120,7 +125,7 @@ export function createFirefoxTabsBridge({
   let failedError: FirefoxBridgeError | null = null;
   let revision = 0;
   let currentTabs: readonly TabSnapshot[] = Object.freeze([]);
-  const activeTabIds = new Set<string>();
+  let activeTabs = new Map<string, TabSnapshot>();
   const subscribers = new Set<(event: TabStateEvent) => void>();
   const registry = boundary.createHandleRegistry<NativeTab>("tab");
   const organization = createTabOrganization(boundary);
@@ -404,37 +409,102 @@ export function createFirefoxTabsBridge({
     onPopupChange: (open) =>
       publish(Object.freeze({ open, type: "context-menu" })),
   });
-  disposers.push(groupActions.dispose);
+  const preview = createTabPreview({ boundary, onError });
+  disposers.push(groupActions.dispose, preview.dispose);
+  let movingBatch = false;
 
-  const reconcile = (notify: boolean): boolean => {
-    const browser = requireGBrowser();
-    const nativeTabs = readOpenTabs();
-    const selected = browser.selectedTab;
+  // Single-row events still check native order and selection. Fall back to
+  // full projection when Firefox is also changing membership or selection.
+  const updateSingleTab = (
+    nativeTabs: readonly NativeTab[],
+    selected: unknown,
+    event: unknown,
+  ): readonly TabSnapshot[] | undefined => {
+    if (!isNativeRecord(event)) return;
+    const opened = event.type === "TabOpen";
+    if (!opened) {
+      if (event.type !== "TabAttrModified" || !isNativeRecord(event.detail))
+        return;
+      const changed = event.detail.changed;
+      if (
+        !Array.isArray(changed) ||
+        !changed.every(
+          (name) =>
+            SNAPSHOT_ATTRIBUTES.has(name) &&
+            name !== "selected" &&
+            name !== "multiselected",
+        )
+      )
+        return;
+    }
+    if (nativeTabs.length !== currentTabs.length + Number(opened)) return;
+    const target = event.target;
+    const index = nativeTabs.findIndex((tab) => tab === target);
+    const tab = nativeTabs[index];
+    if (!tab || tab.group || tab.splitview) return;
+    const previous = currentTabs[index];
+    if (!opened && (previous.group || previous.split)) return;
+    for (let i = 0; i < currentTabs.length; i++) {
+      const existing = nativeTabs[opened && i >= index ? i + 1 : i];
+      const row = currentTabs[i];
+      if (
+        row.id !== registry.register(existing) ||
+        row.selected !== (existing === selected)
+      )
+        return;
+    }
+    const updated = createSnapshot(tab, selected, {});
+    if (!opened && sameTabSnapshot(previous, updated)) return currentTabs;
+    const next = currentTabs.slice();
+    next.splice(index, opened ? 0 : 1, updated);
+    activeTabs.set(updated.id, updated);
+    return next;
+  };
+
+  const updateAllTabs = (
+    nativeTabs: readonly NativeTab[],
+    selected: unknown,
+  ) => {
     const structures = organization.project(
       nativeTabs,
       requireWindow().document,
       selected,
       () => groupActions.canEdit(requireWindow()),
+      isFunction(requireGBrowser().moveTabsBefore) &&
+        isFunction(requireGBrowser().moveTabsAfter) &&
+        isFunction(requireGBrowser().adoptTabGroup),
     );
-    const nextTabs = nativeTabs.map((tab, index) =>
-      createSnapshot(tab, selected, structures[index]),
-    );
-    const nextIds = new Set(nextTabs.map((tab) => tab.id));
-    for (const id of Array.from(activeTabIds)) {
-      if (!nextIds.has(id)) {
-        registry.release(id);
-        activeTabIds.delete(id);
-      }
+    const nextTabs = nativeTabs.map((tab, index) => {
+      const next = createSnapshot(tab, selected, structures[index]);
+      // A close or move can shift every following index. Reuse each row
+      // by its window-local identity, even when its position changes.
+      const previous = activeTabs.get(next.id);
+      return previous && sameTabSnapshot(previous, next) ? previous : next;
+    });
+    if (
+      nextTabs.length === currentTabs.length &&
+      nextTabs.every((tab, index) => tab === currentTabs[index])
+    )
+      return currentTabs;
+    const byId = new Map<string, TabSnapshot>();
+    for (const tab of nextTabs) byId.set(tab.id, tab);
+    for (const id of activeTabs.keys()) {
+      if (!byId.has(id)) registry.release(id);
     }
-    for (const id of nextIds) {
-      activeTabIds.add(id);
-    }
+    activeTabs = byId;
 
-    const frozenTabs = Object.freeze(nextTabs);
-    if (snapshotsEqual(currentTabs, frozenTabs)) {
-      return false;
-    }
-    currentTabs = frozenTabs;
+    return nextTabs;
+  };
+
+  const reconcile = (notify: boolean, event?: unknown): boolean => {
+    const browser = requireGBrowser();
+    const nativeTabs = readOpenTabs();
+    const selected = browser.selectedTab;
+    const nextTabs =
+      updateSingleTab(nativeTabs, selected, event) ??
+      updateAllTabs(nativeTabs, selected);
+    if (nextTabs === currentTabs) return false;
+    currentTabs = Object.freeze(nextTabs);
     revision += 1;
     if (notify) {
       notifySubscribers();
@@ -463,7 +533,7 @@ export function createFirefoxTabsBridge({
     const tab = registry.resolve(tabId);
     if (!readOpenTabs().includes(tab)) {
       registry.release(tabId);
-      activeTabIds.delete(tabId);
+      activeTabs.delete(tabId);
       throw createTabsError(
         boundary,
         "FENNEVIA_FIREFOX_TAB_STALE",
@@ -585,19 +655,26 @@ export function createFirefoxTabsBridge({
         moving[i],
         { isUserTriggered: true, tabIndex: clamped + i },
       ]);
-    for (let i = moving.length - 1; i >= 0; i--) {
-      if (
-        !secondSides.has(moving[i]) &&
-        openTabs.indexOf(moving[i]) < clamped + i
-      )
-        place(i);
-    }
-    for (let i = 0; i < moving.length; i++) {
-      if (
-        !secondSides.has(moving[i]) &&
-        openTabs.indexOf(moving[i]) > clamped + i
-      )
-        place(i);
+    // Firefox sends synchronous TabMove for each native step. The caller
+    // reconciles the final order once after the complete selection moves.
+    movingBatch = true;
+    try {
+      for (let i = moving.length - 1; i >= 0; i--) {
+        if (
+          !secondSides.has(moving[i]) &&
+          openTabs.indexOf(moving[i]) < clamped + i
+        )
+          place(i);
+      }
+      for (let i = 0; i < moving.length; i++) {
+        if (
+          !secondSides.has(moving[i]) &&
+          openTabs.indexOf(moving[i]) > clamped + i
+        )
+          place(i);
+      }
+    } finally {
+      movingBatch = false;
     }
     return desired;
   };
@@ -828,13 +905,47 @@ export function createFirefoxTabsBridge({
       reconcile(true);
     },
 
-    beginDrag(tabId: string): string {
+    previewTab(tabId: string, host: unknown): boolean {
+      if (dragCoordinator.snapshot().active || !activeTabs.has(tabId))
+        return false;
+      return preview.start(requireWindow(), requireOwnedTab(tabId), host);
+    },
+
+    stopPreview(host?: unknown): void {
+      preview.stop(host);
+    },
+
+    groupCreationDelay(): number | null {
+      return groupCreationDelay(requireWindow());
+    },
+
+    beginDrag(tabId: string, wholeGroup = false): string {
       const tab = requireOwnedTab(tabId);
       try {
         const activeDrag = dragCoordinator.snapshot();
         if (activeDrag.active && activeDrag.sourceContextId === contextId) {
           // A new owned dragstart proves the prior same-window gesture ended.
           dragCoordinator.cancelContext(contextId);
+        }
+        preview.stop();
+        if (wholeGroup === true) {
+          const expected = currentTabs.find((row) => row.id === tabId)?.group;
+          const doc = requireWindow().document;
+          const group = organization.currentGroup(tab, doc, expected);
+          if (!expected?.canMove)
+            throw createTabsError(
+              boundary,
+              "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
+              "firefox-tabs-drag",
+              "MozTabbrowserTab.group",
+            );
+          return dragCoordinator.begin({
+            ...createGroupDrag(boundary, tab, group, doc),
+            pinned: false,
+            sourceContextId: contextId,
+            sourceWindowKind: windowKind,
+            tab,
+          });
         }
         return dragCoordinator.begin({
           isActive() {
@@ -877,7 +988,10 @@ export function createFirefoxTabsBridge({
       reconcile(true);
     },
 
-    dropInGroup(memberId: string): TabDragDropResult {
+    dropInGroup(
+      memberId: string,
+      mode: "join" | "create" = "join",
+    ): TabDragDropResult {
       const transfer = dragCoordinator.resolve({ contextId, windowKind });
       if (!transfer || transfer.sourceContextId !== contextId) {
         throw createTabsError(
@@ -892,18 +1006,10 @@ export function createFirefoxTabsBridge({
         const expected = currentTabs.find(
           (item) => item.id === memberId,
         )?.group;
-        const group = organization.currentGroup(
-          member,
-          requireWindow().document,
-          expected,
-        );
-        const tab = transfer.tab;
         if (
-          !expected?.canAdd ||
-          transfer.pinned ||
-          transfer.movingTabs.length !== 1 ||
-          transfer.movingTabs[0] !== tab ||
-          !readOpenTabs().includes(tab)
+          (mode === "join" && !expected?.canAdd) ||
+          (mode === "create" && expected) ||
+          (mode !== "join" && mode !== "create")
         ) {
           throw createTabsError(
             boundary,
@@ -912,21 +1018,17 @@ export function createFirefoxTabsBridge({
             "tabs.dropInGroup.source",
           );
         }
-        organization.addToGroup(tab, group);
+        const owner = requireWindow();
+        const group =
+          mode === "join"
+            ? organization.currentGroup(member, owner.document, expected)
+            : null;
+        const index = dropTabsOnGroup(boundary, owner, transfer, member, group);
         reconcile(true);
-        const index = readOpenTabs().indexOf(tab);
-        if (index < 0) {
-          throw createTabsError(
-            boundary,
-            "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
-            "firefox-tabs-drag",
-            "MozTabbrowserTabGroup.addTabs",
-          );
-        }
         return Object.freeze({
           index,
           kind: "moved",
-          tabId: registry.register(tab),
+          tabId: registry.register(transfer.tab),
         });
       } finally {
         dragCoordinator.consume(transfer.id);
@@ -950,6 +1052,25 @@ export function createFirefoxTabsBridge({
         hasAttribute(tab, "pinned"),
       ).length;
       if (transfer.sourceContextId === contextId) {
+        if (transfer.operation === "move-group") {
+          try {
+            const index = moveGroup(
+              boundary,
+              transfer,
+              requireGBrowser(),
+              requireWindow().document,
+              requestedIndex,
+            );
+            reconcile(true);
+            return Object.freeze({
+              index,
+              kind: "moved",
+              tabId: registry.register(transfer.tab),
+            });
+          } finally {
+            dragCoordinator.consume(transfer.id);
+          }
+        }
         if (!nativeTabs.includes(transfer.tab)) {
           dragCoordinator.cancel(transfer.id, contextId);
           throw createTabsError(
@@ -1069,7 +1190,12 @@ export function createFirefoxTabsBridge({
       if (resolution.status !== "active") {
         return "unchanged";
       }
-      if (normalized.cancelled) {
+      // A group drag only moves on a confirmed drop. A missed drop must
+      // never detach an arbitrary representative tab.
+      if (
+        normalized.cancelled ||
+        resolution.transfer.operation === "move-group"
+      ) {
         dragCoordinator.cancel(dragId, contextId);
         return "cancelled";
       }
@@ -1460,6 +1586,36 @@ export function createFirefoxTabsBridge({
     reconcile(false);
     const browser = requireGBrowser();
     const tabContainer = browser.tabContainer;
+    // Firefox inserts the complete restored list before dispatching a burst
+    // of TabOpen events. Only defer work until the next microtask, even if
+    // Firefox never sends a corresponding ready notification.
+    const owner = requireWindow();
+    let restoring = false;
+    if (isNativeEventTarget(owner) && isFunction(owner.queueMicrotask)) {
+      const schedule = owner.queueMicrotask.bind(owner);
+      disposers.push(
+        boundary.subscribe(owner, "SSWindowStateBusy", (event) => {
+          if (
+            disposed ||
+            failedError ||
+            restoring ||
+            !isNativeRecord(event) ||
+            event.target !== owner
+          )
+            return;
+          schedule(() => {
+            restoring = false;
+            if (disposed || failedError) return;
+            try {
+              reconcile(true);
+            } catch (error) {
+              reportNativeEventFailure(error, "SSWindowStateBusy");
+            }
+          });
+          restoring = true;
+        }),
+      );
+    }
     for (const eventType of TAB_EVENT_TYPES) {
       disposers.push(
         boundary.subscribe(tabContainer, eventType, (event) => {
@@ -1467,13 +1623,16 @@ export function createFirefoxTabsBridge({
             return;
           }
           try {
+            if (eventType === "TabSelect") preview.stop();
+            if (restoring) return;
+            if (movingBatch && eventType === "TabMove") return;
             if (
               eventType === "TabAttrModified" &&
               !isRelevantAttributeEvent(event)
             ) {
               return;
             }
-            reconcile(true);
+            reconcile(true, event);
           } catch (error) {
             reportNativeEventFailure(error, eventType);
           }
@@ -1595,7 +1754,7 @@ export function createFirefoxTabsBridge({
       }
       disposers.length = 0;
       subscribers.clear();
-      activeTabIds.clear();
+      activeTabs.clear();
       currentTabs = Object.freeze([]);
       if (firstError !== undefined) {
         throw createTabsError(

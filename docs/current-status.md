@@ -11,6 +11,12 @@ previews, drops on group headings, Firefox's group editor and moving split
 pairs between windows. `Ctrl+Shift+Home` and `Ctrl+Shift+End` move tabs
 within their pinned or regular section.
 
+The [source tree after 0.23](research/firefox-162-tab-performance.md)
+adds Firefox-owned tab previews, drag-to-create, multi-tab group drops,
+whole-group moves and faster large session restores. It also fixes sidebar
+visibility and immediate Escape after using the sidebar button. The
+published 0.23 archive is unchanged.
+
 [0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
 was published on 2026-12-25 (Taipei). It fixed extension popups and
 cross-window drag cleanup and added checks for the offline runtime and

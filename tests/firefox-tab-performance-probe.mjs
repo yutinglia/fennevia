@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: MPL-2.0
+
+// Run each size in a fresh marker-owned Firefox process. Timings include
+// Firefox's own work and the shell. No process records or session data leave
+// the chrome sandbox. Memory can be sampled independently by the launcher.
+export async function runTabPerformanceProbe(client, count) {
+  if (![100, 500, 1000].includes(count))
+    throw new Error("FENNEVIA_TAB_PERFORMANCE_COUNT");
+  const evidence = await client.execute(
+    `
+    const count = arguments[0];
+    return (async () => {
+      const { SessionStore } = ChromeUtils.importESModule(
+        "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs"
+      );
+      const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+        "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+      );
+      const check = (ok, code) => {
+        if (!ok) throw new Error("FENNEVIA_TAB_PERFORMANCE_" + code);
+      };
+      const root = document.documentElement;
+      const healthy = () => root.hasAttribute("data-fennevia-active") &&
+        root.hasAttribute("data-fennevia-healthy") && !root.hasAttribute("data-fennevia-failed");
+      const now = () => window.performance.now();
+      const deadline = now() + 80000;
+      const frame = () => new Promise((resolve, reject) => {
+        const token = window.requestAnimationFrame(() => {
+          window.clearTimeout(timer);
+          resolve();
+        });
+        const timer = window.setTimeout(() => {
+          window.cancelAnimationFrame(token);
+          reject(new Error("FENNEVIA_TAB_PERFORMANCE_FRAME_TIMEOUT"));
+        }, 5000);
+      });
+      const until = async (test, code) => {
+        const end = Math.min(now() + 10000, deadline);
+        do {
+          await frame();
+          check(healthy(), "HEALTH");
+          if (test()) return;
+        } while (now() < end);
+        throw new Error("FENNEVIA_TAB_PERFORMANCE_" + code);
+      };
+      check([100, 500, 1000].includes(count) && healthy() &&
+        !PrivateBrowsingUtils.isWindowPrivate(window) && gBrowser.openTabs.length === 1 &&
+        gBrowser.selectedTab.isEmpty && !gBrowser.selectedTab.pinned &&
+        Services.prefs.getBoolPref("browser.sessionstore.restore_on_demand", false) &&
+        Services.prefs.getBoolPref("browser.sessionstore.restore_tabs_lazily", false), "FIXTURE");
+      const panel = document.querySelector('#fennevia-shell-left-root [data-fennevia-edge-panel="left"]');
+      const strip = panel?.querySelector('[data-fennevia-tab-partition="regular"]');
+      check(strip, "TAB_STRIP");
+      const rows = () => strip.querySelectorAll("button[data-fennevia-tab]");
+      const receiver = () => panel.querySelector("[data-fennevia-tab-drag-receiver]");
+      const reveal = async () => {
+        if (window.getComputedStyle(panel).opacity !== "1") {
+          window.dispatchEvent(new KeyboardEvent("keydown", {
+            bubbles: true, cancelable: true, altKey: true, ctrlKey: true, shiftKey: true, key: "ArrowLeft",
+          }));
+        }
+        await until(() => window.getComputedStyle(panel).opacity === "1", "REVEAL");
+      };
+      const median = times => {
+        const sorted = [...times].sort((a, b) => a - b);
+        return (sorted[Math.floor((times.length - 1) / 2)] + sorted[Math.floor(times.length / 2)]) / 2;
+      };
+      const round = value => Math.round(value * 100) / 100;
+      let tabs;
+      let result;
+      try {
+        await reveal();
+        const state = JSON.stringify({ windows: [{ selected: 1, tabs: Array.from(
+          { length: count }, () => ({ entries: [{ url: "about:blank" }], index: 1, userContextId: 0 })
+        ) }] });
+        const start = now();
+        SessionStore.setWindowState(window, state, true);
+        await until(() => {
+          if (!tabs && gBrowser.openTabs.length === count) tabs = Array.from(gBrowser.openTabs);
+          return tabs && rows().length === count && strip.scrollHeight > strip.clientHeight;
+        }, "LIST");
+        const initialListMs = round(now() - start);
+        const pendingCount = tabs.filter(tab => tab.hasAttribute("pending")).length;
+        check(pendingCount >= count - 2 && gBrowser.selectedTab === tabs[0], "LAZY");
+        await reveal();
+        const switches = [];
+        // The first selection wakes one lazy tab. Later samples reuse only
+        // those two tabs so the remaining browsers stay unmaterialized.
+        for (const index of [1, 0, 1, 0, 1, 0]) {
+          const button = rows()[index];
+          const before = now();
+          button.click();
+          await until(() => gBrowser.selectedTab === tabs[index] &&
+            button.getAttribute("aria-selected") === "true", "SWITCH");
+          switches.push(now() - before);
+        }
+        await reveal();
+        strip.scrollTop = 0;
+        await frame();
+        const source = rows()[0];
+        const rect = source.getBoundingClientRect();
+        const origin = { x: rect.left + 8, y: rect.top + 8 };
+        const transfer = new DataTransfer();
+        const send = (node, type, { x, y }) => node.dispatchEvent(new DragEvent(type, {
+          bubbles: true, cancelable: true, view: window, dataTransfer: transfer,
+          clientX: x, clientY: y, screenX: window.mozInnerScreenX + x, screenY: window.mozInnerScreenY + y,
+        }));
+        const updates = [];
+        const frames = [];
+        try {
+          send(source, "dragstart", origin);
+          await until(receiver, "DRAG_START");
+          const bounds = strip.getBoundingClientRect();
+          const x = bounds.left + bounds.width / 2;
+          for (let i = 0; i < 20; i++) {
+            check(now() < deadline && healthy(), "DRAG_BUDGET");
+            const y = bounds.top + bounds.height * (i % 2 ? 0.65 : 0.35);
+            const target = document.elementFromPoint(x, y);
+            check(target && target === receiver(), "DRAG_RECEIVER");
+            const before = now();
+            const accepted = !send(target, "dragover", { x, y });
+            updates.push(now() - before);
+            check(accepted, "DRAG_UNHANDLED");
+            await frame();
+            frames.push(now() - before);
+          }
+        } finally {
+          send(source, "dragend", origin);
+        }
+        await until(() => !receiver(), "DRAG_END");
+        const finalOrder = gBrowser.openTabs;
+        check(finalOrder.length === count && tabs.every((tab, index) => finalOrder[index] === tab), "ORDER");
+        result = {
+          count, pendingCount, initialListMs,
+          firstSwitchMs: round(switches[0]),
+          warmSwitchMedianMs: round(median(switches.slice(1))),
+          dragSamples: frames.length,
+          dragDispatchMedianMs: round(median(updates)),
+          dragFrameMedianMs: round(median(frames)),
+          dragFrameMaxMs: round(Math.max(...frames)),
+          dragFramesOver33Ms: frames.filter(ms => ms > 33).length,
+        };
+      } finally {
+        if (tabs) {
+          gBrowser.selectedTab = tabs[0];
+          gBrowser.removeTabs(tabs.slice(1), { animate: false, skipSessionStore: true });
+        }
+      }
+      await until(() => gBrowser.openTabs.length === 1 && rows().length === 1 &&
+        gBrowser.selectedTab === tabs[0] && !receiver(), "CLEANUP");
+      return { ...result, restored: true, healthy: healthy() };
+    })();
+    `,
+    115_000,
+    [count],
+  );
+  const metrics = [
+    "pendingCount",
+    "initialListMs",
+    "firstSwitchMs",
+    "warmSwitchMedianMs",
+    "dragDispatchMedianMs",
+    "dragFrameMedianMs",
+    "dragFrameMaxMs",
+    "dragFramesOver33Ms",
+  ];
+  if (
+    evidence?.count !== count ||
+    evidence.dragSamples !== 20 ||
+    evidence.healthy !== true ||
+    evidence.restored !== true ||
+    Object.keys(evidence).length !== metrics.length + 4 ||
+    !metrics.every(
+      (key) => Number.isFinite(evidence[key]) && evidence[key] >= 0,
+    )
+  )
+    throw new Error("FENNEVIA_TAB_PERFORMANCE_EVIDENCE");
+  return evidence;
+}

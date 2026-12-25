@@ -135,6 +135,55 @@ export const getDocumentElementById = (
   return Reflect.apply(document.getElementById, document, [id]);
 };
 
+export function tabPopupPosition(
+  window: NativeRecord,
+  host: unknown,
+  kind: "group" | "tab",
+) {
+  const frame = getDocumentElementById(window, "fennevia-shell-frame-host");
+  if (
+    !isOwnedElement(host, window.document, "button") ||
+    host.disabled === true ||
+    !isFunction(host.matches) ||
+    !host.matches(
+      kind === "group"
+        ? 'button[data-fennevia-tab-group][data-fennevia-action="toggle-tab-group"]'
+        : 'button[data-fennevia-tab][role="tab"]',
+    ) ||
+    !isNativeRecord(frame) ||
+    typeof frame.namespaceURI !== "string" ||
+    host.namespaceURI !== frame.namespaceURI ||
+    !isFunction(frame.contains) ||
+    !frame.contains(host) ||
+    !isFunction(host.getBoundingClientRect) ||
+    !isFunction(host.closest)
+  )
+    return null;
+  const rect = host.getBoundingClientRect();
+  if (
+    !isNativeRecord(rect) ||
+    typeof rect.width !== "number" ||
+    !(rect.width > 0) ||
+    typeof rect.height !== "number" ||
+    !(rect.height > 0)
+  )
+    return null;
+  const edge = host.closest("[data-fennevia-surface-root]");
+  if (!isNativeRecord(edge) || !isFunction(edge.getAttribute)) return null;
+  switch (edge.getAttribute("data-fennevia-edge")) {
+    case "top":
+      return "after_start";
+    case "bottom":
+      return "before_start";
+    case "left":
+      return "end_before";
+    case "right":
+      return "start_before";
+    default:
+      return null;
+  }
+}
+
 export const isNativeTabContextMenu = (value: unknown): value is NativeRecord =>
   isNativeRecord(value) &&
   isFunction(value.openPopup) &&
@@ -319,43 +368,41 @@ export const sanitizeFaviconUrl = (candidate: unknown): string | undefined => {
   return undefined;
 };
 
-export const snapshotsEqual = (
-  left: readonly TabSnapshot[],
-  right: readonly TabSnapshot[],
-): boolean =>
-  left.length === right.length &&
-  left.every((tab, index) => {
-    const candidate = right[index];
-    return (
-      candidate !== undefined &&
-      tab.id === candidate.id &&
-      tab.title === candidate.title &&
-      tab.selected === candidate.selected &&
-      tab.multiselected === candidate.multiselected &&
-      tab.pinned === candidate.pinned &&
-      tab.loading === candidate.loading &&
-      tab.faviconUrl === candidate.faviconUrl &&
-      tab.audio === candidate.audio &&
-      tab.attention === candidate.attention &&
-      tab.crashed === candidate.crashed &&
-      tab.pictureInPicture === candidate.pictureInPicture &&
-      tab.sharing === candidate.sharing &&
-      tab.group?.id === candidate.group?.id &&
-      tab.group?.label === candidate.group?.label &&
-      tab.group?.color === candidate.group?.color &&
-      tab.group?.collapsed === candidate.group?.collapsed &&
-      tab.group?.canToggle === candidate.group?.canToggle &&
-      tab.group?.canAdd === candidate.group?.canAdd &&
-      tab.group?.canEdit === candidate.group?.canEdit &&
-      tab.group?.visible === candidate.group?.visible &&
-      tab.split?.id === candidate.split?.id &&
-      tab.split?.side === candidate.split?.side &&
-      tab.split?.active === candidate.split?.active &&
-      tab.split?.canUnsplit === candidate.split?.canUnsplit &&
-      tab.container?.color === candidate.container?.color &&
-      tab.container?.label === candidate.container?.label
-    );
-  });
+export const sameTabSnapshot = (
+  tab: TabSnapshot | undefined,
+  candidate: TabSnapshot,
+): boolean => {
+  return (
+    tab !== undefined &&
+    tab.id === candidate.id &&
+    tab.title === candidate.title &&
+    tab.selected === candidate.selected &&
+    tab.multiselected === candidate.multiselected &&
+    tab.pinned === candidate.pinned &&
+    tab.loading === candidate.loading &&
+    tab.faviconUrl === candidate.faviconUrl &&
+    tab.audio === candidate.audio &&
+    tab.attention === candidate.attention &&
+    tab.crashed === candidate.crashed &&
+    tab.pictureInPicture === candidate.pictureInPicture &&
+    tab.sharing === candidate.sharing &&
+    tab.group?.id === candidate.group?.id &&
+    tab.group?.label === candidate.group?.label &&
+    tab.group?.color === candidate.group?.color &&
+    tab.group?.collapsed === candidate.group?.collapsed &&
+    tab.group?.canToggle === candidate.group?.canToggle &&
+    tab.group?.canAdd === candidate.group?.canAdd &&
+    tab.group?.canMove === candidate.group?.canMove &&
+    tab.group?.canEdit === candidate.group?.canEdit &&
+    tab.group?.visible === candidate.group?.visible &&
+    tab.split?.id === candidate.split?.id &&
+    tab.split?.side === candidate.split?.side &&
+    tab.split?.active === candidate.split?.active &&
+    tab.split?.canUnsplit === candidate.split?.canUnsplit &&
+    tab.container?.color === candidate.container?.color &&
+    tab.container?.label === candidate.container?.label
+  );
+};
 
 export const isRelevantAttributeEvent = (event: unknown): boolean => {
   if (!isNativeRecord(event) || !isNativeRecord(event.detail)) {

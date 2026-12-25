@@ -99,6 +99,7 @@ test("tab groups and split views keep bounded display data and no native referen
     canToggle: true,
     canEdit: true,
     canAdd: false,
+    canMove: true,
     visible: true,
     nativeGroup: {},
   };
@@ -122,6 +123,7 @@ test("tab groups and split views keep bounded display data and no native referen
   assert.equal(tabs[0].group.label.length, maximumTabGroupLabelLength);
   assert.equal(tabs[0].group.canEdit, true);
   assert.equal(tabs[0].group.canAdd, false);
+  assert.equal(tabs[0].group.canMove, true);
   assert.equal(tabs[1].split.side, 1);
   assert.ok(Object.isFrozen(tabs[0].group));
   assert.ok(Object.isFrozen(tabs[1].split));
@@ -130,6 +132,7 @@ test("tab groups and split views keep bounded display data and no native referen
     { group: { ...group, id: "" } },
     { group: { ...group, color: "violet" } },
     { group: { ...group, canAdd: 1 } },
+    { group: { ...group, canMove: "yes" } },
     { group: { ...group, canEdit: {} } },
     { group: { ...group, visible: false, collapsed: false } },
     { group: { ...group, visible: false, canToggle: false } },
@@ -198,6 +201,16 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     beginDrag(tabId) {
       actions.push(["beginDrag", tabId]);
       return "tab-transfer-00000001";
+    },
+    groupCreationDelay() {
+      return 400;
+    },
+    previewTab(tabId, host) {
+      actions.push(["previewTab", tabId, host]);
+      return true;
+    },
+    stopPreview(host) {
+      actions.push(["stopPreview", host]);
     },
     clearMultiSelect() {
       actions.push(["clearMultiSelect"]);
@@ -284,6 +297,31 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     },
   });
   const adapter = createBrowserTabsStateAdapter(bridge);
+  const [initial] = adapter.snapshot().tabs;
+  assert.notStrictEqual(initial, firstTab);
+  const container = { color: "cyan", label: "Personal" };
+  const added = Object.freeze({
+    ...firstTab,
+    id: "tab-added",
+    selected: false,
+    container,
+  });
+  for (const listener of bridgeListeners) {
+    listener({ revision: 1, tabs: [added, firstTab], type: "snapshot" });
+    assert.strictEqual(adapter.snapshot().tabs[1], initial);
+    container.color = "invalid";
+    assert.throws(
+      () =>
+        listener({ revision: 2, tabs: [added, firstTab], type: "snapshot" }),
+      /FENNEVIA_TAB_STATE_SNAPSHOT_INVALID/u,
+    );
+    assert.equal(adapter.snapshot().tabs[0].container.color, "cyan");
+    assert.throws(
+      () =>
+        listener({ revision: 2, tabs: [firstTab, firstTab], type: "snapshot" }),
+      /FENNEVIA_TAB_STATE_ID_DUPLICATE/u,
+    );
+  }
   const observed = [];
   const menuEvents = [];
   const dragEnds = [];
@@ -347,6 +385,9 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
   adapter.toggleMute(openedId);
   adapter.toggleGroup(openedId);
   const host = {};
+  assert.equal(adapter.groupCreationDelay(), 400);
+  assert.equal(adapter.previewTab(openedId, host), true);
+  adapter.stopPreview(host);
   adapter.openGroupEditor(openedId, host);
   assert.equal(adapter.dropInGroup(openedId).tabId, firstTab.id);
   adapter.unsplit(openedId);
@@ -371,6 +412,8 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     ["move", openedId, 1],
     ["toggleMute", openedId],
     ["toggleGroup", openedId],
+    ["previewTab", openedId, host],
+    ["stopPreview", host],
     ["openGroupEditor", openedId, host],
     ["dropInGroup", openedId],
     ["unsplit", openedId],

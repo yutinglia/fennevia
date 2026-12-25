@@ -387,6 +387,38 @@ delete unknown files from the Firefox program or profile.
   widget, its shield is neutral. Open the Firefox VPN panel to check
   connection status.
 
+### Tab previews and group dragging in source builds
+
+These tab changes are available when you build the current source checkout.
+The published `0.23.0-beta.1` ZIP does not include them.
+
+- **Preview a tab.** In a normal window, hover over a background tab or
+  give it visible keyboard focus. Press `Esc` to dismiss the preview.
+  Fennevia uses Firefox's native preview only when both
+  `browser.tabs.hoverPreview.enabled` and `browser.tabs.hoverPreview.showThumbnails`
+  are enabled. Firefox decides when it can show a thumbnail. Private windows
+  keep text titles.
+- **Create a group.** If Firefox allows grouping by drag and drop, drag one
+  tab over the centre of another in the same window. Both tabs must be
+  unpinned, ungrouped and outside split view. Hold until the target lights
+  up after Firefox's configured delay, then release to open the group
+  editor. Releasing early can reorder the tabs.
+- **Add several tabs to a group.** Select unpinned tabs outside split view
+  in the same window. Drag the selection to the centre of a group heading
+  and release when it lights up. Choose a group that contains none of the
+  selected tabs.
+- **Move a whole group.** Drag its heading along the tab strip or onto
+  another window's strip. Both windows must be normal or both private.
+  The group and its split pairs move together. Ending the drag without a
+  drop leaves the group intact.
+
+### Reopen a closed tab with Firefox's History widget
+
+The existing **History** widget is available in **Customize Fennevia → Widgets**.
+Select the **Firefox** category, choose any of the four edges under
+**Add widgets to**, then click **History**. Close Customize and open
+**History → Recently Closed Tabs** on that edge. Choose a tab to restore it.
+
 ## Interface language
 
 Fennevia follows the language Firefox uses for its own menus and messages, not

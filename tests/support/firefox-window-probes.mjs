@@ -14,9 +14,56 @@ import { runGroupWorkflowsProbe } from "../firefox-group-workflows-probe.mjs";
 import { runNavigationKeysProbe } from "../firefox-navigation-keys-probe.mjs";
 import { runHistoryMenuProbe } from "../firefox-history-menu-probe.mjs";
 import { runPageActionsProbe } from "../firefox-page-actions-probe.mjs";
+import { runTabPerformanceProbe } from "../firefox-tab-performance-probe.mjs";
+import { runGroupDragProbe } from "../firefox-group-drag-probe.mjs";
+import { runTabPreviewProbe } from "../firefox-tab-preview-probe.mjs";
+import { runHistoryWidgetProbe } from "../firefox-history-widget-probe.mjs";
+import { runSidebarWidgetProbe } from "../firefox-sidebar-widget-probe.mjs";
 
 // Each mode gets its own process, startup checks, evidence and shutdown.
 const probes = new Map([
+  [
+    "--sidebar-widget-probe",
+    {
+      name: "sidebarWidget",
+      run: ({ client }) => runSidebarWidgetProbe(client),
+      summary: "Firefox View, native sidebar visibility and restoration.",
+    },
+  ],
+  [
+    "--group-drag-probe",
+    {
+      name: "groupDrag",
+      run: ({ client, originalHandle }) =>
+        runGroupDragProbe(client, originalHandle),
+      summary:
+        "group creation, membership and whole-group drag across windows.",
+    },
+  ],
+  [
+    "--tab-preview-probe",
+    {
+      name: "tabPreview",
+      run: ({ client }) => runTabPreviewProbe(client),
+      summary: "native hover and keyboard tab preview, dismissal and cleanup.",
+    },
+  ],
+  [
+    "--history-widget-probe",
+    {
+      name: "historyWidget",
+      run: ({ client }) => runHistoryWidgetProbe(client),
+      summary: "Firefox History panel, recently closed tab and restoration.",
+    },
+  ],
+  ...[100, 500, 1000].map((count) => [
+    `--tab-performance-${count}-probe`,
+    {
+      name: "tabPerformance",
+      run: ({ client }) => runTabPerformanceProbe(client, count),
+      summary: "synthetic tab scale, switching, drag updates and cleanup.",
+    },
+  ]),
   [
     "--split-transfer-probe",
     {
