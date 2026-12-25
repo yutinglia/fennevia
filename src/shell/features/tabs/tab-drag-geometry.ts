@@ -3,11 +3,13 @@
 import type { TabDragSnapshot, TabSnapshot } from "../../../app/tab-state.ts";
 import {
   isCollapsedDragMember,
+  isTabVisible,
   normalizeTabDropPointerY,
   resolveDraggedTabTranslateY,
   resolveExternalTabDropIndex,
   resolveTabDropIndex,
   resolveTabDropPreview,
+  tabGroupSizeAtStart,
   type TabDropPreview,
 } from "../../../app/tab-strip.ts";
 
@@ -21,6 +23,9 @@ type Strip = Readonly<{
 type MeasuredRow = Readonly<{
   id: string;
   pinned: boolean;
+  groupId?: string;
+  headerStart?: number;
+  visible: boolean;
   start: number;
   size: number;
 }>;
@@ -64,28 +69,50 @@ export function createTabDragGeometry(read: () => Strip) {
   ): boolean {
     const { tabs, horizontal, pinned, regular } = read();
     const items = list.querySelectorAll<HTMLElement>(
-      "[data-fennevia-tab-item]",
+      "[data-fennevia-tab-item], [data-fennevia-tab-group]",
     );
     const source = local ? tabs.findIndex((tab) => tab.id === local.tabId) : -1;
     if (
-      items.length !== tabs.length ||
       // The DOM renders every pinned row before the regular rows.
       tabs.some((tab, i) => tab.pinned && i > 0 && !tabs[i - 1].pinned) ||
-      (local && (source < 0 || !Number.isFinite(local.pointer)))
+      (local &&
+        (source < 0 ||
+          !isTabVisible(tabs[source]) ||
+          !Number.isFinite(local.pointer)))
     ) {
       measured = null;
       return false;
     }
     const origin = start(list.getBoundingClientRect(), horizontal);
-    const rows = tabs.map(({ id, pinned }, index) => {
-      const bounds = items[index].getBoundingClientRect();
-      return {
-        id,
-        pinned,
+    // Folded members share the header's hit area or that of the last
+    // visible member. Their slots still count in Firefox's native order.
+    const rows: MeasuredRow[] = [];
+    let cursor = 0;
+    let bounds: DOMRect | undefined;
+    for (const [index, tab] of tabs.entries()) {
+      let headerStart: number | undefined;
+      if (tabGroupSizeAtStart(tabs, index)) {
+        bounds = items[cursor++]?.getBoundingClientRect();
+        if (!bounds) break;
+        headerStart = start(bounds, horizontal) - origin;
+      }
+      const visible = isTabVisible(tab);
+      if (visible) bounds = items[cursor++]?.getBoundingClientRect();
+      if (!bounds) break;
+      rows.push({
+        id: tab.id,
+        pinned: tab.pinned,
+        groupId: tab.group?.id,
+        headerStart,
+        visible,
         start: start(bounds, horizontal) - origin,
         size: size(bounds, horizontal),
-      };
-    });
+      });
+    }
+    if (rows.length !== tabs.length || cursor !== items.length) {
+      measured = null;
+      return false;
+    }
     let pointerOffset = null;
     if (local) {
       const row = rows[source];
@@ -109,7 +136,7 @@ export function createTabDragGeometry(read: () => Strip) {
     const { horizontal } = read();
     if (measured?.horizontal === horizontal) {
       const first = measured.rows.find(
-        (row) => row.pinned === pinned && row.size > 0,
+        (row) => row.pinned === pinned && row.visible && row.size > 0,
       );
       if (first) return first.size;
     }
@@ -134,7 +161,10 @@ export function createTabDragGeometry(read: () => Strip) {
       measured.rows.length === tabs.length &&
       measured.rows.every(
         (row, index) =>
-          row.id === tabs[index].id && row.pinned === tabs[index].pinned,
+          row.id === tabs[index].id &&
+          row.pinned === tabs[index].pinned &&
+          row.groupId === tabs[index].group?.id &&
+          row.visible === isTabVisible(tabs[index]),
       );
     // Only an external target may be remeasured after its tab list changes.
     if (!matches && (local || !capture(list, drag.id))) return null;
@@ -146,8 +176,11 @@ export function createTabDragGeometry(read: () => Strip) {
       pinnedScroll - (scroll(pinned, horizontal) ?? pinnedScroll);
     const regularDelta =
       regularScroll - (scroll(regular, horizontal) ?? regularScroll);
-    const position = (row: MeasuredRow) =>
-      row.start + (row.pinned ? pinnedDelta : regularDelta);
+    const position = (row: MeasuredRow, start = row.start) =>
+      start + (row.pinned ? pinnedDelta : regularDelta);
+    // The first slot in a group precedes its heading even if the first
+    // member is visible. Hit testing still uses the member's own midpoint.
+    const before = (row: MeasuredRow) => position(row, row.headerStart);
     const partition = (drag.pinned ? pinned : regular)?.getBoundingClientRect();
     const bounds =
       partition && size(partition, horizontal) > 0 ? partition : listBounds;
@@ -181,7 +214,7 @@ export function createTabDragGeometry(read: () => Strip) {
           isCollapsedDragMember(tabs, localId, rows[index].id);
         while (first < last && collapsed(first)) first++;
         while (last > first && collapsed(last)) last--;
-        const lower = position(rows[first]);
+        const lower = before(rows[first]);
         const upper = Math.max(
           lower,
           position(rows[last]) + rows[last].size - source.size,
@@ -194,11 +227,18 @@ export function createTabDragGeometry(read: () => Strip) {
           upper,
         );
       }
+      // For an "after" drop the preceding row shifts by the dragged tab's
+      // size. A folded heading may be much narrower than the tab it replaces.
+      const markerRow = preview && rows[preview.index];
       return {
         targetIndex,
         translation,
         preview,
-        marker: preview ? position(rows[preview.index]) : null,
+        marker: !markerRow
+          ? null
+          : preview.position === "before"
+            ? before(markerRow)
+            : position(markerRow) + markerRow.size - source.size,
       };
     }
 
@@ -212,7 +252,7 @@ export function createTabDragGeometry(read: () => Strip) {
     const append = targetIndex === end;
     const lastRow = rows[end - 1];
     const marker = !append
-      ? position(rows[targetIndex])
+      ? before(rows[targetIndex])
       : lastRow?.pinned === drag.pinned
         ? position(lastRow) + lastRow.size
         : Math.max(0, start(bounds, horizontal) - origin);

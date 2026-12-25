@@ -81,13 +81,15 @@ export type NavigationStateEvent = Readonly<{
   type: "snapshot";
 }>;
 
-export type NavigationPointerGesture = Readonly<{
+export type AddressSubmissionModifiers = Readonly<{
   altKey: boolean;
-  button: number;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
 }>;
+
+export type NavigationPointerGesture = AddressSubmissionModifiers &
+  Readonly<{ button: number }>;
 
 export type BrowserNavigationBridge = Readonly<{
   back: (gesture?: NavigationPointerGesture) => boolean;
@@ -99,7 +101,10 @@ export type BrowserNavigationBridge = Readonly<{
   reloadOrStop: () => "reload" | "stop";
   snapshot: () => NavigationSnapshot;
   stop: () => boolean;
-  submitAddress: (value: string) => AddressSubmissionResult;
+  submitAddress: (
+    value: string,
+    modifiers?: AddressSubmissionModifiers,
+  ) => AddressSubmissionResult;
   subscribe: (listener: (event: NavigationStateEvent) => void) => () => boolean;
   subscribeAddressPopupOpen: (
     listener: (request: AddressPopupOpenRequest) => boolean,
@@ -128,7 +133,7 @@ export type BrowserNavigationStateAdapter = Readonly<{
     subscriberCount: number;
   }>;
   stop: () => boolean;
-  submitAddress: (value: string) => AddressSubmissionResult;
+  submitAddress: BrowserNavigationBridge["submitAddress"];
   subscribe: (
     listener: (state: BrowserNavigationState) => void,
   ) => () => boolean;
@@ -146,6 +151,28 @@ const createStateError = (code: string): Error => {
   });
   return error;
 };
+
+export function copyAddressSubmissionModifiers(
+  candidate: unknown,
+): AddressSubmissionModifiers | undefined {
+  if (candidate === undefined) return undefined;
+  if (!candidate || typeof candidate !== "object") {
+    throw createStateError("FENNEVIA_NAVIGATION_ADDRESS_MODIFIERS_INVALID");
+  }
+  const { altKey, ctrlKey, metaKey, shiftKey } =
+    candidate as AddressSubmissionModifiers;
+  if (
+    typeof altKey !== "boolean" ||
+    typeof ctrlKey !== "boolean" ||
+    typeof metaKey !== "boolean" ||
+    typeof shiftKey !== "boolean"
+  ) {
+    throw createStateError("FENNEVIA_NAVIGATION_ADDRESS_MODIFIERS_INVALID");
+  }
+  return altKey || ctrlKey || metaKey || shiftKey
+    ? Object.freeze({ altKey, ctrlKey, metaKey, shiftKey })
+    : undefined;
+}
 
 export function copyNavigationPointerGesture(
   candidate: unknown,
@@ -348,7 +375,11 @@ export function createBrowserNavigationStateAdapter(
     },
 
     stop: () => requireBridge().stop(),
-    submitAddress: (value: string) => requireBridge().submitAddress(value),
+    submitAddress: (value: string, modifiers?: AddressSubmissionModifiers) =>
+      requireBridge().submitAddress(
+        value,
+        copyAddressSubmissionModifiers(modifiers),
+      ),
 
     subscribe(
       listener: (state: BrowserNavigationState) => void,

@@ -59,11 +59,14 @@
   props.id === "new-tab" ||
   props.id === "reload-stop"}
   <NavigationControlWidget
+    browserTools={props.browserTools}
     customizeOpen={props.customizeOpen}
+    edge={props.edge}
     id={props.id}
     localeId={props.localeId}
     navigation={props.navigation}
     onFatalError={props.onFatalError}
+    shell={props.shell}
     tabs={props.tabs}
   />
 {:else if props.id === "address-launcher"}

@@ -20,6 +20,7 @@
     createBrowserUrlbarCoverageState,
     type BrowserUrlbarCoverageState,
     type BrowserUrlbarCoverageStateAdapter,
+    type UrlbarQuickAction,
   } from "../app/urlbar-coverage-state";
   import {
     createBrowserUrlbarSuggestionsState,
@@ -37,6 +38,7 @@
   import { resolveBrowserToolHost } from "./browser-tool-host";
   import FirefoxIcon from "./FirefoxIcon.svelte";
   import FirefoxTrustIcon from "./FirefoxTrustIcon.svelte";
+  import PageActions from "./features/address/PageActions.svelte";
   import { getFirefoxTrustPresentation } from "./navigation-labels";
   import {
     getBlockedPermissionIndicatorLabel,
@@ -55,6 +57,7 @@
     ) => Promise<boolean>;
     locale: BrowserLocaleStateAdapter;
     onOpenNativeUrlbar: () => boolean;
+    onQuickAction: (action: UrlbarQuickAction) => Promise<boolean>;
     onDisposed: () => void;
     onFatalError: (error: unknown) => void;
     popup: AddressPopupController;
@@ -107,6 +110,7 @@
     }),
   );
   let activeSuggestionIndex = $state(-1);
+  let actionUnavailable = $state(false);
   let addressInput: HTMLInputElement | undefined = $state();
   let suggestionsListbox: HTMLDivElement | undefined = $state();
   let trust = $derived(
@@ -130,7 +134,8 @@
     popupState.phase !== "hidden" && popupState.phase !== "disposed",
   );
   let visuallyExposeStatus = $derived(
-    popupState.error !== null ||
+    actionUnavailable ||
+      popupState.error !== null ||
       popupState.phase === "submitting" ||
       currentSuggestions.snapshot.phase === "querying" ||
       currentSuggestions.snapshot.phase === "empty" ||
@@ -157,6 +162,7 @@
     popupState = props.popup.snapshot();
     return props.popup.subscribe((snapshot) => {
       popupState = snapshot;
+      actionUnavailable = false;
     });
   });
 
@@ -314,13 +320,19 @@
     if (event.key === "Enter") {
       event.preventDefault();
       event.stopPropagation();
+      if (handoffDisabled) return;
       try {
         const selected = results[activeSuggestionIndex];
         if (selected) {
           executeSuggestion(selected, event);
         } else {
           props.suggestions.cancel();
-          props.popup.submit();
+          props.popup.submit({
+            altKey: event.altKey || event.getModifierState("AltGraph"),
+            ctrlKey: event.ctrlKey,
+            metaKey: event.metaKey,
+            shiftKey: event.shiftKey,
+          });
         }
       } catch (error) {
         props.onFatalError(error);
@@ -361,6 +373,20 @@
     try {
       if (!props.onOpenNativeUrlbar()) {
         throw new Error("FENNEVIA_NATIVE_URLBAR_ACCESS_REJECTED");
+      }
+    } catch (error) {
+      props.onFatalError(error);
+    }
+  };
+
+  const handleQuickAction = async (action: UrlbarQuickAction) => {
+    if (handoffDisabled || !visible) return;
+    const revision = popupState.revision;
+    try {
+      const handled = await props.onQuickAction(action);
+      if (visible && popupState.revision === revision) {
+        actionUnavailable = !handled;
+        addressInput?.focus({ preventScroll: true });
       }
     } catch (error) {
       props.onFatalError(error);
@@ -419,6 +445,7 @@
   };
 
   const statusText = () => {
+    if (actionUnavailable) return t("address.actionUnavailable");
     if (popupState.error === "empty") {
       return t("address.empty");
     }
@@ -560,6 +587,12 @@
         type="text"
         value={popupState.draftValue}
       >
+      <PageActions
+        coverage={currentCoverage.snapshot}
+        disabled={handoffDisabled}
+        {localeId}
+        onAction={(action) => void handleQuickAction(action)}
+      />
     </div>
 
     <output
@@ -621,8 +654,13 @@
             {/if}
           </span>
           <span class="fennevia-address-popup__suggestion-meta">
-            <span class="fennevia-address-popup__suggestion-source">
-              {getUrlbarSuggestionSourceLabel(result.source, localeId)}
+            <span
+              class={[
+                "fennevia-address-popup__suggestion-source",
+                { "fennevia-address-popup__sponsored": result.sponsored },
+              ]}
+            >
+              {getUrlbarSuggestionSourceLabel(result, localeId)}
             </span>
             {#if result.heuristic}
               <span class="fennevia-address-popup__suggestion-badge">

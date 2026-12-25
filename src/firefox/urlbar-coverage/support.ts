@@ -281,6 +281,11 @@ export const snapshotsEqual = (
   left: UrlbarCoverageSnapshot,
   right: UrlbarCoverageSnapshot,
 ): boolean =>
+  left.bookmarked === right.bookmarked &&
+  left.quickActions?.length === right.quickActions?.length &&
+  (left.quickActions ?? []).every(
+    (action, index) => action === right.quickActions?.[index],
+  ) &&
   left.permissions.available === right.permissions.available &&
   left.permissions.hasPermissions === right.permissions.hasPermissions &&
   left.permissions.blocked.length === right.permissions.blocked.length &&

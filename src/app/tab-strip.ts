@@ -200,17 +200,42 @@ export function getTabAudioAction(
   return null;
 }
 
+export function isTabVisible(tab: TabSnapshot): boolean {
+  return (
+    !tab.group?.collapsed ||
+    tab.group.visible ||
+    tab.selected ||
+    tab.multiselected === true ||
+    tab.split?.active === true
+  );
+}
+
+// A native group occupies one contiguous run. Keep its header even when
+// every member is folded, and keep native indices for drag and move actions.
+export function tabGroupSizeAtStart(
+  tabs: readonly TabSnapshot[],
+  index: number,
+): number {
+  const group = tabs[index]?.group;
+  if (!group || tabs[index - 1]?.group?.id === group.id) return 0;
+  let end = index + 1;
+  while (tabs[end]?.group?.id === group.id) end++;
+  return end - index;
+}
+
 export function resolveRovingTabId(
   tabs: readonly TabSnapshot[],
   preferredTabId?: string | null,
 ): string | null {
   if (
     preferredTabId &&
-    tabs.some((candidate) => candidate.id === preferredTabId)
+    tabs.some((tab) => tab.id === preferredTabId && isTabVisible(tab))
   ) {
     return preferredTabId;
   }
-  return tabs.find((tab) => tab.selected)?.id ?? tabs[0]?.id ?? null;
+  return (
+    tabs.find((tab) => tab.selected)?.id ?? tabs.find(isTabVisible)?.id ?? null
+  );
 }
 
 export function findOpenedTabIds(
@@ -237,11 +262,12 @@ export function findCloseFocusTarget(
   tabs: readonly TabSnapshot[],
   tabId: string,
 ): string | null {
-  const index = tabs.findIndex((tab) => tab.id === tabId);
+  const visible = tabs.filter(isTabVisible);
+  const index = visible.findIndex((tab) => tab.id === tabId);
   if (index < 0) {
-    return resolveRovingTabId(tabs);
+    return resolveRovingTabId(visible);
   }
-  return tabs[index + 1]?.id ?? tabs[index - 1]?.id ?? null;
+  return visible[index + 1]?.id ?? visible[index - 1]?.id ?? null;
 }
 
 export function findTabMoveIndex(
@@ -249,13 +275,32 @@ export function findTabMoveIndex(
   tabId: string,
   delta: -1 | 1,
 ): number | null {
-  const index = tabs.findIndex((tab) => tab.id === tabId);
-  const tab = index < 0 ? undefined : tabs[index];
-  const neighbor = tab === undefined ? undefined : tabs[index + delta];
-  if (!tab || !neighbor || neighbor.pinned !== tab.pinned) {
-    return null;
+  return findTabGroupMoveIndex(tabs, [tabId], delta);
+}
+
+function sameSplit(left?: TabSnapshot, right?: TabSnapshot): boolean {
+  return (
+    !!left?.split &&
+    left.split.id === right?.split?.id &&
+    left.pinned === right.pinned
+  );
+}
+
+// Firefox moves an entire split, even when only one side is selected.
+function includeSplitPartners(
+  tabs: readonly TabSnapshot[],
+  selected: readonly TabSnapshot[],
+) {
+  const moving = new Set(selected);
+  for (let i = 1; i < tabs.length; i++) {
+    const left = tabs[i - 1];
+    const right = tabs[i];
+    if (sameSplit(left, right) && (moving.has(left) || moving.has(right))) {
+      moving.add(left);
+      moving.add(right);
+    }
   }
-  return index + delta;
+  return tabs.filter((tab) => moving.has(tab));
 }
 
 export type TabPointerAction =
@@ -329,6 +374,7 @@ export function isTabInDragGroup(
   }
   const handle = tabs.find((tab) => tab.id === draggingTabId);
   const tab = tabs.find((candidate) => candidate.id === tabId);
+  if (sameSplit(handle, tab)) return true;
   return Boolean(
     handle?.multiselected && tab?.multiselected && handle.pinned === tab.pinned,
   );
@@ -359,27 +405,29 @@ export function findTabGroupMoveIndex(
   if (moving.length !== movingIds.length || moving.length === 0) {
     return null;
   }
+  return stepMoveIndex(tabs, includeSplitPartners(tabs, moving), delta);
+}
+
+function stepMoveIndex(
+  tabs: readonly TabSnapshot[],
+  moving: readonly TabSnapshot[],
+  delta: -1 | 1,
+): number | null {
   const pinned = moving[0]?.pinned;
   if (moving.some((tab) => tab.pinned !== pinned)) {
     return null;
   }
-  const firstIndex = tabs.findIndex((tab) => tab.id === moving[0]?.id);
-  const lastIndex = tabs.findIndex((tab) => tab.id === moving.at(-1)?.id);
-  if (firstIndex < 0 || lastIndex < 0) {
+  const firstIndex = tabs.indexOf(moving[0]);
+  const lastIndex = tabs.indexOf(moving[moving.length - 1]);
+  if (lastIndex - firstIndex + 1 !== moving.length) {
     return null;
   }
-  const slice = tabs.slice(firstIndex, lastIndex + 1);
-  if (
-    slice.length !== moving.length ||
-    slice.some((tab) => !idSet.has(tab.id))
-  ) {
-    return null;
-  }
-  const neighbor = tabs[delta === 1 ? lastIndex + 1 : firstIndex - 1];
+  const edge = delta === 1 ? lastIndex + 1 : firstIndex - 1;
+  const neighbor = tabs[edge];
   if (!neighbor || neighbor.pinned !== pinned) {
     return null;
   }
-  return delta === 1 ? firstIndex + 1 : firstIndex - 1;
+  return firstIndex + delta * (sameSplit(neighbor, tabs[edge + delta]) ? 2 : 1);
 }
 
 export function resolveTabDropIndex(
@@ -414,6 +462,9 @@ export function resolveTabDropIndex(
     }
   }
 
+  if (sameSplit(tabs[insertBefore - 1], tabs[insertBefore])) {
+    insertBefore += insertBefore > draggingIndex ? 1 : -1;
+  }
   let targetIndex =
     insertBefore > draggingIndex ? insertBefore - 1 : insertBefore;
   const pinnedCount = tabs.filter((tab) => tab.pinned).length;
@@ -425,7 +476,9 @@ export function resolveTabDropIndex(
   } else {
     targetIndex = Math.min(Math.max(targetIndex, pinnedCount), tabs.length - 1);
   }
-  return targetIndex === draggingIndex ? null : targetIndex;
+  return targetIndex === draggingIndex || sameSplit(dragging, tabs[targetIndex])
+    ? null
+    : targetIndex;
 }
 
 export function resolveTabDropPreview(
@@ -540,6 +593,10 @@ export function resolveExternalTabDropIndex(
     }
   }
 
+  if (sameSplit(tabs[insertBefore - 1], tabs[insertBefore])) {
+    const center = (itemMids[insertBefore - 1] + itemMids[insertBefore]) / 2;
+    insertBefore += pointerY < center ? -1 : 1;
+  }
   const pinnedCount = tabs.filter((tab) => tab.pinned).length;
   return pinned
     ? Math.min(Math.max(insertBefore, 0), pinnedCount)
@@ -604,12 +661,10 @@ export function getTabStripKeyAction(
     getModifierState?: (key: string) => boolean;
   }>,
 ): TabStripKeyAction | null {
-  const currentIndex = tabs.findIndex((tab) => tab.id === currentTabId);
-  if (currentIndex < 0 || tabs.length === 0) {
-    return null;
-  }
-
   if (modifiers?.altKey) return null;
+  const visible = tabs.filter(isTabVisible);
+  const currentIndex = visible.findIndex((tab) => tab.id === currentTabId);
+  if (currentIndex < 0) return null;
   const accelerator = modifiers && hasAccelModifier(modifiers);
   const previous = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
   const next = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
@@ -617,25 +672,34 @@ export function getTabStripKeyAction(
   const delta =
     orientation === "horizontal" && direction === "rtl" ? -step : step;
   if (modifiers?.shiftKey) {
-    if (!delta) return null;
+    const boundary = key === "Home" || key === "End";
+    if (!delta && !(accelerator && boundary)) return null;
     if (!accelerator) {
-      const target = tabs[currentIndex + delta];
+      const target = visible[currentIndex + delta];
       return target ? Object.freeze({ tabId: target.id, type: "range" }) : null;
     }
-    const current = tabs[currentIndex];
-    const moving = current.multiselected
-      ? tabs
-          .filter((tab) => tab.multiselected && tab.pinned === current.pinned)
-          .map((tab) => tab.id)
-      : [currentTabId];
-    const stepDirection = delta > 0 ? 1 : -1;
-    const targetIndex =
-      moving.length > 1
-        ? findTabGroupMoveIndex(tabs, moving, stepDirection)
-        : findTabMoveIndex(tabs, currentTabId, stepDirection);
+    const current = visible[currentIndex];
+    const selected = current.multiselected
+      ? tabs.filter((tab) => tab.multiselected && tab.pinned === current.pinned)
+      : [current];
+    const moving = includeSplitPartners(tabs, selected);
+    const tabId = current.multiselected ? selected[0].id : moving[0].id;
+    if (boundary) {
+      const pinned = tabs.filter((tab) => tab.pinned).length;
+      const start = current.pinned ? 0 : pinned;
+      const end = current.pinned ? pinned : tabs.length;
+      const targetIndex = key === "Home" ? start : end - moving.length;
+      // A non-contiguous selection may already touch the boundary without
+      // occupying the requested block. Only a complete match is a no-op.
+      if (moving.every((tab, offset) => tabs[targetIndex + offset] === tab)) {
+        return null;
+      }
+      return Object.freeze({ type: "move", tabId, targetIndex });
+    }
+    const targetIndex = stepMoveIndex(tabs, moving, delta > 0 ? 1 : -1);
     return targetIndex === null
       ? null
-      : Object.freeze({ type: "move", tabId: moving[0], targetIndex });
+      : Object.freeze({ type: "move", tabId, targetIndex });
   }
   if (accelerator) {
     return key === " "
@@ -653,11 +717,11 @@ export function getTabStripKeyAction(
   if (key === "Home") {
     targetIndex = 0;
   } else if (key === "End") {
-    targetIndex = tabs.length - 1;
+    targetIndex = visible.length - 1;
   } else if (delta) {
-    targetIndex = (currentIndex + delta + tabs.length) % tabs.length;
+    targetIndex = (currentIndex + delta + visible.length) % visible.length;
   }
 
-  const target = targetIndex === undefined ? undefined : tabs[targetIndex];
+  const target = targetIndex === undefined ? undefined : visible[targetIndex];
   return target ? Object.freeze({ tabId: target.id, type: "select" }) : null;
 }

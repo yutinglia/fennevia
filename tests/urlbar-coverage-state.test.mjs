@@ -23,6 +23,10 @@ function createBridge() {
   let snapshot = initialSnapshot;
   return {
     bridge: Object.freeze({
+      async invokeQuickAction(action) {
+        calls.push(action);
+        return true;
+      },
       openNativeUrlbar() {
         calls.push("open-native-urlbar");
         return true;
@@ -115,6 +119,79 @@ test("Urlbar coverage state copies only fixed ordinary indicators", () => {
         },
       }),
     /FENNEVIA_URLBAR_COVERAGE_SNAPSHOT_INVALID/u,
+  );
+});
+
+test("quick action snapshots contain only closed availability values and optional star state", () => {
+  const raw = {
+    ...initialSnapshot,
+    quickActions: ["bookmark", "search-tabs"],
+    bookmarked: false,
+    nativeOwner: {},
+    title: "SENSITIVE_FIXTURE",
+  };
+  const state = createBrowserUrlbarCoverageState(raw);
+  raw.quickActions.length = 0;
+  assert.deepEqual(state.snapshot.quickActions, ["bookmark", "search-tabs"]);
+  assert.equal(state.snapshot.bookmarked, false);
+  assert.ok(Object.isFrozen(state.snapshot.quickActions));
+  assert.doesNotMatch(
+    JSON.stringify(state.snapshot),
+    /SENSITIVE_FIXTURE|nativeOwner/u,
+  );
+  for (const invalid of [
+    { quickActions: ["unknown"] },
+    { quickActions: Array(1) },
+    { quickActions: ["bookmark", "bookmark"] },
+    { quickActions: ["search-tabs"], bookmarked: true },
+    { quickActions: ["bookmark"], bookmarked: 1 },
+  ]) {
+    assert.throws(
+      () =>
+        createBrowserUrlbarCoverageState({ ...initialSnapshot, ...invalid }),
+      /FENNEVIA_URLBAR_COVERAGE_SNAPSHOT_INVALID/u,
+    );
+  }
+});
+
+test("quick actions reject unknown, unavailable, malformed, and post-disposal operations", async () => {
+  const fixture = createBridge();
+  assert.throws(
+    () =>
+      createBrowserUrlbarCoverageStateAdapter({
+        ...fixture.bridge,
+        invokeQuickAction: undefined,
+      }),
+    /FENNEVIA_URLBAR_COVERAGE_BRIDGE_INVALID/u,
+  );
+  const adapter = createBrowserUrlbarCoverageStateAdapter(fixture.bridge);
+  try {
+    assert.equal(await adapter.invokeQuickAction("copy-clean-link"), false);
+    await assert.rejects(
+      adapter.invokeQuickAction("Browser:CopyTabURL"),
+      /FENNEVIA_URLBAR_QUICK_ACTION_INVALID/u,
+    );
+    fixture.emit({ ...initialSnapshot, quickActions: ["copy-clean-link"] }, 1);
+    assert.equal(await adapter.invokeQuickAction("copy-clean-link"), true);
+    assert.deepEqual(fixture.calls, ["copy-clean-link"]);
+    const other = createBrowserUrlbarCoverageStateAdapter({
+      ...fixture.bridge,
+      invokeQuickAction: async () => ({ ok: true }),
+    });
+    try {
+      await assert.rejects(
+        other.invokeQuickAction("copy-clean-link"),
+        /FENNEVIA_URLBAR_QUICK_ACTION_RESULT_INVALID/u,
+      );
+    } finally {
+      other.dispose();
+    }
+  } finally {
+    adapter.dispose();
+  }
+  await assert.rejects(
+    adapter.invokeQuickAction("copy-clean-link"),
+    /FENNEVIA_URLBAR_COVERAGE_DISPOSED/u,
   );
 });
 

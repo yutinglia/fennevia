@@ -7,6 +7,7 @@ import {
   maximumUrlbarSuggestionTitleLength,
   reduceBrowserUrlbarSuggestionsState,
 } from "../src/app/urlbar-suggestions-state.ts";
+import { getUrlbarSuggestionSourceLabel } from "../src/shell/urlbar-suggestions-labels.ts";
 
 const initialSnapshot = Object.freeze({
   available: true,
@@ -19,6 +20,7 @@ const initialSnapshot = Object.freeze({
       heuristic: true,
       icon: "chrome://global/skin/icons/search-glass.svg",
       source: "search",
+      sponsored: false,
       title: "Firefox-owned suggestion",
       token: "urlbar-result-registry-1-handle-1",
       type: "search",
@@ -88,6 +90,7 @@ test("Urlbar suggestions state copies only bounded closed result data", () => {
     "heuristic",
     "icon",
     "source",
+    "sponsored",
     "title",
     "token",
     "type",
@@ -135,6 +138,26 @@ test("Urlbar suggestions state copies only bounded closed result data", () => {
       }),
     /FENNEVIA_URLBAR_SUGGESTIONS_SNAPSHOT_INVALID/u,
   );
+});
+
+test("suggestions require a boolean sponsorship flag and label it ahead of the source", () => {
+  const [ordinary] = initialSnapshot.results;
+  const withFlag = (sponsored) =>
+    createBrowserUrlbarSuggestionsState({
+      ...initialSnapshot,
+      results: [{ ...ordinary, sponsored }],
+    });
+  for (const invalid of [undefined, null, 1, "true", {}]) {
+    assert.throws(
+      () => withFlag(invalid),
+      /FENNEVIA_URLBAR_SUGGESTIONS_RESULT_INVALID/u,
+    );
+  }
+  const [result] = withFlag(true).snapshot.results;
+  assert.equal(result.sponsored, true);
+  assert.equal(getUrlbarSuggestionSourceLabel(result, "en"), "Sponsored");
+  assert.equal(getUrlbarSuggestionSourceLabel(result, "zh-Hant"), "贊助內容");
+  assert.equal(getUrlbarSuggestionSourceLabel(ordinary, "en"), "Search");
 });
 
 test("Urlbar suggestions reducer rejects malformed events and ignores stale revisions", () => {

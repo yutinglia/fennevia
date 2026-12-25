@@ -4583,3 +4583,24 @@ Node-compatible standard library imports remain supported by Bun.
 The [dependency review](dependency-reviews/bun-1.5.0.md) records the
 Windows shims and the checks required on upgrades. Prior release evidence
 continues to describe the toolchain used for those artifacts.
+
+## ADR-102: Firefox-owned page and tab actions
+
+Accepted 2026-12-26 with explicit project-owner approval of the additional
+window-local fields and operations in [the security policy](security-and-privacy.md#7-user-derived-frontend-data).
+
+The shell hid several useful shortcuts and rendered grouped or paired tabs
+as unrelated rows. Project only bounded group text and predefined color,
+collapse and visibility, split pairing and focus, bookmarked and sponsored
+flags, and action availability. Reuse window-scoped opaque handles and
+recheck the native owner on invocation. Omit actions when the required
+owner or state is absent. No additional data leaves the owning window.
+
+Let Firefox handle modified Enter, page bookmarking, link cleaning and
+copy, tab search, session history and split creation. The strip toggles
+existing groups and selects or separates native panes. Firefox still owns
+group editing, persistence, history data, clipboard policy, VPN status and
+all prompts. The full native controls and fail-open path remain available.
+This narrows the earlier deferral of group and split support. A separate
+group manager, session mirror and new external drag formats remain out of
+scope. See the [source and live checks](research/firefox-162-native-workflows.md).

@@ -32,15 +32,18 @@
     getTabAudioAction,
     getTabStripKeyAction,
     countMultiSelectedTabs,
+    hasAccelModifier,
     hasTabDetachIntent,
     isDraggedTabMissing,
     isCollapsedDragMember,
     isTabInDragGroup,
+    isTabVisible,
     newTabHighlightDurationMs,
     resolveRovingTabId,
     resolveTabPointerAction,
     resolveExternalTabDragShift,
     resolveTabDragShift,
+    tabGroupSizeAtStart,
     type TabDropPreview,
     type TabDragScreenPoint,
     type TabPointerAction,
@@ -54,6 +57,7 @@
   } from "./tab-drag-geometry";
   import { createTabFocus } from "./tab-focus";
   import { createTabDragAutoScroller } from "./tab-drag-autoscroll";
+  import TabGroupHeader from "./TabGroupHeader.svelte";
 
   type Props = Readonly<{
     edge: EdgeName;
@@ -97,6 +101,7 @@
       : externalDrag.count,
   );
   let dragTargetIndex: number | null = $state(null);
+  let draggedTabSize: number | null = $state(null);
   let draggedTabTranslateY: number | null = $state(null);
   let dropPreview: TabDropPreview = $state(null);
   let dropMarkerTop: number | null = $state(null);
@@ -143,6 +148,38 @@
   const primaryPointerCoordinate = (event: DragEvent): number =>
     props.orientation === "row" ? event.clientX : event.clientY;
 
+  const dragShift = (tab: TabSnapshot, index: number) => {
+    if (externalDrag) {
+      return tab.pinned === externalDrag.pinned
+        ? resolveExternalTabDragShift(currentTabs.tabs, dragTargetIndex, index)
+        : null;
+    }
+    return draggingTabId
+      ? resolveTabDragShift(
+          currentTabs.tabs,
+          draggingTabId,
+          dragTargetIndex,
+          index,
+        )
+      : null;
+  };
+
+  const groupLabel = (group: NonNullable<TabSnapshot["group"]>) =>
+    group.label.trim() || t("tab.groupUnnamed");
+
+  const tabName = (tab: TabSnapshot, index: number) => {
+    const parts = [
+      getTabAccessibleName(tab, index, currentTabs.tabs.length, tabLabels),
+    ];
+    if (tab.group)
+      parts.push(t("tab.groupLabel", { label: groupLabel(tab.group) }));
+    if (tab.split) {
+      parts.push(t("tab.splitPosition", { position: tab.split.side + 1 }));
+      if (tab.split.active) parts.push(t("tab.splitActive"));
+    }
+    return parts.join(", ");
+  };
+
   const getAudioIconName = (
     action: "mute" | "resume-media" | "unmute",
   ): FirefoxIconName =>
@@ -164,6 +201,7 @@
     undefined;
   const {
     registerTabButton,
+    hasTabFocus,
     focusTab,
     scrollTab,
     cancelDelayedFocus,
@@ -193,11 +231,29 @@
       const sourceTabLeftWindow =
         sourceDragId !== null &&
         isDraggedTabMissing(nextState.tabs, draggingTabId);
+      // Only move real keyboard focus when its row disappears into a group.
+      // A disclosure button or a control outside the strip retains focus.
+      const focusHidden =
+        rovingTabId &&
+        nextState.tabs.some(
+          (tab) => tab.id === rovingTabId && !isTabVisible(tab),
+        ) &&
+        hasTabFocus(rovingTabId);
       currentTabs = nextState;
       rovingTabId = resolveRovingTabId(nextState.tabs, rovingTabId);
       if (sourceTabLeftWindow) {
         clearTabDrag();
         reportAsyncError(tick().then(releaseSurfaceFocus));
+      } else if (
+        sourceDragId &&
+        nextState.tabs.some(
+          (tab) => tab.id === draggingTabId && !isTabVisible(tab),
+        )
+      ) {
+        endSourceDrag(undefined, true);
+      } else if (focusHidden) {
+        cancelDelayedFocus();
+        reportAsyncError(focusTab(rovingTabId));
       }
       if (openedTabIds.length > 0) {
         reportAsyncError(revealOpenedTabs(openedTabIds));
@@ -462,6 +518,28 @@
     reportAsyncError(focusTab(tab.id));
   };
 
+  const changeOrganization = (
+    event: MouseEvent,
+    tab: TabSnapshot,
+    action: "toggleGroup" | "unsplit",
+  ) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    cancelDelayedFocus();
+    const pointer = pointerInteractionFromMouseEvent(event);
+    try {
+      props.tabs[action](tab.id);
+    } catch (error) {
+      props.onFatalError(error);
+      return;
+    }
+    if (pointer) {
+      reportAsyncError(restorePointerInteractionAfterMutation(pointer));
+    } else if (action === "unsplit") {
+      reportAsyncError(focusTab(resolveRovingTabId(currentTabs.tabs, tab.id)));
+    }
+  };
+
   const announceTabMove = (tabId: string, targetIndex: number) => {
     const tab = currentTabs.tabs.find((candidate) => candidate.id === tabId);
     if (!tab) {
@@ -483,7 +561,19 @@
       props.orientation === "row" ? "horizontal" : "vertical",
       event,
     );
-    if (!action) return;
+    if (!action) {
+      // At a partition boundary, do not let Firefox move a different tab.
+      if (
+        (event.key === "Home" || event.key === "End") &&
+        event.shiftKey &&
+        !event.altKey &&
+        hasAccelModifier(event)
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     if (action.type === "close") {
@@ -511,7 +601,13 @@
       return;
     }
     // Move the group by its first tab, but keep focus on the initiating tab.
-    reportAsyncError(focusTab(action.type === "move" ? tabId : action.tabId));
+    reportAsyncError(
+      focusTab(
+        action.type === "move"
+          ? resolveRovingTabId(currentTabs.tabs, tabId)
+          : action.tabId,
+      ),
+    );
   };
 
   const handleTabAuxClick = (event: MouseEvent, tabId: string) => {
@@ -580,6 +676,7 @@
 
   function clearTabDrag(retainPointer = false) {
     pendingPinnedPartitionDragId = null;
+    draggedTabSize = null;
     draggingTabId = null;
     sourceDragId = null;
     sourceDragOrigin = null;
@@ -685,6 +782,8 @@
           : null;
       if (dragImage instanceof HTMLElement) {
         const bounds = dragImage.getBoundingClientRect();
+        draggedTabSize =
+          props.orientation === "row" ? bounds.width : bounds.height;
         transfer.setDragImage(
           dragImage,
           Math.min(bounds.width, Math.max(0, event.clientX - bounds.left)),
@@ -1206,6 +1305,9 @@
     ondragover={handleTabListDragOver}
     ondrop={handleTabListDrop}
     role="tablist"
+    style:--fennevia-tab-drag-size={draggedTabSize === null
+      ? undefined
+      : `${draggedTabSize}px`}
     tabindex="-1"
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
@@ -1231,31 +1333,21 @@
           ? true
           : undefined}
         data-fennevia-dragging={isDraggedTab}
-        data-fennevia-drag-shift={externalDrag
-          ? tab.pinned === externalDrag.pinned
-            ? (resolveExternalTabDragShift(
-                currentTabs.tabs,
-                dragTargetIndex,
-                index,
-              ) ?? undefined)
-            : undefined
-          : draggingTabId
-            ? (resolveTabDragShift(
-                currentTabs.tabs,
-                draggingTabId,
-                dragTargetIndex,
-                index,
-              ) ?? undefined)
-            : undefined}
+        data-fennevia-drag-shift={dragShift(tab, index)}
         data-fennevia-drop-preview={dropPreview?.index === index
           ? dropPreview.position
           : undefined}
+        data-fennevia-group-color={tab.group?.color}
         data-fennevia-just-opened={highlightedTabIds.includes(tab.id)}
         data-fennevia-loading={tab.loading}
         data-fennevia-picture-in-picture={tab.pictureInPicture === true}
         data-fennevia-multiselected={tab.multiselected === true}
         data-fennevia-pinned={tab.pinned}
         data-fennevia-selected={tab.selected}
+        data-fennevia-split-active={tab.split?.active}
+        data-fennevia-split-position={tab.split
+          ? tab.split.side + 1
+          : undefined}
         data-fennevia-tab-item=""
         onauxclick={(event) => handleTabAuxClick(event, tab.id)}
         oncontextmenu={(event) => handleTabContextMenu(event, tab.id)}
@@ -1276,14 +1368,9 @@
           {@attach fromAction(registerTabButton, () => tab.id)}
           aria-busy={tab.loading}
           aria-keyshortcuts={props.orientation === "row"
-            ? "Control+Shift+ArrowLeft Control+Shift+ArrowRight"
-            : "Control+Shift+ArrowUp Control+Shift+ArrowDown"}
-          aria-label={getTabAccessibleName(
-            tab,
-            index,
-            currentTabs.tabs.length,
-            tabLabels,
-          )}
+            ? "Control+Shift+ArrowLeft Control+Shift+ArrowRight Control+Shift+Home Control+Shift+End"
+            : "Control+Shift+ArrowUp Control+Shift+ArrowDown Control+Shift+Home Control+Shift+End"}
+          aria-label={tabName(tab, index)}
           aria-selected={tab.selected || tab.multiselected === true}
           class="fennevia-tab-strip__tab"
           data-fennevia-tab=""
@@ -1351,6 +1438,20 @@
           {/if}
         </button>
 
+        {#if tab.split?.canUnsplit}
+          <button
+            aria-label={`${t("tab.unsplit")}, ${getDisplayTabTitle(tab, tabLabels)}`}
+            class="fennevia-control fennevia-tab-strip__split"
+            data-fennevia-action="unsplit-tab"
+            onclick={(event) => changeOrganization(event, tab, "unsplit")}
+            tabindex={rovingTabId === tab.id ? 0 : -1}
+            title={t("tab.unsplit")}
+            type="button"
+          ></button>
+        {:else if tab.split}
+          <span aria-hidden="true" class="fennevia-tab-strip__split"></span>
+        {/if}
+
         {#if audioAction}
           <button
             aria-label={getTabActionAccessibleName(audioAction, tab, tabLabels)}
@@ -1415,6 +1516,23 @@
       </div>
     {/snippet}
 
+    {#snippet renderEntry(tab: TabSnapshot, index: number)}
+      {const count = $derived(tabGroupSizeAtStart(currentTabs.tabs, index))}
+      {#if tab.group && count}
+        <TabGroupHeader
+          {count}
+          shift={dragShift(tab, index)}
+          group={tab.group}
+          label={groupLabel(tab.group)}
+          localeId={props.localeId}
+          onToggle={(event) => changeOrganization(event, tab, "toggleGroup")}
+        />
+      {/if}
+      {#if isTabVisible(tab)}
+        {@render renderTab(tab, index)}
+      {/if}
+    {/snippet}
+
     {#if pinnedTabEntries.length > 0 || externalDrag?.pinned === true}
       <div
         aria-label={t("tab.pinnedCount", {
@@ -1437,7 +1555,7 @@
           role="presentation"
         >
           {#each pinnedTabEntries as entry (entry.tab.id)}
-            {@render renderTab(entry.tab, entry.index)}
+            {@render renderEntry(entry.tab, entry.index)}
           {/each}
           {#if externalDrag?.pinned === true && dragTargetIndex !== null}
             <span
@@ -1462,7 +1580,7 @@
       role="presentation"
     >
       {#each regularTabEntries as entry (entry.tab.id)}
-        {@render renderTab(entry.tab, entry.index)}
+        {@render renderEntry(entry.tab, entry.index)}
       {/each}
       {#if externalDrag?.pinned === false && dragTargetIndex !== null}
         <span

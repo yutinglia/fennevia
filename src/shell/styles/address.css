@@ -261,6 +261,59 @@
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 22%, transparent);
 }
 
+#fennevia-shell-frame-host
+  .fennevia-address-popup__field-shell:has(
+    .fennevia-address-popup__page-actions
+  ) {
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  padding-inline-end: 6px;
+}
+
+#fennevia-shell-frame-host .fennevia-address-popup__page-actions {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 2px;
+  padding-inline-start: var(--fennevia-space-2);
+  border-inline-start: 1px solid var(--fennevia-glass-separator);
+}
+
+#fennevia-shell-frame-host .fennevia-address-popup__page-action {
+  display: grid;
+  place-items: center;
+  min-inline-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  color: var(--fennevia-glass-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-address-popup__page-action:is(:hover, :focus-visible),
+#fennevia-shell-frame-host
+  .fennevia-address-popup__page-action
+  [data-fennevia-firefox-icon="bookmark-item"] {
+  color: var(--fennevia-focus-color);
+}
+
+@media (max-width: 480px) {
+  #fennevia-shell-frame-host
+    .fennevia-address-popup__field-shell:has(
+      .fennevia-address-popup__page-actions
+    ) {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+
+  #fennevia-shell-frame-host .fennevia-address-popup__page-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--fennevia-glass-separator);
+    padding: var(--fennevia-space-1) 0;
+  }
+}
+
 #fennevia-shell-frame-host .fennevia-address-popup__field-shell:focus-within {
   border-color: var(--fennevia-focus-color);
   box-shadow:
@@ -447,6 +500,14 @@
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#fennevia-shell-frame-host .fennevia-address-popup__sponsored {
+  color: var(--fennevia-glass-text);
+  font-weight: 650;
+  font-size: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 #fennevia-shell-frame-host .fennevia-address-popup__suggestion-badge {

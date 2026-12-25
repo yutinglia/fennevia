@@ -427,6 +427,12 @@ path. ADR-035 and contract/static tests own this exception.
 
 ## 7. User-derived frontend data
 
+On 2026-12-26 the project owner explicitly approved the narrow additions
+in §§7.1–7.5 for [ADR-102](architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions).
+They apply only in the owning window, including private windows. Fennevia
+must not persist, transmit, log or include these values in diagnostics.
+Firefox retains its own bookmark, session, clipboard and history policies.
+
 ### 7.1 Tabs — implemented
 
 The tabs bridge/application/UI may expose:
@@ -439,7 +445,12 @@ The tabs bridge/application/UI may expose:
 - optional closed sharing enum (`camera` / `microphone` / `screen`);
 - optional attention, picture-in-picture, and crashed booleans;
 - optional container `{ color, label }` where `color` is a closed Firefox
-  identity color name and `label` is at most 80 text characters.
+  identity color name and `label` is at most 80 text characters;
+- optional group with a window-local opaque handle, text label bounded to
+  80 UTF-16 code units, allowlisted Firefox color, collapsed state, tab
+  visibility and toggle availability;
+- optional split pair with a window-local opaque handle, side (0 or 1),
+  active-pane flag and availability of the native unsplit operation.
 
 Rules:
 
@@ -453,6 +464,11 @@ Rules:
 - `referrerpolicy="no-referrer"` is used;
 - image load failure removes/hides the value;
 - native tab handles stay in the bridge registry;
+- render group labels as text or accessible names only. Use only fixed
+  color tokens for styling. Keep native wrappers and IDs in the bridge.
+  Revalidate membership on toggle or unsplit and release stale handles.
+  Selecting a pane uses ordinary tab selection. No group or split metadata
+  is added to drag data, cross-window transfers or settings;
 - new-tab action accepts no arbitrary URL;
 - stale/foreign/disposed IDs fail before native access;
 - container labels follow the title rule: shown as text/accessible name, never
@@ -579,6 +595,10 @@ Rules:
 - accepted input is assigned to the current native Urlbar and submitted through
   `gURLBar.handleCommand()`, leaving fixup, ordinary search, principal,
   disposition, and telemetry policy with Firefox;
+- for Enter without a selected suggestion, only Alt, Ctrl, Meta and Shift
+  booleans accompany the draft. The bridge constructs an Enter event for
+  the native command argument without dispatching it. Composition and result
+  selection remain separate;
 - custom `Ctrl+L` cancellation occurs only when the healthy popup accepts the
   request; otherwise Firefox's retained native command proceeds;
 - connection and protection labels derive only from fixed enum mappings of
@@ -612,9 +632,11 @@ Only these ordinary values cross the bridge:
 - permission availability and generic `hasPermissions` booleans;
 - four fixed active-sharing enums;
 - fifteen fixed blocked-permission enums;
-- fixed current Urlbar-item availability enums; and
+- fixed current Urlbar-item availability enums;
 - one generic extension-action and one generic unknown-native-action presence
-  enum.
+  enum;
+- optional current-page `bookmarked` boolean and the available subset of
+  `bookmark`, `copy-clean-link`, `search-tabs` and `split-view`.
 
 URLs, origins, principals, certificates, permission records/scopes, policy or
 private markers, extension IDs/names/icons/objects, page-action IDs/commands,
@@ -634,12 +656,22 @@ data.
 The detailed popup renders fixed project labels from the bundled en / zh-Hant
 catalogs (ADR-052). It still does not receive Firefox Fluent labels across the
 bridge, synthesize native clicks, or expose permission/security mutation.
-Its one native-access action
+The full native address bar action
 closes the project popup and calls the current window's `openLocation()` so
 Firefox retains suggestions, providers, one-offs, extension actions, prompts,
 and identity/trust/protections/permission/action panels. Missing capability,
 observer/subscriber/component failure, malformed state, or handoff failure
 uses the existing typed value-free fail-open path.
+
+Quick actions require a trusted activation and a fresh check of the active
+window, selected tab and native command. Omit unavailable actions. Bookmark
+and copy target the committed page only, even with an edited draft. Firefox
+owns the bookmark editor and its anchor, parameter stripping and clipboard
+write. Fennevia never reads clipboard contents or builds a link. Search
+requires the owning window to be Firefox's top browser window. Split creation
+honors the native preference and tab eligibility. Only a fixed action and
+success flag are exchanged. No draft, bookmark record or command ID is an
+argument from the UI.
 
 The observer is disconnected and subscribers/window references are released
 exactly once on rollback, unmount, fallback, window close, or runtime stop.
@@ -658,7 +690,7 @@ manager; it creates no Fennevia search engine, provider, ranking model, history
 index, suggestion service, telemetry, or network request.
 
 The bridge publishes at most 20 immutable rows. Each row contains only a closed
-type/source enum, heuristic boolean, direct/native execution enum, title up to
+type/source enum, heuristic and sponsored booleans, direct/native execution enum, title up to
 512 code units, description up to 1,024, source-validated icon reference up to
 2,048, and opaque token up to 160. Allowed icons are current local Firefox or
 extension schemes (`chrome:`, `resource:`, `moz-extension:`, `page-icon:`, and
@@ -666,6 +698,10 @@ extension schemes (`chrome:`, `resource:`, `moz-extension:`, `page-icon:`, and
 SVG-data, CSS interpolation, arbitrary attributes, provider names, and raw
 payload serialization are rejected. Titles and descriptions render only as
 Svelte text; icon references are assigned only to an image `src` property.
+
+Only Firefox's explicit sponsored flag enables the localized disclosure.
+Switch-to-tab rows follow Firefox's exception. Advertiser metadata and
+reporting endpoints stay native. Fennevia sends no impression or click report.
 
 Native results, URLs as navigation authority, payload objects, engines,
 controllers, browsers, windows, events, principals, and query contexts never
@@ -722,7 +758,7 @@ run. See `docs/research/firefox-153-154-native-urlbar-suggestions.md` and
 Each managed window owns one `browser-tools` Firefox controller and one ordinary
 application adapter. The controller validates twenty required current
 capabilities and one optional translations owner while native UI is visible,
-and accepts only ten fixed actions:
+and accepts ten fixed asynchronous actions:
 site information, protections, site permissions, native Downloads, Unified
 Extensions, built-in full-page translation, application menu, Settings, native
 customization mode, and complete original-toolbar access. Every action
@@ -734,6 +770,14 @@ only the complete-toolbar action still requests reversible navbar reveal. The
 default Top row includes `show-downloads`. Users can also place
 `show-translate`. The application menu and fail-open retain access to
 native chrome without dedicated original-toolbar or native-customize buttons.
+
+Back and Forward also accept a trusted, uncancelled context-menu event on
+their own project button. The synchronous handoff uses its screen position
+only to open this window's native `backForwardMenu`. Firefox supplies all
+entries, navigation and dismissal. No history entry or index is read by
+Fennevia. Release the popup hold on cancellation, hide or teardown.
+The VPN widget uses a neutral shield. Its static artwork conveys no
+connection state and the Firefox panel remains authoritative.
 
 Only ten availability booleans, the fixed action/result values, an optional
 host and transient initiating event for popup actions, and a privacy-safe
@@ -1018,6 +1062,10 @@ logs, or persistence. Per-edge popup holds and document/window listeners exist
 only while a menu is open and are removed on every close or disposal path.
 
 ### 7.6 Bookmarks — implemented #14
+
+The custom bookmark list remains read-only. The current-page shortcut in
+§7.3 delegates editing directly to Firefox and adds no Places write API to
+this controller.
 
 The Places controller is per window and holds native modules, records, GUIDs,
 URL objects, observers, node-like opening values, and the owner window only in

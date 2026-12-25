@@ -46,6 +46,14 @@ export type BlockedPermissionIndicatorKind =
 export type SharingIndicatorKind = (typeof sharingIndicatorKinds)[number];
 export type UrlbarItemKind = (typeof urlbarItemKinds)[number];
 
+export const urlbarQuickActions = Object.freeze([
+  "bookmark",
+  "search-tabs",
+  "copy-clean-link",
+  "split-view",
+] as const);
+export type UrlbarQuickAction = (typeof urlbarQuickActions)[number];
+
 export type SitePermissionIndicatorsSnapshot = Readonly<{
   available: boolean;
   blocked: readonly BlockedPermissionIndicatorKind[];
@@ -54,8 +62,10 @@ export type SitePermissionIndicatorsSnapshot = Readonly<{
 }>;
 
 export type UrlbarCoverageSnapshot = Readonly<{
+  bookmarked?: boolean;
   items: readonly UrlbarItemKind[];
   permissions: SitePermissionIndicatorsSnapshot;
+  quickActions?: readonly UrlbarQuickAction[];
 }>;
 
 export type UrlbarCoverageStateEvent = Readonly<{
@@ -65,6 +75,7 @@ export type UrlbarCoverageStateEvent = Readonly<{
 }>;
 
 export type BrowserUrlbarCoverageBridge = Readonly<{
+  invokeQuickAction: (action: UrlbarQuickAction) => Promise<boolean>;
   openNativeUrlbar: () => boolean;
   snapshot: () => UrlbarCoverageSnapshot;
   subscribe: (
@@ -79,6 +90,7 @@ export type BrowserUrlbarCoverageState = Readonly<{
 
 export type BrowserUrlbarCoverageStateAdapter = Readonly<{
   dispose: () => boolean;
+  invokeQuickAction: (action: UrlbarQuickAction) => Promise<boolean>;
   openNativeUrlbar: () => boolean;
   snapshot: () => BrowserUrlbarCoverageState;
   status: () => Readonly<{
@@ -96,6 +108,7 @@ const blockedPermissionIndicatorKindSet = new Set(
 );
 const sharingIndicatorKindSet = new Set(sharingIndicatorKinds);
 const urlbarItemKindSet = new Set(urlbarItemKinds);
+const quickActionSet = new Set(urlbarQuickActions);
 
 function createUrlbarCoverageStateError(code: string): Error {
   const error = new Error(code);
@@ -111,16 +124,18 @@ function copyUniqueKinds<T extends string>(
   candidate: readonly T[],
   allowed: ReadonlySet<T>,
 ): readonly T[] {
+  // Validate the actual copy, including any holes a sparse array contained.
+  const values = Array.isArray(candidate) ? [...candidate] : null;
   if (
-    !Array.isArray(candidate) ||
-    candidate.some((value) => !allowed.has(value)) ||
-    new Set(candidate).size !== candidate.length
+    !values ||
+    values.some((value) => !allowed.has(value)) ||
+    new Set(values).size !== values.length
   ) {
     throw createUrlbarCoverageStateError(
       "FENNEVIA_URLBAR_COVERAGE_SNAPSHOT_INVALID",
     );
   }
-  return Object.freeze([...candidate]);
+  return Object.freeze(values);
 }
 
 export function copyUrlbarCoverageSnapshot(
@@ -129,6 +144,8 @@ export function copyUrlbarCoverageSnapshot(
   if (
     !candidate ||
     typeof candidate !== "object" ||
+    (candidate.bookmarked !== undefined &&
+      typeof candidate.bookmarked !== "boolean") ||
     !candidate.permissions ||
     typeof candidate.permissions !== "object" ||
     typeof candidate.permissions.available !== "boolean" ||
@@ -167,9 +184,25 @@ export function copyUrlbarCoverageSnapshot(
     );
   }
 
+  const quickActions =
+    candidate.quickActions === undefined
+      ? undefined
+      : copyUniqueKinds(candidate.quickActions, quickActionSet);
+  if (
+    candidate.bookmarked !== undefined &&
+    !quickActions?.includes("bookmark")
+  ) {
+    throw createUrlbarCoverageStateError(
+      "FENNEVIA_URLBAR_COVERAGE_SNAPSHOT_INVALID",
+    );
+  }
   return Object.freeze({
+    ...(candidate.bookmarked === undefined
+      ? {}
+      : { bookmarked: candidate.bookmarked }),
     items: copyUniqueKinds(candidate.items, urlbarItemKindSet),
     permissions,
+    ...(quickActions ? { quickActions } : {}),
   });
 }
 
@@ -213,6 +246,7 @@ export function createBrowserUrlbarCoverageStateAdapter(
   if (
     !bridge ||
     typeof bridge !== "object" ||
+    typeof bridge.invokeQuickAction !== "function" ||
     typeof bridge.openNativeUrlbar !== "function" ||
     typeof bridge.snapshot !== "function" ||
     typeof bridge.subscribe !== "function"
@@ -266,7 +300,29 @@ export function createBrowserUrlbarCoverageStateAdapter(
 
     openNativeUrlbar: () => requireBridge().openNativeUrlbar(),
 
-    snapshot: () => state,
+    async invokeQuickAction(action: UrlbarQuickAction): Promise<boolean> {
+      const current = requireBridge();
+      if (!quickActionSet.has(action)) {
+        throw createUrlbarCoverageStateError(
+          "FENNEVIA_URLBAR_QUICK_ACTION_INVALID",
+        );
+      }
+      if (!state.snapshot.quickActions?.includes(action)) return false;
+      const result = await current.invokeQuickAction(action);
+      if (typeof result !== "boolean") {
+        throw createUrlbarCoverageStateError(
+          "FENNEVIA_URLBAR_QUICK_ACTION_RESULT_INVALID",
+        );
+      }
+      return !disposed && result;
+    },
+
+    snapshot() {
+      // Opening the address editor also samples tab-specific native commands
+      // whose availability may change without a page action DOM mutation.
+      if (activeBridge) activeBridge.snapshot();
+      return state;
+    },
 
     status() {
       return Object.freeze({

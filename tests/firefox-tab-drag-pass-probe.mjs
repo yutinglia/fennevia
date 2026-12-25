@@ -51,6 +51,8 @@ export async function runTabDragPassProbe(client, originalHandle) {
         const original = tabs.selectedTab;
         const sourceCount = gBrowser.openTabs.length;
         const added = tabs.addTrustedTab('about:blank', { skipAnimation: true });
+        const fixtures = [added];
+        let group, split;
         const point = button => {
           const rect = button.getBoundingClientRect();
           return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -74,6 +76,44 @@ export async function runTabDragPassProbe(client, originalHandle) {
           // End back at the source so Firefox gets no detach request.
           if (source) send(source, 'dragend', origin);
           source = transfer = null;
+        };
+        const previewGroup = async collapsed => {
+          const code = collapsed ? 'FENNEVIA_TAB_PASS_FOLDED' : 'FENNEVIA_TAB_PASS_EXPANDED';
+          group.collapsed = collapsed;
+          await reveal(window);
+          await reveal(target);
+          const list = root(target).querySelector('[data-fennevia-tab-list]');
+          const header = () => list.querySelector('[data-fennevia-tab-group]');
+          const members = () => list.querySelectorAll('[data-fennevia-tab-item][data-fennevia-group-color]');
+          await until(() => header()?.getAttribute('aria-expanded') === String(!collapsed) &&
+            members().length === (collapsed ? 0 : 2), code + '_ROWS');
+          const relativeTop = element =>
+            element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+          const initialTop = relativeTop(header());
+          const before = point(header());
+          before.y = header().getBoundingClientRect().top + 2;
+          await begin(window, rows(window)[0]);
+          send(header(), 'dragenter', before);
+          await until(() => receiver(target), code + '_RECEIVER');
+          const hit = target.document.elementFromPoint(before.x, before.y);
+          check(hit === receiver(target), code + '_HIT');
+          send(hit, 'dragover', before);
+          // Check painted positions after transitions, not just drop indices.
+          await until(() => {
+            const preview = list.querySelector('[data-fennevia-external-preview]');
+            const title = header().getBoundingClientRect();
+            const ghost = preview?.getBoundingClientRect();
+            return ghost?.height > 0 && title.height > 0 &&
+              Math.abs(relativeTop(preview) - initialTop) <= 1 &&
+              ghost.bottom <= title.top &&
+              (collapsed || title.bottom <= members()[0].getBoundingClientRect().top);
+          }, code + '_OVERLAP');
+          finish();
+          await until(() => cleared(window) && cleared(target) &&
+            Math.abs(relativeTop(header()) - initialTop) <= 1, code + '_CLEANUP');
+          check(gBrowser.openTabs.length === sourceCount && tabs.selectedTab === added &&
+            tabs.openTabs.length === fixtures.length + 1 && group.tabs.length === 2 &&
+            group.collapsed === collapsed, code + '_UNEXPECTED_MOVE');
         };
         try {
           await until(() => rows(target)?.length === 2, 'FENNEVIA_TAB_PASS_FIXTURES');
@@ -113,12 +153,67 @@ export async function runTabDragPassProbe(client, originalHandle) {
           finish();
           await until(() => tabs.openTabs[0] === added && tabs.openTabs[1] === original && cleared(target),
             'FENNEVIA_TAB_PASS_REORDER');
-          return { preview: true, cleared: true, selection: true, reordered: true };
+          // Keep the selected tab outside the group. A trailing row keeps its
+          // header away from the partition's bottom append target.
+          for (let i = 0; i < 3; i++) {
+            fixtures.push(tabs.addTrustedTab('about:blank', { skipAnimation: true }));
+          }
+          // Firefox moves the complete split even when dragging its second pane.
+          split = tabs.addTabSplitView([fixtures[1], fixtures[2]]);
+          await until(() => rows(target).length === 5 &&
+            root(target).querySelector('[data-fennevia-split-position="2"]'), 'FENNEVIA_TAB_PASS_PAIR');
+          const dragTo = async (sourceIndex, anchorIndex, atBottom) => {
+            const anchor = rows(target)[anchorIndex];
+            // Starting a drag hides the partner row. Aim at the new painted position.
+            await begin(target, rows(target)[sourceIndex]);
+            const dest = point(anchor);
+            const rect = anchor.getBoundingClientRect();
+            dest.y = atBottom ? rect.bottom - 2 : rect.top + 2;
+            send(receiver(target), 'dragover', dest);
+            send(receiver(target), 'drop', dest);
+            finish();
+            await until(() => {
+              check(target.document.documentElement.hasAttribute('data-fennevia-healthy'),
+                'FENNEVIA_TAB_PASS_SPLIT_HEALTH');
+              return cleared(target);
+            }, 'FENNEVIA_TAB_PASS_SPLIT_CLEANUP');
+            check(target.document.documentElement.hasAttribute('data-fennevia-healthy') &&
+              split.tabs[0] === fixtures[1] && split.tabs[1] === fixtures[2], 'FENNEVIA_TAB_PASS_SPLIT_INTACT');
+          };
+          await dragTo(3, 1, false);
+          await until(() => tabs.openTabs[1] === fixtures[1] && tabs.openTabs[3] === original,
+            'FENNEVIA_TAB_PASS_MOVE_SPLIT');
+          // A landing point between the panes must resolve outside the pair.
+          await dragTo(3, 1, true);
+          await until(() => tabs.openTabs[1] === original && tabs.openTabs[3] === fixtures[2],
+            'FENNEVIA_TAB_PASS_BEFORE_SPLIT');
+          await dragTo(1, 2, true);
+          await until(() => tabs.openTabs[1] === fixtures[1] && tabs.openTabs[3] === original,
+            'FENNEVIA_TAB_PASS_AFTER_SPLIT');
+          await dragTo(1, 3, true);
+          await until(() => tabs.openTabs[1] === original && tabs.openTabs[3] === fixtures[2],
+            'FENNEVIA_TAB_PASS_RESTORE_SPLIT');
+          split.unsplitTabs();
+          tabs.selectedTab = added;
+          group = tabs.addTabGroup([fixtures[1], fixtures[2]], { label: 'Fennevia test', color: 'blue' });
+          await previewGroup(true);
+          await previewGroup(false);
+          return { preview: true, cleared: true, selection: true, reordered: true,
+            splitReordered: true, foldedGroupPreview: true, expandedGroupPreview: true };
         } finally {
           try {
             finish();
           } finally {
-            if (tabs.openTabs.includes(added)) tabs.removeTab(added, { animate: false });
+            try {
+              if (split?.isConnected) split.unsplitTabs();
+              if (group?.isConnected) group.ungroupTabs();
+            } finally {
+              for (const tab of fixtures.reverse()) {
+                if (tabs.openTabs.includes(tab)) {
+                  tabs.removeTab(tab, { animate: false, skipSessionStore: true });
+                }
+              }
+            }
           }
         }
       })();
@@ -128,6 +223,9 @@ export async function runTabDragPassProbe(client, originalHandle) {
       cleared: true,
       selection: true,
       reordered: true,
+      splitReordered: true,
+      foldedGroupPreview: true,
+      expandedGroupPreview: true,
     });
     return evidence;
   } finally {

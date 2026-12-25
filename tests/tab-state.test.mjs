@@ -4,6 +4,7 @@ import { test } from "bun:test";
 import {
   createBrowserTabsState,
   createBrowserTabsStateAdapter,
+  maximumTabGroupLabelLength,
   maximumTabTitleLength,
   reduceBrowserTabsState,
 } from "../src/app/tab-state.ts";
@@ -87,6 +88,54 @@ test("tab state copies bounded indicator fields and rejects invalid values", () 
     reduceBrowserTabsState(state, { open: true, type: "context-menu" }),
     state,
   );
+});
+
+test("tab groups and split views keep bounded display data and no native references", () => {
+  const group = {
+    id: "unit-1",
+    color: "green",
+    label: "G".repeat(100),
+    collapsed: true,
+    canToggle: true,
+    visible: true,
+    nativeGroup: {},
+  };
+  const split = {
+    id: "unit-2",
+    side: 0,
+    active: true,
+    canUnsplit: true,
+    nativeWrapper: {},
+  };
+  const { tabs } = createBrowserTabsState([
+    { ...firstTab, group, split },
+    {
+      ...firstTab,
+      group,
+      id: "tab-2",
+      selected: false,
+      split: { ...split, side: 1, active: false },
+    },
+  ]);
+  assert.equal(tabs[0].group.label.length, maximumTabGroupLabelLength);
+  assert.equal(tabs[1].split.side, 1);
+  assert.ok(Object.isFrozen(tabs[0].group));
+  assert.ok(Object.isFrozen(tabs[1].split));
+  assert.doesNotMatch(JSON.stringify(tabs), /nativeGroup|nativeWrapper/u);
+  for (const invalid of [
+    { group: { ...group, id: "" } },
+    { group: { ...group, color: "violet" } },
+    { group: { ...group, visible: false, collapsed: false } },
+    { group: { ...group, visible: false, canToggle: false } },
+    { split: { ...split, side: 2 } },
+    { split: { ...split, active: 1 } },
+    { split: { ...split, canUnsplit: null } },
+  ]) {
+    assert.throws(
+      () => createBrowserTabsState([{ ...firstTab, ...invalid }]),
+      /FENNEVIA_TAB_STATE_SNAPSHOT_INVALID/u,
+    );
+  }
 });
 
 test("the reducer replaces order atomically and ignores stale revisions", () => {
@@ -214,6 +263,12 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     toggleMute(tabId) {
       actions.push(["toggleMute", tabId]);
     },
+    toggleGroup(tabId) {
+      actions.push(["toggleGroup", tabId]);
+    },
+    unsplit(tabId) {
+      actions.push(["unsplit", tabId]);
+    },
   });
   const adapter = createBrowserTabsStateAdapter(bridge);
   const observed = [];
@@ -277,6 +332,8 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
   adapter.unpin(openedId);
   adapter.move(openedId, 1);
   adapter.toggleMute(openedId);
+  adapter.toggleGroup(openedId);
+  adapter.unsplit(openedId);
   adapter.openContextMenu(openedId, { screenX: 10, screenY: 20 });
   adapter.close(openedId);
   assert.deepEqual(actions, [
@@ -297,6 +354,8 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
     ["unpin", openedId],
     ["move", openedId, 1],
     ["toggleMute", openedId],
+    ["toggleGroup", openedId],
+    ["unsplit", openedId],
     ["openContextMenu", openedId, { screenX: 10, screenY: 20 }],
     ["close", openedId],
   ]);

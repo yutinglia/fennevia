@@ -68,14 +68,6 @@ test("pinned built-in icon fallbacks follow Firefox 153 and 154 resource names",
     resolvePinnedBuiltinIconUrl("send-tab-button", "154.0"),
     "chrome://browser/skin/send-tab.svg",
   );
-  assert.equal(
-    resolvePinnedBuiltinIconUrl("ipprotection-button", "153.0.4"),
-    "chrome://browser/content/ipprotection/assets/states/ipprotection-off.svg",
-  );
-  assert.equal(
-    resolvePinnedBuiltinIconUrl("ipprotection-button", "154.0"),
-    "chrome://browser/content/ipprotection/assets/states/ipprotection-off.svg",
-  );
 });
 
 function formatFluentAttributeMessages(keys) {
@@ -2142,6 +2134,56 @@ test("compound Zoom, Edit, and Profiler widgets expose every native child action
     );
     assert.equal(updatedZoom.parts[1].valueText, "110%");
     assert.equal(unsubscribe(), true);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("the VPN entry keeps native labels and actions without implying a connection state", async () => {
+  const id = "ipprotection-button";
+  const native = createNativeWindow({ extraAreaWidgetIds: [id] });
+  let commands = 0;
+  const button = {
+    id,
+    isConnected: true,
+    getAttribute(name) {
+      return { label: "VPN", tooltiptext: "Open VPN" }[name] ?? null;
+    },
+    doCommand() {
+      commands++;
+    },
+  };
+  native.targets.set(id, button);
+  native.window.getComputedStyle = (node) =>
+    node === button
+      ? {
+          listStyleImage:
+            'url("chrome://browser/content/ipprotection/assets/toolbaricons/ipprotection-off.svg")',
+        }
+      : {};
+  assert.equal(resolvePinnedBuiltinIconUrl(id, "162.0"), "");
+  const palette = createController(native);
+  try {
+    const entry = palette.controller.toolbarWidgets
+      .snapshot()
+      .palette.find((item) => item.label === "VPN");
+    assert.equal(entry.icon, "shield");
+    assert.equal(entry.iconUrl, "");
+  } finally {
+    disposePair(palette);
+  }
+
+  const pair = createLegacyNavbarController(native);
+  try {
+    const widgets = pair.controller.toolbarWidgets;
+    const item = topWidgets(widgets.snapshot()).find((w) => w.label === "VPN");
+    assert.equal(item.tooltip, "Open VPN");
+    assert.equal(item.icon, "shield");
+    assert.equal(item.iconUrl, "");
+    const pending = widgets.invoke(item.handle, native.addHost());
+    native.runTimers();
+    await pending;
+    assert.equal(commands, 1);
   } finally {
     disposePair(pair);
   }

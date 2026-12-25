@@ -263,6 +263,7 @@ test("Firefox Urlbar bridge projects shared-manager results without opening nati
     heuristic: false,
     icon: "chrome://global/skin/icons/search-glass.svg",
     source: "search",
+    sponsored: false,
     title: "first suggestion",
     token: snapshot.results[0].token,
     type: "search",
@@ -291,6 +292,47 @@ test("Firefox Urlbar bridge projects shared-manager results without opening nati
   assert.equal(unsubscribe(), true);
   assert.equal(controller.dispose(), true);
   assert.equal(boundary.dispose(), true);
+});
+
+test("Firefox Suggest projects only the sponsorship flag and leaves tab switches alone", async () => {
+  const { boundary, controller, errors, fixture } = createController({
+    firefoxVersion: "162.0",
+  });
+  const sponsored = createResult({ type: 3, source: 3 });
+  sponsored.payload.isSponsored = true;
+  Object.defineProperty(sponsored.payload, "sponsoredAdvertiser", {
+    get() {
+      throw new Error("advertiser data must not be read");
+    },
+  });
+  const ordinary = createResult({ type: 3, source: 3 });
+  ordinary.payload.isSponsored = false;
+  const malformed = createResult({ type: 3, source: 6 });
+  malformed.payload.isSponsored = "true";
+  const tab = createResult({ type: 1, source: 4 });
+  tab.payload.isSponsored = true;
+  fixture.input.nextResults = [sponsored, ordinary, malformed, tab];
+
+  try {
+    controller.urlbarSuggestions.query("fixture");
+    await flushQueries();
+    const { results } = controller.urlbarSuggestions.snapshot();
+    assert.deepEqual(
+      results.map((result) => [result.source, result.sponsored]),
+      [
+        ["search", true],
+        ["search", false],
+        ["other-network", false],
+        ["tabs", false],
+      ],
+    );
+    assert.equal("payload" in results[0], false);
+    assert.equal(results[0].execution, "direct");
+    assert.deepEqual(errors, []);
+  } finally {
+    controller.dispose();
+    boundary.dispose();
+  }
 });
 
 test("queries use Firefox's normalized native value while preserving an untrimmed editor draft", async () => {

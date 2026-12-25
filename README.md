@@ -345,6 +345,38 @@ built-in native Firefox fallback. If that does not work, close Firefox and use
 the package's `Disable` action from the same release archive. Do not manually
 delete unknown files from the Firefox program or profile.
 
+### New controls in the source checkout
+
+These changes require a build from the current source. The published
+`0.22.0-beta.1` ZIP predates them.
+
+- **Address bar.** Press `Ctrl+L` and type without selecting a suggestion.
+  From a nonempty tab with default Firefox settings, `Alt+Enter` opens a
+  foreground tab, `Alt+Shift+Enter` a background tab and `Shift+Enter` a new
+  window. Firefox handles `Ctrl+Enter` according to your preferences.
+  Suggestions Firefox flags as **Sponsored** carry that label, except when
+  switching to an open tab.
+- **Current page and tabs.** The popup offers available Firefox commands in
+  the active window. Add or edit a bookmark for the loaded page, or use
+  **Copy link without tracking** (Firefox 162 or later). Firefox decides which
+  parameters to remove. Both actions use the loaded page's address even if
+  you edit the text in the popup. **Search tabs** opens Firefox's native
+  tab search.
+- **Groups and split view.** Use the arrow on a coloured group heading to
+  collapse or expand it. When Firefox enables split view, choose
+  **Add split view** in the popup on a visible, unpinned tab outside a split.
+  The paired tabs show their positions and the active pane. Select either
+  tab to switch panes or choose **Exit split view** to separate them.
+- **Tab order.** With focus on a tab, use `Ctrl+Space` to toggle selection or
+  `Shift+Arrow` along the strip to select a range. `Ctrl+Shift+Arrow` moves
+  one position. `Ctrl+Shift+Home` and `Ctrl+Shift+End` move to the start or
+  end of the pinned or regular section, preserving the order of selected
+  tabs in that section.
+- **History and VPN.** Right-click an enabled **Back** or **Forward** button
+  to open the current tab's history menu in Firefox. If Firefox offers a VPN
+  widget, its shield is neutral. Open the Firefox VPN panel to check
+  connection status.
+
 ## Interface language
 
 Fennevia follows the language Firefox uses for its own menus and messages, not

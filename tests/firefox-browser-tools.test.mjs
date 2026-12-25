@@ -309,6 +309,182 @@ function disposePair(pair) {
   pair.boundary.dispose();
 }
 
+function addHistoryMenu(native) {
+  const menu = native.addPanel("backForwardMenu");
+  return Object.assign(menu, {
+    localName: "menupopup",
+    ownerDocument: native.window.document,
+    openPopupAtScreen(x, y, context, event) {
+      native.calls.push(["open-history", x, y, context, event]);
+      this.state = "showing";
+    },
+  });
+}
+
+function historyEvent(host, options = {}) {
+  return {
+    button: 2,
+    currentTarget: host,
+    isTrusted: true,
+    screenX: -420.8,
+    screenY: 90.2,
+    type: "contextmenu",
+    ...options,
+  };
+}
+
+test("history uses the original mouse or keyboard context event and only tracks its own menu", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tools = pair.controller.browserTools;
+  const events = [];
+  tools.subscribe((event) => events.push(event));
+  try {
+    for (const button of [2, 0]) {
+      const menu = addHistoryMenu(native);
+      const host = native.addHost();
+      const event = historyEvent(host, { button });
+      assert.equal(tools.openHistoryMenu(host, event), true);
+      assert.deepEqual(native.calls.slice(-2), [
+        ["handoff-begin", "backForwardMenu"],
+        ["open-history", -421, 90, true, event],
+      ]);
+      assert.equal(native.calls.at(-1)[4], event);
+      menu.state = "open";
+      native.window.document.dispatch("popupshown", menu);
+      native.window.document.dispatch("popuphidden", { id: "backForwardMenu" });
+      native.window.document.dispatch(
+        "popuphidden",
+        native.targets.get("appMenu-popup"),
+      );
+      assert.equal(tools.openHistoryMenu(host, event), false);
+      menu.hidePopup();
+      assert.deepEqual(native.calls.at(-1), ["handoff-end", "backForwardMenu"]);
+      assert.deepEqual(events.splice(0), [
+        { open: true, type: "native-popup" },
+        { open: false, type: "native-popup" },
+      ]);
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("history declines unavailable or cancelled menus and reports native failures", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tools = pair.controller.browserTools;
+  const host = native.addHost();
+  const event = historyEvent(host);
+  const events = [];
+  tools.subscribe((value) => events.push(value));
+  try {
+    assert.equal(tools.openHistoryMenu(host, event), false);
+    const menu = addHistoryMenu(native);
+    const foreign = createNativeWindow().addHost();
+    assert.throws(
+      () => tools.openHistoryMenu(foreign, historyEvent(foreign)),
+      /FENNEVIA_FIREFOX_BROWSER_TOOLS_HOST_INVALID/u,
+    );
+    for (const patch of [
+      { type: "click" },
+      { isTrusted: false },
+      { defaultPrevented: true },
+      { currentTarget: foreign },
+      { screenX: Number.NaN },
+    ]) {
+      assert.equal(
+        tools.openHistoryMenu(host, historyEvent(host, patch)),
+        false,
+      );
+    }
+    assert.deepEqual(native.calls, []);
+    menu.openPopupAtScreen = () => {};
+    assert.equal(tools.openHistoryMenu(host, event), false);
+    menu.openPopupAtScreen = () => {
+      throw new Error("refused");
+    };
+    assert.throws(
+      () => tools.openHistoryMenu(host, event),
+      /FENNEVIA_FIREFOX_HISTORY_MENU_OPEN_FAILED/u,
+    );
+    assert.deepEqual(native.calls, [
+      ["handoff-begin", "backForwardMenu"],
+      ["handoff-end", "backForwardMenu"],
+      ["handoff-begin", "backForwardMenu"],
+      ["handoff-end", "backForwardMenu"],
+    ]);
+    assert.deepEqual(events, []);
+    menu.state = "open";
+    assert.equal(tools.openHistoryMenu(host, event), false);
+    pair.controller.dispose();
+    assert.equal(menu.state, "open");
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a broken history popup releases its hold and listeners before reporting teardown failure", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const menu = addHistoryMenu(native);
+    const host = native.addHost();
+    menu.openPopupAtScreen = () => {
+      menu.state = "showing";
+      throw new Error("late failure");
+    };
+    menu.hidePopup = () => {
+      throw new Error("hide failure");
+    };
+    assert.throws(
+      () =>
+        pair.controller.browserTools.openHistoryMenu(host, historyEvent(host)),
+      /FENNEVIA_FIREFOX_HISTORY_MENU_OPEN_FAILED/u,
+    );
+    assert.throws(
+      () => pair.controller.dispose(),
+      /FENNEVIA_FIREFOX_HISTORY_MENU_CLOSE_FAILED/u,
+    );
+    assert.equal(pair.controller.dispose(), false);
+    assert.deepEqual(
+      native.calls.filter(([, id]) => id === "backForwardMenu"),
+      [
+        ["handoff-begin", "backForwardMenu"],
+        ["handoff-end", "backForwardMenu"],
+      ],
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("disposal closes an owned history menu even before popupshown", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const menu = addHistoryMenu(native);
+    const host = native.addHost();
+    assert.equal(
+      pair.controller.browserTools.openHistoryMenu(host, historyEvent(host)),
+      true,
+    );
+    assert.equal(pair.controller.dispose(), true);
+    assert.equal(pair.controller.dispose(), false);
+    assert.equal(menu.state, "closed");
+    assert.deepEqual(
+      native.calls.filter((call) => call[1] === "backForwardMenu"),
+      [
+        ["handoff-begin", "backForwardMenu"],
+        ["hidePopup", "backForwardMenu"],
+        ["handoff-end", "backForwardMenu"],
+      ],
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("browser tools expose only fixed capabilities and native handoff booleans", () => {
   const native = createNativeWindow();
   const pair = createController(native);

@@ -530,6 +530,41 @@ test("interaction ranges expose the default values, bounds, labels and help text
   }
 });
 
+test("page actions follow native availability and keep the address overlay XHTML-only", () => {
+  const empty = view("PageActions", { coverage: {} });
+  assert.doesNotMatch(empty, /<button|role="group"/u);
+  const quickActions = [
+    "bookmark",
+    "search-tabs",
+    "copy-clean-link",
+    "split-view",
+  ];
+  const html = view("PageActions", {
+    coverage: { quickActions, bookmarked: false },
+  });
+  assert.doesNotMatch(html, /<(?:svg|path|input|img)\b/iu);
+  assert.equal(html.match(/<button /gu)?.length, 4);
+  for (const action of quickActions) {
+    const button = tag(html, `data-fennevia-page-action="${action}"`);
+    assert.match(button, /aria-label="[^"]+"/u);
+    assert.doesNotMatch(button, /disabled/u);
+  }
+  assert.match(html, /Bookmark this page/u);
+  assert.match(html, /bookmark-hollow\.svg/u);
+  const selected = view("PageActions", {
+    coverage: { quickActions: ["bookmark"], bookmarked: true },
+    disabled: true,
+    localeId: "zh-Hant",
+  });
+  assert.match(selected, /編輯此書籤/u);
+  assert.match(selected, /bookmark\.svg/u);
+  assert.match(
+    tag(selected, 'data-fennevia-page-action="bookmark"'),
+    /disabled/u,
+  );
+  assert.doesNotMatch(selected, /copy-clean-link|search-tabs|split-view/u);
+});
+
 test("Firefox icons use only the expected local assets as decorative masks", () => {
   const { firefoxIconUrls, trustIconUrls } = ui;
   const nativeFirefoxIconUrls = [
@@ -537,6 +572,7 @@ test("Firefox icons use only the expected local assets as decorative masks", () 
     "chrome://global/skin/icons/arrow-down.svg",
     "chrome://global/skin/icons/arrow-right.svg",
     "chrome://browser/skin/back.svg",
+    "chrome://browser/skin/bookmark-hollow.svg",
     "chrome://browser/skin/bookmark.svg",
     "chrome://browser/skin/bookmark-star-on-tray.svg",
     "chrome://browser/skin/customize.svg",
@@ -557,6 +593,8 @@ test("Firefox icons use only the expected local assets as decorative masks", () 
     "chrome://global/skin/icons/print.svg",
     "chrome://browser/skin/pin.svg",
     "chrome://browser/skin/screenshot.svg",
+    "chrome://browser/skin/search-tabs.svg",
+    "chrome://browser/skin/split-view-left-16.svg",
     "chrome://browser/skin/sidebar-collapsed.svg",
     "chrome://browser/skin/tabbrowser/crashed.svg",
     "chrome://browser/skin/tabbrowser/tab-audio-blocked-circle-12.svg",
@@ -567,6 +605,7 @@ test("Firefox icons use only the expected local assets as decorative masks", () 
     "chrome://global/skin/icons/defaultFavicon.svg",
     "chrome://global/skin/icons/error.svg",
     "chrome://global/skin/icons/loading.svg",
+    "chrome://global/skin/icons/link.svg",
     "chrome://global/skin/icons/open-in-new.svg",
     "chrome://global/skin/icons/plus.svg",
     "chrome://global/skin/icons/reload.svg",

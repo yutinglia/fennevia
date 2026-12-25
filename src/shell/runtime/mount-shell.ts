@@ -744,6 +744,7 @@ export function mountShellApp({
         navigation: navigationState,
         onOpenBrowserTool: openNativeBrowserTool,
         onOpenNativeUrlbar: openNativeUrlbar,
+        onQuickAction: addressPopupCoordinator.invokeQuickAction,
         onDisposed() {
           overlayTarget.setAttribute(MOUNT_STATUS_ATTRIBUTE, "disposed");
         },

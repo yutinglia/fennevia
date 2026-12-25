@@ -98,6 +98,36 @@ test("browser tools state rejects malformed snapshots and action results", async
     adapter.invoke("downloads"),
     /FENNEVIA_BROWSER_TOOLS_STATE_HOST_INVALID/u,
   );
+  assert.equal(adapter.openHistoryMenu({}, {}), false);
+  adapter.dispose();
+});
+
+test("history context menus require an explicit synchronous acceptance", () => {
+  const host = {};
+  const event = {};
+  let response = true;
+  const adapter = createBrowserToolsStateAdapter({
+    async invoke() {
+      assert.fail("The history menu must open during event dispatch");
+    },
+    openHistoryMenu(button, trigger) {
+      assert.equal(button, host);
+      assert.equal(trigger, event);
+      return response;
+    },
+    snapshot: () => availableSnapshot,
+    subscribe: () => () => true,
+  });
+  assert.equal(adapter.openHistoryMenu(host, event), true);
+  response = false;
+  assert.equal(adapter.openHistoryMenu(host, event), false);
+  response = Promise.resolve(true);
+  assert.equal(adapter.openHistoryMenu(host, event), false);
+  adapter.dispose();
+  assert.throws(
+    () => adapter.openHistoryMenu(host, event),
+    /FENNEVIA_BROWSER_TOOLS_STATE_DISPOSED/u,
+  );
 });
 
 test("browser tools adapter forwards fixed actions, popup hosts, and popup holds", async () => {

@@ -167,7 +167,21 @@ function createNativeWindow({ privateWindow = false } = {}) {
     },
     moveTabTo(tab, options) {
       actionCalls.push(["moveTabTo", tab, options]);
-      this.moveNativeTab(tab, options.tabIndex);
+      const from = tabs.indexOf(tab);
+      const to = options.tabIndex;
+      if (from === to) return;
+      if (tab.splitview) {
+        const pair = tab.splitview.tabs;
+        tabs.splice(tabs.indexOf(pair[0]), pair.length);
+        tabs.splice(to, 0, ...pair);
+        tabContainer.dispatch("TabMove", tab, {});
+        return;
+      }
+      const neighbor = tabs[to]?.splitview;
+      this.moveNativeTab(
+        tab,
+        neighbor ? tabs.indexOf(neighbor.tabs[from < to ? 1 : 0]) : to,
+      );
     },
     pinTab(tab) {
       actionCalls.push(["pinTab", tab]);
@@ -552,6 +566,176 @@ test("initial snapshots preserve native order with stable opaque IDs and safe fi
   }
 });
 
+function organizeTabs(native) {
+  const ownerDocument = native.window.document;
+  const group = {
+    ownerDocument,
+    localName: "tab-group",
+    isConnected: true,
+    id: "firefox-group-id",
+    color: "cyan",
+    label: "G".repeat(100),
+    collapsed: false,
+    isTabVisibleInGroup(tab) {
+      return (
+        !this.collapsed ||
+        native.gBrowser.selectedTab === tab ||
+        tab.hasAttribute("multiselected") ||
+        tab.splitview?.tabs.includes(native.gBrowser.selectedTab) === true
+      );
+    },
+  };
+  const split = {
+    ownerDocument,
+    localName: "tab-split-view-wrapper",
+    isConnected: true,
+    splitViewId: "firefox-split-id",
+    tabs: native.tabs.slice(),
+    unsplitTabs() {
+      for (const tab of this.tabs) tab.splitview = null;
+    },
+  };
+  for (const tab of native.tabs)
+    Object.assign(tab, { ownerDocument, group, splitview: split });
+  return { group, split };
+}
+
+test("native group and split events maintain opaque units, active side and collapsed visibility", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const { group, split } = organizeTabs(native);
+    native.tabContainer.dispatch("TabGrouped", group);
+    const [first, second] = tabs.snapshot();
+    assert.equal(first.group.id, second.group.id);
+    assert.notEqual(first.group.id, first.split.id);
+    assert.equal(first.group.label.length, 80);
+    assert.equal(first.group.color, "cyan");
+    assert.ok(first.group.canToggle && first.split.canUnsplit);
+    assert.ok(Object.isFrozen(first.group) && Object.isFrozen(first.split));
+    assert.doesNotMatch(
+      JSON.stringify(tabs.snapshot()),
+      /firefox-(group|split)-id/u,
+    );
+    assert.deepEqual(second.split, { ...first.split, side: 1, active: false });
+    assert.equal(first.split.side, 0);
+    assert.equal(first.split.active, true);
+
+    group.label = "";
+    group.color = "red";
+    native.tabContainer.dispatch("TabGroupUpdate", group);
+    assert.deepEqual(tabs.snapshot()[0].group, {
+      ...first.group,
+      color: "red",
+      label: "",
+    });
+    tabs.toggleGroup(second.id);
+    assert.equal(group.collapsed, true);
+    assert.ok(
+      tabs.snapshot().every((tab) => tab.group.visible && tab.group.collapsed),
+    );
+    tabs.select(second.id);
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.split.active),
+      [false, true],
+    );
+    split.tabs.reverse();
+    native.tabContainer.dispatch("SplitViewTabChange", split);
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.split.side),
+      [1, 0],
+    );
+    tabs.unsplit(first.id);
+    assert.ok(tabs.snapshot().every((tab) => !tab.split));
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.group.visible),
+      [false, true],
+    );
+    tabs.toggleGroup(second.id);
+    assert.ok(
+      tabs.snapshot().every((tab) => tab.group.visible && !tab.group.collapsed),
+    );
+    group.collapsed = true;
+    native.tabContainer.dispatch("TabGroupCollapse", group);
+    assert.equal(tabs.snapshot()[0].group.visible, false);
+    native.tabs[0].group = null;
+    native.tabContainer.dispatch("TabUngrouped", group);
+    assert.equal(tabs.snapshot()[0].group, undefined);
+    assert.equal(tabs.snapshot()[1].group.id, first.group.id);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("tab organization rejects replaced, foreign or incomplete units and keeps unsupported groups visible", () => {
+  const native = createNativeWindow({ privateWindow: true });
+  const { group, split } = organizeTabs(native);
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const [{ id }] = tabs.snapshot();
+    native.tabs[0].group = { ...group };
+    assert.throws(
+      () => tabs.toggleGroup(id),
+      /FENNEVIA_FIREFOX_TAB_GROUP_STALE/u,
+    );
+    assert.equal(native.tabs[0].group.collapsed, false);
+    split.ownerDocument = {};
+    assert.throws(() => tabs.unsplit(id), /FENNEVIA_FIREFOX_TAB_SPLIT_STALE/u);
+    group.collapsed = true;
+    delete group.isTabVisibleInGroup;
+    native.tabContainer.dispatch("TabGroupUpdate", group);
+    assert.equal(tabs.snapshot()[1].group.canToggle, false);
+    assert.equal(tabs.snapshot()[1].group.visible, true);
+    assert.ok(tabs.snapshot().every((tab) => !tab.split));
+    split.ownerDocument = native.window.document;
+    split.tabs.pop();
+    native.tabContainer.dispatch("SplitViewTabChange", split);
+    assert.ok(tabs.snapshot().every((tab) => !tab.split));
+    split.tabs.push(native.tabs[1]);
+    delete split.unsplitTabs;
+    native.tabContainer.dispatch("SplitViewCreated", split);
+    assert.equal(tabs.snapshot()[0].split.canUnsplit, false);
+    assert.throws(() => tabs.unsplit(id), /FENNEVIA_FIREFOX_TAB_SPLIT_STALE/u);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("native rejection of group or split changes preserves the existing snapshot", () => {
+  const native = createNativeWindow();
+  const { group, split } = organizeTabs(native);
+  Object.defineProperty(group, "collapsed", {
+    get: () => false,
+    set() {
+      throw new Error("refused");
+    },
+  });
+  split.unsplitTabs = () => {};
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const before = tabs.snapshot();
+    const [{ id }] = before;
+    assert.throws(
+      () => tabs.toggleGroup(id),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
+    );
+    assert.throws(
+      () => tabs.unsplit(id),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_TAB_UNSPLIT_REJECTED",
+    );
+    assert.strictEqual(tabs.snapshot(), before);
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("native events synchronize title, favicon fallback, loading, selection, pinning, and order", () => {
   const native = createNativeWindow();
   const pair = createController(native);
@@ -804,7 +988,7 @@ test("disposal removes listeners, clears mappings, and prevents callbacks", () =
   pair.controller.tabs.subscribe(() => {
     callbackCount += 1;
   });
-  assert.equal(native.tabContainer.listenerCount(), 8);
+  assert.equal(native.tabContainer.listenerCount(), 20);
   assert.equal(native.gBrowser.listenerCount(), 3);
   assert.equal(native.tabContextMenu.listenerCount(), 2);
 
@@ -1116,6 +1300,99 @@ test("move, mute, and native context-menu handoff stay inside the bridge", () =>
     );
   } finally {
     disposePair(pair);
+  }
+});
+
+test("local drags move past a complete split and move either side as one native unit", () => {
+  const native = createNativeWindow();
+  const { split } = organizeTabs(native);
+  const other = native.gBrowser.addTrustedTab("about:newtab", {
+    inBackground: true,
+  });
+  native.gBrowser.moveNativeTab(other, 0);
+  const pair = createController(native);
+  try {
+    const tabs = pair.controller.tabs;
+    const ids = () => tabs.snapshot().map((tab) => tab.id);
+    const [x, a, b] = ids();
+    for (const [handle, target, actual, expected] of [
+      [x, 1, 2, [a, b, x]],
+      [x, 1, 0, [x, a, b]],
+      [b, 0, 1, [a, b, x]],
+      [a, 2, 1, [x, a, b]],
+    ]) {
+      const dragId = tabs.beginDrag(handle);
+      assert.deepEqual(tabs.dropDrag(target), {
+        kind: "moved",
+        tabId: handle,
+        index: actual,
+      });
+      assert.equal(
+        tabs.endDrag(dragId, { cancelled: false, screenX: 0, screenY: 0 }),
+        "consumed",
+      );
+      assert.deepEqual(ids(), expected);
+      assert.equal(tabs.snapshot().filter((tab) => tab.split).length, 2);
+    }
+    const moved = native.gBrowser.actionCalls.filter(
+      ([name]) => name === "moveTabTo",
+    );
+    assert.deepEqual(
+      moved.map(([, tab]) => tab),
+      [other, other, split.tabs[0], split.tabs[0]],
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("multiselection moves a split once, even if only its second side is selected", () => {
+  const native = createNativeWindow();
+  const { split } = organizeTabs(native);
+  for (let i = 0; i < 2; i++)
+    native.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+  const pair = createController(native);
+  try {
+    const tabs = pair.controller.tabs;
+    const ids = () => tabs.snapshot().map((tab) => tab.id);
+    const [a, b, x, y] = ids();
+    tabs.select(b);
+    tabs.toggleMultiSelect(x);
+    tabs.move(b, 1);
+    assert.deepEqual(ids(), [y, a, b, x]);
+    tabs.beginDrag(x);
+    tabs.dropDrag(0);
+    assert.deepEqual(ids(), [a, b, x, y]);
+    const moves = native.gBrowser.actionCalls.filter(
+      ([action, tab]) => action === "moveTabTo" && tab.splitview === split,
+    );
+    assert.equal(moves.length, 2);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("external drops avoid the seam of a destination split without expanding the source selection", () => {
+  const source = createNativeWindow();
+  const target = createNativeWindow();
+  organizeTabs(source);
+  organizeTabs(target);
+  const drag = { dragCoordinator: createTestDragCoordinator() };
+  const sender = createController(source, [], undefined, {}, drag);
+  const receiver = createController(target, [], undefined, {}, drag);
+  try {
+    const sourceTabs = sender.controller.tabs;
+    const targetTabs = receiver.controller.tabs;
+    sourceTabs.beginDrag(sourceTabs.snapshot()[1].id);
+    assert.equal(targetTabs.inspectDrag().count, 1);
+    assert.equal(targetTabs.dropDrag(1).index, 2);
+    assert.equal(source.tabs.length, 1);
+    assert.equal(target.tabs.length, 3);
+    const [first, second] = targetTabs.snapshot();
+    assert.equal(first.split.id, second.split.id);
+  } finally {
+    disposePair(receiver);
+    disposePair(sender);
   }
 });
 
@@ -1782,6 +2059,29 @@ test("clearing multi-select calls the native clear API", () => {
         ([action]) => action === "clearMultiSelectedTabs",
       ),
     );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("keyboard moves target the final start of a multi-selected block in both directions", () => {
+  const native = createNativeWindow();
+  const moving = native.tabs.slice();
+  native.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+  native.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+  const pair = createController(native);
+  try {
+    const tabs = pair.controller.tabs;
+    const ids = () => tabs.snapshot().map((tab) => tab.id);
+    const [a, b, c, d] = ids();
+    tabs.toggleMultiSelect(b);
+    tabs.move(b, 2);
+    assert.deepEqual(ids(), [c, d, a, b]);
+    tabs.move(b, 0);
+    assert.deepEqual(ids(), [a, b, c, d]);
+    for (const [action, tab] of native.gBrowser.actionCalls) {
+      if (action === "moveTabTo") assert.ok(moving.includes(tab));
+    }
   } finally {
     disposePair(pair);
   }

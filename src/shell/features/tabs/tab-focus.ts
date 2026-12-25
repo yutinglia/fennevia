@@ -48,6 +48,16 @@ export function createTabFocus(
     scrollTab(tabId, true);
   }
 
+  function hasTabFocus(tabId: string): boolean {
+    const button = buttons.get(tabId);
+    if (!button) return false;
+    const active = button.ownerDocument.activeElement;
+    return (
+      active === button ||
+      Boolean(button.closest("[data-fennevia-tab-item]")?.contains(active))
+    );
+  }
+
   function cancelDelayedFocus() {
     const timer = retry;
     retry = undefined;
@@ -91,6 +101,7 @@ export function createTabFocus(
 
   return {
     registerTabButton,
+    hasTabFocus,
     focusTab,
     scrollTab,
     cancelDelayedFocus,

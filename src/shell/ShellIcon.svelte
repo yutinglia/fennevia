@@ -59,7 +59,6 @@
     <path d="M5 9h8v10H5Z" />
   {:else if name === "shield"}
     <path d="M12 3 19 6v5c0 4.6-2.8 8-7 10-4.2-2-7-5.4-7-10V6Z" />
-    <path d="m9 12 2 2 4-4" />
   {:else if name === "zoom"}
     <circle cx="11" cy="11" r="6" />
     <path d="m15.5 15.5 4 4M9 11h4M11 9v4" />

@@ -15,7 +15,10 @@ import {
   type EdgeName,
   type EdgeShellController,
 } from "../../app/edge-surfaces";
-import type { BrowserUrlbarCoverageStateAdapter } from "../../app/urlbar-coverage-state";
+import type {
+  BrowserUrlbarCoverageStateAdapter,
+  UrlbarQuickAction,
+} from "../../app/urlbar-coverage-state";
 import type { BrowserUrlbarSuggestionsStateAdapter } from "../../app/urlbar-suggestions-state";
 import {
   ADDRESS_POPUP_CLOSE_DELAY_MS,
@@ -32,6 +35,7 @@ export type AddressPopupCoordinator = Readonly<{
   dispose: () => boolean;
   isVisible: (snapshot?: AddressPopupSnapshot) => boolean;
   open: (source: AddressPopupInvocationSource) => boolean;
+  invokeQuickAction: (action: UrlbarQuickAction) => Promise<boolean>;
   openNativeUrlbar: () => boolean;
   scheduleClose: (snapshot: AddressPopupSnapshot) => void;
 }>;
@@ -156,6 +160,24 @@ export function createAddressPopupCoordinator({
     return true;
   };
 
+  const closeForNativeHandoff = (preserveDraft: boolean): boolean => {
+    if (
+      disposed ||
+      frame.getAttribute(FRAME_ENVIRONMENT_ATTRIBUTE) !== "normal" ||
+      !isVisible()
+    ) {
+      return false;
+    }
+    if (preserveDraft) urlbarSuggestions.prepareNativeHandoff();
+    else urlbarSuggestions.cancel();
+    controller.requestClose("native-handoff");
+    const closingSnapshot = controller.snapshot();
+    if (closingSnapshot.phase !== "closing") return false;
+    completeClose(closingSnapshot);
+    flushSync();
+    return !isVisible();
+  };
+
   return Object.freeze({
     closeForEnvironment,
     controller,
@@ -192,6 +214,7 @@ export function createAddressPopupCoordinator({
             : null;
         }
         cancelCloseTimer();
+        urlbarCoverage.snapshot();
         controller.requestOpen(source);
         flushSync();
         if (!focusPopup()) {
@@ -213,26 +236,48 @@ export function createAddressPopupCoordinator({
       }
     },
 
-    openNativeUrlbar(): boolean {
+    async invokeQuickAction(action: UrlbarQuickAction): Promise<boolean> {
       if (
         disposed ||
         frame.getAttribute(FRAME_ENVIRONMENT_ATTRIBUTE) !== "normal" ||
-        !isVisible()
+        !isVisible() ||
+        !urlbarCoverage.snapshot().snapshot.quickActions?.includes(action)
       ) {
         return false;
       }
-      urlbarSuggestions.prepareNativeHandoff();
-      controller.requestClose("native-handoff");
-      const closingSnapshot = controller.snapshot();
-      if (closingSnapshot.phase !== "closing") {
-        return false;
+      if (action === "copy-clean-link")
+        return urlbarCoverage.invokeQuickAction(action);
+
+      const selectedTab = () =>
+        tabs.snapshot().tabs.find((tab) => tab.selected)?.id;
+      const tabId = selectedTab();
+      if (!tabId || !closeForNativeHandoff(false)) return false;
+      const revision = controller.snapshot().revision;
+      const handled = await urlbarCoverage.invokeQuickAction(action);
+      // Closing for a native handoff blurs the editor. Recover only when no
+      // control has taken focus and this is still the same closed session.
+      if (
+        !handled &&
+        !disposed &&
+        controller.snapshot().revision === revision
+      ) {
+        const doc = frame.ownerDocument;
+        const active = doc.activeElement;
+        if (
+          doc.defaultView === view &&
+          doc.hasFocus() &&
+          frame.getAttribute(FRAME_ENVIRONMENT_ATTRIBUTE) === "normal" &&
+          selectedTab() === tabId &&
+          (!active || active === doc.body || active === doc.documentElement)
+        ) {
+          focusSelectedContent();
+        }
       }
-      completeClose(closingSnapshot);
-      flushSync();
-      if (isVisible()) {
-        return false;
-      }
-      return urlbarCoverage.openNativeUrlbar();
+      return handled;
+    },
+
+    openNativeUrlbar(): boolean {
+      return closeForNativeHandoff(true) && urlbarCoverage.openNativeUrlbar();
     },
 
     scheduleClose(snapshot: AddressPopupSnapshot): void {

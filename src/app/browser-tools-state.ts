@@ -48,6 +48,7 @@ export type BrowserToolsBridge = Readonly<{
     host?: unknown,
     triggerEvent?: unknown,
   ) => Promise<boolean>;
+  openHistoryMenu?: (host: unknown, triggerEvent: unknown) => boolean;
   snapshot: () => BrowserToolsSnapshot;
   subscribe: (
     listener: (event: BrowserToolsPopupEvent) => void,
@@ -61,6 +62,7 @@ export type BrowserToolsStateAdapter = Readonly<{
     host?: unknown,
     triggerEvent?: unknown,
   ) => Promise<boolean>;
+  openHistoryMenu: (host: unknown, triggerEvent: unknown) => boolean;
   snapshot: () => BrowserToolsSnapshot;
   status: () => Readonly<{
     disposed: boolean;
@@ -206,6 +208,11 @@ export function createBrowserToolsStateAdapter(
         throw createStateError("FENNEVIA_BROWSER_TOOLS_STATE_RESULT_INVALID");
       }
       return result;
+    },
+
+    // A declined context menu must still reach the edge's own listener.
+    openHistoryMenu(host: unknown, triggerEvent: unknown): boolean {
+      return requireBridge().openHistoryMenu?.(host, triggerEvent) === true;
     },
 
     snapshot(): BrowserToolsSnapshot {

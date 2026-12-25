@@ -88,7 +88,7 @@ export type NativeCommand = NativeRecord & {
 };
 export type NativeUrlbar = NativeRecord & {
   getAttribute: (name: string) => unknown;
-  handleCommand: () => unknown;
+  handleCommand: (event?: KeyboardEvent) => unknown;
   untrimmedValue: string;
   value: string;
 };

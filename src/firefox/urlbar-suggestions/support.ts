@@ -416,6 +416,10 @@ export const projectUrlbarSuggestionResult = (
     heuristic: result.heuristic === true,
     icon: readIcon(result),
     source: mapSource(result.source),
+    // Firefox 162 Top Sites can reuse a sponsored payload for a tab switch.
+    // Quick Suggest supplies its own sponsored text in the native view.
+    sponsored:
+      payload.isSponsored === true && result.type !== RESULT_TYPE.TAB_SWITCH,
     title,
     token,
     type: mapType(result.type),
