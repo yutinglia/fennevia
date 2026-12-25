@@ -412,6 +412,41 @@ export function createFirefoxTabsBridge({
   const preview = createTabPreview({ boundary, onError });
   disposers.push(groupActions.dispose, preview.dispose);
   let movingBatch = false;
+  let selecting = false;
+
+  // Closing a plain background tab usually leaves the other rows intact.
+  // Prove that exactly the event target left before releasing its handle.
+  const removeBackgroundTab = (
+    nativeTabs: readonly NativeTab[],
+    selected: unknown,
+    target: unknown,
+  ): readonly TabSnapshot[] | undefined => {
+    if (nativeTabs.length + 1 !== currentTabs.length) return;
+    let removed = nativeTabs.length;
+    for (let i = 0; i < nativeTabs.length; i++) {
+      const tab = nativeTabs[i];
+      const id = registry.register(tab);
+      if (i < removed && currentTabs[i].id !== id) removed = i;
+      const row = currentTabs[i < removed ? i : i + 1];
+      if (row.id !== id || row.selected !== (tab === selected)) return;
+    }
+    const row = currentTabs[removed];
+    if (
+      row.selected ||
+      row.multiselected ||
+      row.pinned ||
+      row.group ||
+      row.split ||
+      !activeTabs.has(row.id) ||
+      registry.resolve(row.id) !== target
+    )
+      return;
+    registry.release(row.id);
+    activeTabs.delete(row.id);
+    const next = currentTabs.slice();
+    next.splice(removed, 1);
+    return next;
+  };
 
   // Single-row events still check native order and selection. Fall back to
   // full projection when Firefox is also changing membership or selection.
@@ -421,6 +456,8 @@ export function createFirefoxTabsBridge({
     event: unknown,
   ): readonly TabSnapshot[] | undefined => {
     if (!isNativeRecord(event)) return;
+    if (event.type === "TabClose")
+      return removeBackgroundTab(nativeTabs, selected, event.target);
     const opened = event.type === "TabOpen";
     if (!opened) {
       if (event.type !== "TabAttrModified" || !isNativeRecord(event.detail))
@@ -1431,24 +1468,27 @@ export function createFirefoxTabsBridge({
     select(tabId: string): void {
       const tab = requireOwnedTab(tabId);
       const browser = requireGBrowser();
-      if (browser.selectedTab !== tab) {
-        if (!Reflect.set(browser, "selectedTab", tab)) {
-          throw createTabsError(
-            boundary,
-            "FENNEVIA_FIREFOX_TAB_SELECT_REJECTED",
-            "firefox-tabs-action",
-            "window.gBrowser.selectedTab",
-          );
-        }
-        if (browser.selectedTab !== tab) {
-          throw createTabsError(
-            boundary,
-            "FENNEVIA_FIREFOX_TAB_SELECT_REJECTED",
-            "firefox-tabs-action",
-            "window.gBrowser.selectedTab",
-          );
-        }
-        reconcile(true);
+      if (browser.selectedTab === tab) return;
+      // Firefox emits TabSelect and both selected attribute changes before
+      // it finishes updating multi-selection. Publish the final state once.
+      let accepted: boolean;
+      selecting = true;
+      try {
+        accepted =
+          Reflect.set(browser, "selectedTab", tab) &&
+          browser.selectedTab === tab;
+      } finally {
+        selecting = false;
+      }
+      // A native listener can redirect selection to a different tab.
+      reconcile(true);
+      if (!accepted) {
+        throw createTabsError(
+          boundary,
+          "FENNEVIA_FIREFOX_TAB_SELECT_REJECTED",
+          "firefox-tabs-action",
+          "window.gBrowser.selectedTab",
+        );
       }
     },
 
@@ -1624,7 +1664,7 @@ export function createFirefoxTabsBridge({
           }
           try {
             if (eventType === "TabSelect") preview.stop();
-            if (restoring) return;
+            if (restoring || selecting) return;
             if (movingBatch && eventType === "TabMove") return;
             if (
               eventType === "TabAttrModified" &&

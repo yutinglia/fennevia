@@ -238,14 +238,27 @@ export function resolveRovingTabId(
   );
 }
 
-export function findOpenedTabIds(
+// A batch needs one scroll destination and one opening animation.
+export function findOpenedTabToReveal(
   previousTabs: readonly TabSnapshot[],
   nextTabs: readonly TabSnapshot[],
-): readonly string[] {
+): string | undefined {
+  // Selection changes and closes keep the surviving IDs in order.
+  if (nextTabs.length <= previousTabs.length) {
+    let matched = 0;
+    for (const tab of previousTabs) {
+      if (tab.id === nextTabs[matched]?.id) matched++;
+    }
+    if (matched === nextTabs.length) return;
+  }
   const previousIds = new Set(previousTabs.map((tab) => tab.id));
-  return Object.freeze(
-    nextTabs.filter((tab) => !previousIds.has(tab.id)).map((tab) => tab.id),
-  );
+  let lastOpened: string | undefined;
+  for (const tab of nextTabs) {
+    if (previousIds.has(tab.id) || !isTabVisible(tab)) continue;
+    if (tab.selected) return tab.id;
+    lastOpened = tab.id;
+  }
+  return lastOpened;
 }
 
 export function isDraggedTabMissing(

@@ -8,7 +8,7 @@ import { readShellStyles } from "./support/shell-styles.mjs";
 
 import {
   findCloseFocusTarget,
-  findOpenedTabIds,
+  findOpenedTabToReveal,
   findTabGroupMoveIndex,
   findTabMoveIndex,
   getDisplayTabTitle,
@@ -455,14 +455,28 @@ test("roving focus prefers a live target, then the selected tab, then native ord
   assert.equal(findCloseFocusTarget([tabs[0]], "first"), null);
 });
 
-test("opened-tab detection ignores reorder and reports only new ids", () => {
+test("one new row gets the highlight, preferring the selected addition", () => {
   const first = tab({ id: "first", selected: true });
   const second = tab({ id: "second" });
   const opened = tab({ id: "opened", selected: true });
 
-  assert.deepEqual(findOpenedTabIds([first], [first, opened]), ["opened"]);
-  assert.deepEqual(findOpenedTabIds([first, second], [second, first]), []);
-  assert.deepEqual(findOpenedTabIds([], [first, second]), ["first", "second"]);
+  assert.equal(findOpenedTabToReveal([first], [first, second]), "second");
+  assert.equal(findOpenedTabToReveal([], [first, second]), "first");
+  assert.equal(
+    findOpenedTabToReveal([first, second], [second, first]),
+    undefined,
+  );
+  assert.equal(findOpenedTabToReveal([first], [opened]), "opened");
+  assert.equal(
+    findOpenedTabToReveal([first], [{ ...first, title: "changed" }]),
+    undefined,
+  );
+  assert.equal(findOpenedTabToReveal([first, second], [second]), undefined);
+  assert.equal(findOpenedTabToReveal([first, second], [opened]), "opened");
+  assert.equal(
+    findOpenedTabToReveal([first], [first, second, tab({ id: "third" })]),
+    "third",
+  );
   assert.equal(newTabHighlightDurationMs, 500);
 });
 
@@ -638,6 +652,9 @@ test("collapsed group headers count native members and focus skips only hidden r
     ["b", "d"],
   );
   assert.equal(resolveRovingTabId(tabs, "a"), "b");
+  assert.equal(findOpenedTabToReveal([tabs[1]], tabs), "d");
+  assert.equal(findOpenedTabToReveal([tabs[1], tabs[3]], tabs), undefined);
+  assert.equal(findOpenedTabToReveal([], tabs), "b");
   assert.equal(findCloseFocusTarget(tabs, "b"), "d");
   assert.equal(getTabStripKeyAction(tabs, "b", "ArrowRight").tabId, "d");
   assert.equal(
@@ -761,7 +778,11 @@ test("the component uses semantic sibling controls and property-safe rendering o
     source,
     /aria-selected=\{tab\.selected \|\| tab\.multiselected === true\}/u,
   );
-  assert.match(source, /tabindex=\{rovingTabId === tab\.id \? 0 : -1\}/u);
+  assert.match(
+    tabSource,
+    /const tabIndex = \$derived\(rovingTabId === tab\.id \? 0 : -1\)/u,
+  );
+  assert.equal(tabSource.match(/tabindex=\{tabIndex\}/gu)?.length, 5);
   assert.match(
     source,
     /\{@attach fromAction\(setFaviconSource, \(\) => tab\.faviconUrl\)\}/u,
@@ -778,7 +799,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
     tabSource,
     /const reportAsyncError = \(work: Promise<unknown>\).*work\.catch\(props\.onFatalError\)/su,
   );
-  assert.doesNotMatch(tabSource, /void (?:focusTab|revealOpenedTabs)\(/u);
+  assert.doesNotMatch(tabSource, /void (?:focusTab|revealOpenedTab)\(/u);
   assert.match(frameSource, /tick\(\)[\s\S]*\.catch\(props\.onFatalError\)/u);
   assert.match(source, /focusReleaseTimer !== timer/u);
   assert.match(source, /releaseSurfaceFocus\(\);\s*\}, 0\)/u);
@@ -808,7 +829,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     source,
-    /data-fennevia-just-opened=\{highlightedTabIds\.has\(tab\.id\)\}/u,
+    /const justOpened = \$derived\(highlightedTabId === tab\.id\)[\s\S]*?data-fennevia-just-opened=\{justOpened\}/u,
   );
   assert.match(
     source,

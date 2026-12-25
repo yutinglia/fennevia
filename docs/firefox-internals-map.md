@@ -100,8 +100,25 @@ never detaches its representative tab (`Tabbrowser.sys.mjs`, 4485–4545,
 #### Event batching
 
 `src/firefox/tabs/controller.ts` checks native order
-and selection before reusing unchanged rows on an ordinary `TabOpen` or
-non-selection `TabAttrModified`. Structural changes require a full snapshot.
+and selection before reusing unchanged rows on an ordinary `TabOpen`,
+background `TabClose` or non-selection `TabAttrModified`. Firefox 162
+dispatches `TabClose` before teardown (`Tabbrowser.sys.mjs`, 6879–6892).
+Compare the surviving order to the current registry and release only the
+missing row whose native handle matches the event target. Pinned,
+selected, multi-selected, grouped or split removals and unexpected changes
+take the full snapshot path.
+
+The native `selectedTab` setter can dispatch `TabSelect`, attribute
+changes for both rows and multi-selection changes (`Tabbrowser.sys.mjs`,
+2113–2144). During a shell selection, dismiss the preview immediately
+on `TabSelect` but defer tab-container reconciliation until the setter
+has returned and the selected tab has been checked. The guard clears
+in `finally`. Missing or delayed events cannot prevent a successful
+selection from publishing. A redirection publishes the actual selection
+before reporting rejection. Native selections outside this call and
+`TabMultiSelect` in a later microtask keep the usual event path
+(`Tabbrowser.sys.mjs`, 9150–9187).
+
 During its own synchronous `moveTabTo` loop the controller skips intermediate
 `TabMove` notifications, clears that guard in `finally` and reconciles after
 a successful move. Firefox can also emit `TabMove` for membership changes

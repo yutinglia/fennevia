@@ -117,3 +117,54 @@ use synthetic input. They do not cover physical cross-monitor gestures,
 screen readers, actual thumbnail appearance, loaded sites, representative
 extensions or sustained use. Keep monitoring drag frame outliers and
 memory on larger, mixed sessions before considering virtualization.
+
+## Follow-up after PR #140
+
+On the same Firefox build, compare `ea16699` with the selection and
+background-close changes. Each of four rounds runs both packages at
+all three sizes in separate processes, 24 runs in total. Alternate the
+package order and reverse the size order every other round. Verify each
+installation against its own manifest. Both packages run the updated
+probe with a keyboard focus check after each switch. Compare within this
+series only. Absolute times varied substantially between sessions.
+
+Times below are medians in milliseconds. First click is the synchronous
+part of first switch. The complete switch includes the frame showing
+the new selection. Warm switch and drag frame use the within-run medians
+as above. Close covers removing all but the first tab until one row
+remains. Peak memory uses the same whole-process sampling method.
+
+| Tabs | Package | List | First click | First switch | Warm switch | Drag frame | Close | Peak MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | Base | 167.08 | 21.83 | 52.07 | 36.68 | 17.34 | 76.67 | 834.75 |
+| 100 | Updated | 148.63 | 23.02 | 46.97 | 31.95 | 20.86 | 63.45 | 826.35 |
+| 500 | Base | 540.34 | 48.14 | 84.33 | 57.84 | 25.49 | 519.03 | 926.35 |
+| 500 | Updated | 486.74 | 32.36 | 76.88 | 44.68 | 20.56 | 319.34 | 867.85 |
+| 1,000 | Base | 812.14 | 54.21 | 99.74 | 63.95 | 26.72 | 1634.81 | 999.80 |
+| 1,000 | Updated | 786.21 | 45.14 | 95.56 | 61.80 | 27.81 | 851.64 | 980.65 |
+
+Closing 999 tabs improved in every pair, with a 48% lower median.
+Closing a plain background tab now checks the survivors' order, selection
+and removed handle before reusing their snapshots. Unexpected changes
+still trigger a full reconciliation. The adapter validates duplicate IDs
+while copying rows and releases its final snapshot on disposal.
+
+The first click at 1,000 tabs took 17% less synchronous time. The
+complete first switch improved by about 4%, with overlapping ranges of
+83–118 ms and 74–110 ms. Firefox can deliver a later multi-selection
+event and lazily initialize a browser. The shell coalesces only events
+inside its own synchronous selection call. Each row derives its keyboard
+tab index, and a batch of additions gets one highlight animation.
+
+The 1,000-tab peak was about 19 MiB lower, a small change for a sampled
+process total. Drag results were mixed. The median frame took longer at
+100 and 1,000 tabs and less time at 500. At 1,000 tabs the median number
+of frames over 33 ms rose from 4.5 to 5.5 out of 20. These runs do not
+establish a general drag or memory improvement.
+
+After checking two more edge cases, repeat one run at each size on the
+final build. A native selection redirected to a third tab now publishes
+the actual selected row. Hidden additions in collapsed groups no longer
+take the highlight from a visible addition. The separate 1,000-tab check
+took 95.53 ms for the first switch and 839.43 ms for the bulk close.
+All three sizes passed focus, order and cleanup checks.

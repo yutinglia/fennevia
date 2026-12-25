@@ -67,7 +67,7 @@ export async function runTabPerformanceProbe(client, count) {
       };
       const round = value => Math.round(value * 100) / 100;
       let tabs;
-      let result;
+      let result, closeStart;
       try {
         await reveal();
         const state = JSON.stringify({ windows: [{ selected: 1, tabs: Array.from(
@@ -83,16 +83,18 @@ export async function runTabPerformanceProbe(client, count) {
         const pendingCount = tabs.filter(tab => tab.hasAttribute("pending")).length;
         check(pendingCount >= count - 2 && gBrowser.selectedTab === tabs[0], "LAZY");
         await reveal();
-        const switches = [];
+        const switches = [], clicks = [];
         // The first selection wakes one lazy tab. Later samples reuse only
         // those two tabs so the remaining browsers stay unmaterialized.
         for (const index of [1, 0, 1, 0, 1, 0]) {
           const button = rows()[index];
           const before = now();
           button.click();
+          clicks.push(now() - before);
           await until(() => gBrowser.selectedTab === tabs[index] &&
             button.getAttribute("aria-selected") === "true", "SWITCH");
           switches.push(now() - before);
+          check(button.tabIndex === 0 && rows()[1 - index].tabIndex === -1, "ROVING_FOCUS");
         }
         await reveal();
         strip.scrollTop = 0;
@@ -132,6 +134,8 @@ export async function runTabPerformanceProbe(client, count) {
         check(finalOrder.length === count && tabs.every((tab, index) => finalOrder[index] === tab), "ORDER");
         result = {
           count, pendingCount, initialListMs,
+          firstClickMs: round(clicks[0]),
+          warmClickMedianMs: round(median(clicks.slice(1))),
           firstSwitchMs: round(switches[0]),
           warmSwitchMedianMs: round(median(switches.slice(1))),
           dragSamples: frames.length,
@@ -143,12 +147,13 @@ export async function runTabPerformanceProbe(client, count) {
       } finally {
         if (tabs) {
           gBrowser.selectedTab = tabs[0];
+          closeStart = now();
           gBrowser.removeTabs(tabs.slice(1), { animate: false, skipSessionStore: true });
         }
       }
       await until(() => gBrowser.openTabs.length === 1 && rows().length === 1 &&
         gBrowser.selectedTab === tabs[0] && !receiver(), "CLEANUP");
-      return { ...result, restored: true, healthy: healthy() };
+      return { ...result, closeMs: round(now() - closeStart), restored: true, healthy: healthy() };
     })();
     `,
     115_000,
@@ -157,12 +162,15 @@ export async function runTabPerformanceProbe(client, count) {
   const metrics = [
     "pendingCount",
     "initialListMs",
+    "firstClickMs",
+    "warmClickMedianMs",
     "firstSwitchMs",
     "warmSwitchMedianMs",
     "dragDispatchMedianMs",
     "dragFrameMedianMs",
     "dragFrameMaxMs",
     "dragFramesOver33Ms",
+    "closeMs",
   ];
   if (
     evidence?.count !== count ||

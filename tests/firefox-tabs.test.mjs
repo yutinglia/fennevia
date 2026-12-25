@@ -985,6 +985,196 @@ test("plain opens and attribute changes read only the affected row and keep othe
   }
 });
 
+function countLabelReads(tab) {
+  const original = tab.getAttribute;
+  let reads = 0;
+  tab.getAttribute = function (name) {
+    if (name === "label") reads++;
+    return original.call(this, name);
+  };
+  return () => reads;
+}
+
+test("a synchronous native selection burst reads background labels only once", () => {
+  const native = createNativeWindow();
+  const background = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  native.gBrowser.addToMultiSelectedTabs(native.tabs[1]);
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  const { tabContainer } = native;
+  // Emit the related notifications while the original selectedTab setter
+  // is still dispatching TabSelect, after the bridge received that event.
+  const notifySelection = ({ target, detail }) => {
+    for (const tab of [detail.previousTab, target]) {
+      tabContainer.dispatch("TabAttrModified", tab, { changed: ["selected"] });
+    }
+    tabContainer.dispatch("TabMultiSelect", tabContainer);
+  };
+  tabContainer.addEventListener("TabSelect", notifySelection);
+  try {
+    const [, second, other] = tabs.snapshot();
+    const reads = countLabelReads(background);
+    const events = [];
+    tabs.subscribe((event) => events.push(event));
+    tabs.select(second.id);
+    assert.equal(native.gBrowser.selectedTab, native.tabs[1]);
+    assert.equal(events.length, 1);
+    assert.deepEqual(
+      events[0].tabs.map((tab) => tab.selected),
+      [false, true, false],
+    );
+    assert.ok(events[0].tabs.every((tab) => !tab.multiselected));
+    assert.strictEqual(tabs.snapshot()[2], other);
+    assert.equal(reads(), 1);
+  } finally {
+    tabContainer.removeEventListener("TabSelect", notifySelection);
+    disposePair(pair);
+  }
+});
+
+for (const mode of ["missing", "delayed"]) {
+  test(`selection publishes immediately when TabSelect is ${mode}`, async () => {
+    const native = createNativeWindow();
+    const pair = createController(native);
+    const tabs = pair.controller.tabs;
+    const { dispatch } = native.tabContainer;
+    const events = [];
+    let pending;
+    native.tabContainer.dispatch = (type, target, detail) => {
+      if (type !== "TabSelect") return dispatch(type, target, detail);
+      if (mode === "delayed") pending = () => dispatch(type, target, detail);
+    };
+    try {
+      tabs.subscribe((event) => events.push(event));
+      tabs.select(tabs.snapshot()[1].id);
+      const selected = tabs.snapshot();
+      assert.equal(native.gBrowser.selectedTab, native.tabs[1]);
+      assert.deepEqual(
+        selected.map((tab) => tab.selected),
+        [false, true],
+      );
+      assert.equal(events.length, 1);
+      assert.strictEqual(events[0].tabs, selected);
+      if (mode === "delayed") {
+        await Promise.resolve();
+        pending();
+        assert.strictEqual(tabs.snapshot(), selected);
+        assert.equal(events.length, 1);
+      }
+    } finally {
+      native.tabContainer.dispatch = dispatch;
+      disposePair(pair);
+    }
+  });
+}
+
+test("a synchronous native redirection keeps the actual selection on rejection", () => {
+  const native = createNativeWindow();
+  const third = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  const redirect = ({ target }) => {
+    if (target === native.tabs[1]) native.gBrowser.selectedTab = third;
+  };
+  native.tabContainer.addEventListener("TabSelect", redirect);
+  try {
+    assert.throws(
+      () => tabs.select(tabs.snapshot()[1].id),
+      /FENNEVIA_FIREFOX_TAB_SELECT_REJECTED/u,
+    );
+    assert.equal(native.gBrowser.selectedTab, third);
+    assert.equal(tabs.snapshot()[2].selected, true);
+  } finally {
+    native.tabContainer.removeEventListener("TabSelect", redirect);
+    disposePair(pair);
+  }
+});
+
+test("a rejected selection does not suppress later native events", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const property = Object.getOwnPropertyDescriptor(
+      native.gBrowser,
+      "selectedTab",
+    );
+    Object.defineProperty(native.gBrowser, "selectedTab", {
+      ...property,
+      set() {},
+    });
+    assert.throws(
+      () => tabs.select(tabs.snapshot()[1].id),
+      /FENNEVIA_FIREFOX_TAB_SELECT_REJECTED/u,
+    );
+    Object.defineProperty(native.gBrowser, "selectedTab", property);
+    native.gBrowser.selectedTab = native.tabs[1];
+    assert.equal(tabs.snapshot()[1].selected, true);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("closing a plain background tab releases its ID without rereading surviving labels", () => {
+  const native = createNativeWindow();
+  const last = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const [first, closed, third] = tabs.snapshot();
+    const firstReads = countLabelReads(native.tabs[0]);
+    const lastReads = countLabelReads(last);
+    native.gBrowser.removeTab(native.tabs[1], { animate: false });
+    assert.equal(tabs.snapshot().length, 2);
+    assert.strictEqual(tabs.snapshot()[0], first);
+    assert.strictEqual(tabs.snapshot()[1], third);
+    assert.throws(
+      () => tabs.select(closed.id),
+      /FENNEVIA_FIREFOX_HANDLE_STALE/u,
+    );
+    assert.equal(firstReads(), 0);
+    assert.equal(lastReads(), 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("a background TabClose with reordered survivors refreshes their native state", () => {
+  const native = createNativeWindow();
+  const last = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const [first, closed, third] = tabs.snapshot();
+    const reads = countLabelReads(last);
+    // The bridge sees the new order for the first time at TabClose.
+    native.tabs.reverse();
+    last.setAttribute("label", "Updated");
+    native.gBrowser.removeTab(native.tabs[1], { animate: false });
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.id),
+      [third.id, first.id],
+    );
+    assert.equal(tabs.snapshot()[0].title, "Updated");
+    assert.equal(tabs.snapshot()[1].selected, true);
+    assert.ok(reads() > 0);
+    assert.throws(
+      () => tabs.select(closed.id),
+      /FENNEVIA_FIREFOX_HANDLE_STALE/u,
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("closing and reordering reuse unchanged rows at their new indices", () => {
   const native = createNativeWindow();
   const pair = createController(native);

@@ -416,13 +416,19 @@ const copyTabs = (
   if (!Array.isArray(tabs)) {
     throw createStateError("FENNEVIA_TAB_STATE_SNAPSHOT_INVALID");
   }
-  const copied = tabs.map((tab: TabSnapshot) => {
+  const ids = new Set<string>();
+  const copied: TabSnapshot[] = [];
+  for (const tab of tabs) {
     const previous = copies?.get(tab);
-    if (previous) return previous;
-    const copy = copyTabSnapshot(tab);
+    const copy = previous ?? copyTabSnapshot(tab);
+    if (ids.has(copy.id))
+      throw createStateError("FENNEVIA_TAB_STATE_ID_DUPLICATE");
+    ids.add(copy.id);
+    copied.push(copy);
     // Only reuse sanitized copies of immutable bridge rows. Mutable fixtures
     // and nested records must be validated again on every revision.
     if (
+      !previous &&
       copies &&
       Object.isFrozen(tab) &&
       Object.isFrozen(tab.group) &&
@@ -431,10 +437,6 @@ const copyTabs = (
     ) {
       copies.set(tab, copy);
     }
-    return copy;
-  });
-  if (new Set(copied.map((tab) => tab.id)).size !== copied.length) {
-    throw createStateError("FENNEVIA_TAB_STATE_ID_DUPLICATE");
   }
   return Object.freeze(copied);
 };
@@ -616,6 +618,7 @@ export function createBrowserTabsStateAdapter(
       }
       disposed = true;
       activeBridge = null;
+      state = createBrowserTabsState([], state.revision);
       listeners.clear();
       contextMenuListeners.clear();
       dragEndListeners.clear();

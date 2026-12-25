@@ -179,6 +179,10 @@ test("the reducer replaces order atomically and ignores stale revisions", () => 
 
 test("tab state rejects duplicate IDs and malformed events", () => {
   assert.throws(
+    () => createBrowserTabsState(new Array(2)),
+    /FENNEVIA_TAB_STATE_SNAPSHOT_INVALID/u,
+  );
+  assert.throws(
     () => createBrowserTabsState([firstTab, firstTab]),
     /FENNEVIA_TAB_STATE_ID_DUPLICATE/u,
   );
@@ -427,11 +431,12 @@ test("the adapter forwards actions, publishes reactive state, and disposes once"
   assert.equal(adapter.dispose(), true);
   assert.equal(adapter.dispose(), false);
   assert.equal(bridgeUnsubscribeCount, 1);
+  assert.deepEqual(adapter.snapshot().tabs, []);
   assert.deepEqual(adapter.status(), {
     disposed: true,
     revision: 2,
     subscriberCount: 0,
-    tabCount: 1,
+    tabCount: 0,
   });
   assert.throws(
     () => adapter.select(firstTab.id),
