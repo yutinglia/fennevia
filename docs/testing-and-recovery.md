@@ -397,6 +397,14 @@ uses the combined line and function counts in `coverage/lcov.info`.
 [Focused runs](#focused-regression-checks) exercise selected files without
 applying the aggregate thresholds.
 
+When changing [CI selection](development-workflow.md#windows-ci), run
+`bun test --no-install --no-env-file ./tests/ci-scope.test.mjs`. Check both
+the Windows scope and the Rust CodeQL decision for mixed changes.
+Each fixed-list PowerShell suite logs its engine, file name, status and
+`elapsedMs` under `event=powershell.suite`. Use that duration to compare
+the two hosts. CI collects their output after the parallel work finishes,
+so adjacent log timestamps do not measure individual suite runtimes.
+
 CI also requires a clean working tree after rebuilding. Start clean and
 confirm `git status --short` succeeds with no output after verification.
 For a small change, run the

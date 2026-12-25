@@ -65,17 +65,26 @@ jobs:
             bun --no-install --no-env-file run --bun test:coverage &&
             bun --no-install --no-env-file run --bun dependencies:audit
 
-      - name: Run the fixed list under PowerShell 7 and Windows PowerShell 5.1
+      - name: Install exact installer frontend dependencies without lifecycle scripts
+        if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
+        working-directory: installer
+        run: bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+
+      - name: Verify installer frontend and build embedded assets
+        if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
+        working-directory: installer
+        run: bun --no-install --no-env-file run --bun verify
+
+      - name: Configure pinned Rust toolchain
+        if: steps.changes.outputs.scope != 'docs'
+        run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+
+      - name: Run both PowerShell suites while compiling Rust tests
         if: steps.changes.outputs.scope != 'docs'
         shell: pwsh
-        run: |
-          $checks = 'pwsh.exe', 'powershell.exe' | ForEach-Object -Parallel {
-            # Bun writes passing test results to stderr. Check the process exit code.
-            & $_ -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\tests\run-static-powershell-tests.ps1 2>&1
-            if ($LASTEXITCODE -ne 0) { throw "$_ tests failed." }
-          } -AsJob
-          $checks | Wait-Job | Receive-Job -ErrorAction Stop
-          if ($checks.State -ne 'Completed') { throw "PowerShell tests failed." }
+        env:
+          CI_SCOPE: ${{ steps.changes.outputs.scope }}
+        run: .\.github\scripts\check-windows.ps1
 
       - name: Rebuild and verify committed production bytes and hashes
         if: steps.changes.outputs.scope != 'docs'
@@ -91,20 +100,6 @@ jobs:
           }
           bun --no-install --no-env-file run --bun artifacts
 
-      - name: Install exact installer frontend dependencies without lifecycle scripts
-        if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
-        working-directory: installer
-        run: bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
-
-      - name: Verify installer frontend and build embedded assets
-        if: steps.changes.outputs.scope != 'docs' && steps.changes.outputs.scope != 'browser'
-        working-directory: installer
-        run: bun --no-install --no-env-file run --bun verify
-
-      - name: Configure pinned Rust toolchain
-        if: steps.changes.outputs.scope != 'docs'
-        run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
-
       - name: Check browser package against installer core, worker and Windows transactions
         if: steps.changes.outputs.scope == 'browser'
         working-directory: installer
@@ -115,10 +110,6 @@ jobs:
         working-directory: installer
         shell: pwsh
         run: |
-          cargo fmt --all --check
-          if ($LASTEXITCODE -ne 0) { throw "Rust formatting failed." }
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          if ($LASTEXITCODE -ne 0) { throw "Rust lint failed." }
           cargo test --locked --workspace
           if ($LASTEXITCODE -ne 0) { throw "Installer contract tests failed." }
           cargo build --locked --workspace
