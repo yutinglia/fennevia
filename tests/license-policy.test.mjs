@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import test from "node:test";
+import { test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(
@@ -34,10 +34,10 @@ test("the repository carries the unmodified canonical MPL-2.0 text", async () =>
 });
 
 test("package and current project documents declare the approved license", async () => {
-  const [packageJson, packageLock, readme, contributing, agents, policy] =
+  const [packageJson, installer, readme, contributing, agents, policy] =
     await Promise.all([
       readProjectFile("package.json").then(JSON.parse),
-      readProjectFile("package-lock.json").then(JSON.parse),
+      readProjectFile("installer/package.json").then(JSON.parse),
       readProjectFile("README.md"),
       readProjectFile("CONTRIBUTING.md"),
       readProjectFile("AGENTS.md"),
@@ -45,7 +45,8 @@ test("package and current project documents declare the approved license", async
     ]);
 
   assert.equal(packageJson.license, "MPL-2.0");
-  assert.equal(packageLock.packages[""].license, "MPL-2.0");
+  assert.equal(installer.license, "MPL-2.0");
+  assert.equal(installer.private, true);
   assert.equal(packageJson.private, true);
   assert.match(readme, /\[MPL-2\.0\]\(LICENSE\)/u);
   assert.doesNotMatch(readme, /Project license\s+\| Pending/u);

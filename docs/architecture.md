@@ -1272,7 +1272,7 @@ Therefore:
 Application and frontend source belongs in `src/`. Directly authored bootstrap
 and runtime source is rooted at `program/` and `profile/`; installable files and
 their committed hashes are defined only by `package-manifest.json`. Generated
-frontend artifacts enter that same inventory through `npm run build`; they are
+frontend artifacts enter that same inventory through `bun run build`; they are
 never hand-edited in `profile/`, `dist/`, or an installed Firefox copy.
 
 Production artifacts must be:
@@ -1280,8 +1280,8 @@ Production artifacts must be:
 - deterministic;
 - self-contained;
 - free of CDN, dev-server, HMR, remote-font, and runtime-network dependencies;
-- runnable without Node.js inside Firefox;
-- reproducible through documented package-manager commands;
+- runnable inside Firefox without Bun or any development tools;
+- reproducible with the [pinned Bun toolchain](development-setup.md#2-prerequisites);
 - checked for unexpected bare imports, chunks, dynamic fetches, and debug content.
 
 Each production build also has an exact reviewed file inventory and passes `scripts/check-production-artifacts.ps1`. Unexpected files, including dynamically emitted chunks, fail the gate rather than being accepted by a glob. The operational rule set is in `docs/security-controls.md`.
@@ -1300,7 +1300,7 @@ installed.
 ADR-023 adds a separate deterministic ESM build for
 `BridgeBoundary.sys.mjs`. It runs twice in isolated temporary directories,
 requires one exact output, and rejects source maps, HMR, dynamic imports,
-runtime network APIs, and endpoint literals. `npm run build` completes both
+runtime network APIs, and endpoint literals. `bun run build` completes both
 generated targets before synchronizing all source and artifact hashes into the
 package manifest.
 

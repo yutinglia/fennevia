@@ -46,7 +46,7 @@ following references as needed.
 3. [Master plan](../plans/000-master-plan.md)
 4. [Shell roadmap](../plans/002-shell-roadmap.md)
 5. [Development setup](development-setup.md) — recommended entry:
-   `scripts/fennevia.ps1` or `npm run env`
+   `scripts/fennevia.ps1` or `bun run env`
 6. [Development workflow](development-workflow.md)
 7. [Research playbook](research-playbook.md)
 
@@ -93,7 +93,7 @@ current design decisions. Browse [all plans](../plans/) or start with a topic.
 | Layout editor | [Customize](../plans/006-customize-mode.md), [widget trees](../plans/009-composable-widget-layout.md), [dragging](../plans/010-customize-mode-drag-ux.md), [inspector](../plans/011-floating-widget-inspector.md), [palette and guide](../plans/014-customize-palette-and-layout-guide.md) |
 | Panel behavior | [Panel placement](../plans/013-configurable-panel-dodge-and-horizontal-features.md), [narrow windows](../plans/015-narrow-window-four-panel-ui-ux.md), [URL editing and padding](../plans/016-urlbar-editing-and-container-padding.md), [defaults and backdrop](../plans/017-owner-default-layout-and-customize-backdrop.md) |
 | Settings and distribution | [Settings transfer](../plans/018-settings-import-export.md), [Windows installer](../plans/019-native-gui-installer.md), [local extensions](../plans/020-local-extension-loader.md) |
-| Development tooling | [Bun feasibility and migration gates](../plans/021-bun-tooling-evaluation.md) |
+| Development tooling | [Bun migration and verification](../plans/021-bun-tooling-evaluation.md) |
 
 ## Historical research and validation records
 

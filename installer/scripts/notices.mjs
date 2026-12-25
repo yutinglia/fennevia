@@ -4,7 +4,29 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { readBunDependencies } from "../../scripts/bun-dependencies.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
+
+// Both release trees must use the reviewed installer frontend. In particular,
+// the second tree installs only installer dependencies and runs no root audit.
+const frontend = readBunDependencies(root);
+const reviewed = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../docs/dependency-reviews/tauri-installer-lock-inventory.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+if (
+  frontend.bunLockSha256 !== reviewed.bunLockSha256 ||
+  !isDeepStrictEqual(frontend.packages, reviewed.packages) ||
+  !isDeepStrictEqual(frontend.nativeFiles, reviewed.nativeFiles)
+)
+  throw new Error("FRONTEND_NOTICE_INVENTORY_MISMATCH");
+
 const result = spawnSync(
   join(homedir(), ".cargo/bin/cargo.exe"),
   [
@@ -70,8 +92,11 @@ for (const file of ["WEBVIEW2-SDK-LICENSE.txt", "WEBVIEW2-SDK-NOTICE.txt"]) {
 }
 // Only Svelte and the Tauri API contribute JavaScript to the embedded frontend.
 for (const name of ["svelte", "@tauri-apps/api"]) {
-  const directory = join(root, "node_modules", name);
-  const pkg = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
+  const pkg = frontend.packages.find(
+    (entry) => entry.packagePath === `node_modules/${name}` && entry.installed,
+  );
+  if (!pkg) throw new Error("FRONTEND_NOTICE_PACKAGE_MISSING");
+  const directory = join(root, pkg.packagePath);
   text += `\n===== ${name} ${pkg.version} =====\n`;
   const names = readdirSync(directory)
     .filter(
@@ -80,7 +105,7 @@ for (const name of ["svelte", "@tauri-apps/api"]) {
         statSync(join(directory, n)).isFile(),
     )
     .sort();
-  if (!names.length) throw new Error("NPM_NOTICE_MISSING");
+  if (!names.length) throw new Error("FRONTEND_NOTICE_MISSING");
   for (const file of names)
     text += readFileSync(join(directory, file), "utf8") + "\n";
 }

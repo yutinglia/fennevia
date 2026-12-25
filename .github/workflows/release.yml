@@ -38,12 +38,11 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
 
-      - name: Configure Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - name: Install pinned Bun
+        shell: pwsh
+        run: .\.github\scripts\setup-bun.ps1
 
       - name: Configure pinned Rust toolchain
         run: rustup toolchain install 1.99.1 --profile minimal
@@ -65,8 +64,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Check out the annotated tag
@@ -74,12 +71,11 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ env.RELEASE_TAG }}
+          persist-credentials: false
 
-      - name: Configure Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
+      - name: Install pinned Bun
+        shell: pwsh
+        run: .\.github\scripts\setup-bun.ps1
 
       - name: Configure pinned Rust toolchain
         run: rustup toolchain install 1.99.1 --profile minimal
@@ -95,6 +91,8 @@ jobs:
 
       - name: Create draft, verify remote digests, then publish
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $package = Get-Content -Raw -LiteralPath .\package.json | ConvertFrom-Json
           $version = [string] $package.version

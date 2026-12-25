@@ -76,8 +76,8 @@ $testExitCode = 1
 
 try {
     Move-Item -LiteralPath $targetPath -Destination $backupPath
-    $node = Get-Command node -ErrorAction Stop
-    & $node.Source `
+    $bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    & $bun.Source --no-install --no-env-file `
         (Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs") `
         --firefox $canonicalFirefox `
         --profile $canonicalProfile `

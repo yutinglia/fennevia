@@ -17,7 +17,7 @@ Complete this record before adding, upgrading, replacing, or newly executing a p
 ## Purpose and alternatives
 
 - Exact consumer and capability:
-- Why Firefox, browser, Node.js, or a small local module is insufficient:
+- Why Firefox, browser APIs, Bun, or a small local module is insufficient:
 - Alternatives considered:
 - Why this package is the minimum reasonable scope:
 
@@ -61,7 +61,10 @@ Do not treat package popularity, an SPDX string alone, or a visible repository a
 - Lockfile and package-manager settings used:
 - Result of an `--ignore-scripts` comparison or equivalent:
 
-The accepted record must use the resolved lockfile, not only `npm view` metadata. A preliminary review may defer installation, but it cannot approve the graph until these fields are completed.
+Use the resolved lockfile for the affected project (`bun.lock` or
+`installer/bun.lock` for JavaScript). Registry metadata alone is insufficient.
+A preliminary review may defer installation, but it cannot approve the graph
+until these fields are completed.
 
 ## Runtime and artifact impact
 

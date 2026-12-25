@@ -86,13 +86,13 @@ errors. Preserve interrupted-transaction evidence and follow
 
 ## 3. Capture the old-build baseline
 
-From a clean checkout at the base commit:
+Start at the repository root in a clean checkout at the base commit. Use
+[the pinned Bun version](development-setup.md#2-prerequisites) and stop if
+any command fails.
 
 ```powershell
-nvm use 24.18.0
-npm ci --ignore-scripts --no-fund
-npm run dependencies:audit
-npm run verify
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+bun run verify
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
 ```
@@ -102,11 +102,11 @@ session restore, the Browser Toolbox ownership probe, and the privacy-safe
 performance mode. The paths remain local variables:
 
 ```powershell
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox $firefox --profile $profile
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox $firefox --profile $profile --browser-toolbox
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox $firefox --profile $profile --performance-baseline
 pwsh -NoProfile -File .\tests\firefox-session-restore.ps1 `
   -FirefoxPath $firefox -ProfilePath $profile
@@ -254,7 +254,7 @@ owner.
 
 Run the dependency/license review, exact artifact inventory, deterministic
 build, no-runtime-network/source-map/HMR checks, forbidden bridge imports,
-native-handle leakage tests, and logging sentinels through `npm run verify`.
+native-handle leakage tests, and logging sentinels through `bun run verify`.
 Confirm the manifest still has only `content fennevia content/`, no
 `contentaccessible=yes`, no override, and no runtime CDN/font/config/code fetch.
 

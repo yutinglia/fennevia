@@ -170,10 +170,10 @@ foreach ($prohibitedToken in @(
     Assert-True -Condition ($startupHideCssContent -notmatch $prohibitedToken) -Message "The startup native-hide stylesheet contains a prohibited hide, network, or leftover-native rule."
 }
 
-$nodeCommand = Get-Command node -ErrorAction Stop
-& $nodeCommand.Source --test $healthTestPath $safeStartTestPath $shellTestPath $nativeUiTestPath $startupHideTestPath
-Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Node.js shell-health matrix must pass."
-& $nodeCommand.Source --check $firefoxHarnessPath
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+& $bun.Source --no-install --no-env-file test --isolate --timeout=15000 $healthTestPath $safeStartTestPath $shellTestPath $nativeUiTestPath $startupHideTestPath
+Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The Bun shell-health matrix must pass."
+& $bun.Source --no-install --no-env-file build --target=bun --no-bundle $firefoxHarnessPath > $null
 Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "The real-Firefox recovery harness must parse."
 
 Write-Output "PASS: lifecycle states, health deadline, safe start, emergency fallback, cleanup, and production-hook boundaries."

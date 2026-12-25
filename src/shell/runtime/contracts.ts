@@ -17,7 +17,7 @@ import {
   edgeNames,
   type EdgeName,
   type EdgeShellController,
-} from "../../app/edge-surfaces";
+} from "../../app/edge-surfaces.ts";
 import type {
   BrowserLocaleBridge,
   BrowserLocaleStateAdapter,

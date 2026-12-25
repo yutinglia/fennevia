@@ -58,27 +58,35 @@ The remote-debugging confirmation remains enabled. Do not change it to `false` m
 
 - Windows 11 or another explicitly tested Windows version;
 - stock Firefox stable;
-- PowerShell 7 (`pwsh`) or Windows PowerShell 5.1;
-- nvm-windows with the Node.js version from `.nvmrc` available;
+- PowerShell 7 (`pwsh`) for the development commands and Windows PowerShell
+  5.1 for the second set of compatibility checks;
+- Bun 1.5.0, pinned by the repository root [`.bun-version`](../.bun-version);
 - a clean repository checkout;
 - no Firefox process using `<FENNEVIA_DEV_PROFILE>`.
 
-The issue #8 frontend baseline uses Node.js 24.18.0 and npm 11.16.0. Select the
-repository version through nvm-windows, then install exactly the committed graph
-with package lifecycle scripts disabled:
+Use the [reviewed Windows x64 Bun release](dependency-reviews/bun-1.5.0.md).
+Check the archive SHA-256 against that record before extracting it and adding
+its directory to `PATH`. From the repository root, check the version and
+install from the committed [`bun.lock`](../bun.lock). Use the same flags
+after a lockfile change. Stop if any command fails.
 
 ```powershell
-nvm use 24.18.0
-node --version
-npm --version
-npm ci --ignore-scripts --no-fund
-npm run dependencies:audit
+$expected = (Get-Content -Raw -LiteralPath .bun-version -ErrorAction Stop).Trim()
+$version = bun --version
+if ($LASTEXITCODE -ne 0 -or $version -cne $expected) { throw "Unexpected Bun version." }
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
 ```
 
-For a complete local run matching the root CI checks, also run
+The install disables package lifecycle scripts and automatic `.env` loading.
+It copies packages into a hoisted dependency tree. The [native installer](../installer/README.md)
+has its own lockfile and requires a second install in `installer/`.
+Use `bun run dependencies:audit` for a separate check of the root dependency
+inventory and security advisories. The full verification command includes this check.
+
+To reproduce the root checks in Windows CI, run the following commands.
 
 ```powershell
-npm run verify
+bun run verify
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
 ```
@@ -86,11 +94,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 For routine changes, use the [focused checks](development-workflow.md#everyday-work)
 or reuse matching CI results. See the [personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
 for owner builds.
-
-Do not install a separate standalone Node.js. `.npmrc` enforces the engine,
-exact lockfile, and scripts-disabled policy. The accepted graph and build-host
-binary inventory are in
-`docs/dependency-reviews/frontend-toolchain-2026-08-15.md`.
 
 Use an explicit Firefox executable when more than one installation or channel is present. The tested stock 64-bit location was:
 

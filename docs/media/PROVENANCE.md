@@ -112,7 +112,7 @@ geometric F application icon. Codex authored the pixel-generation code in
 reference image was copied. It uses the existing MPL-2.0 project license,
 without changing trademark policy or creating a standalone logo license.
 
-Reproduce with `node scripts/generate-icon.mjs` from `installer/`. The generated
+Reproduce with `bun --no-install --no-env-file ./scripts/generate-icon.mjs` from `installer/`. The generated
 `src-tauri/icons/icon.ico` is build output embedded into the native executable,
 not a hand-edited committed binary. SHA-256:
 `4ce74ab6bce7e15b20a928c088da65853d5f2849dfeb9e4a8113bdfdd3a6f281`.

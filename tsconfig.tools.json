@@ -10,12 +10,14 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ES2022",
-    "types": ["node"],
+    "types": ["node", "bun"],
     "verbatimModuleSyntax": true
   },
   "include": [
     "eslint.config.js",
     "scripts/audit-frontend-dependencies.mjs",
+    "scripts/bun-dependencies.mjs",
+    "scripts/check-coverage.mjs",
     "scripts/ci-scope.mjs",
     "scripts/build-firefox-bridge.mjs",
     "scripts/build-frontend.mjs",

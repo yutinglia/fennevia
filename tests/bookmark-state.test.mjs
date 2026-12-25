@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, test } from "bun:test";
 
 import {
   bookmarkPageSize,
@@ -156,25 +156,27 @@ test("bookmark state accepts the bridge's full code-point title bound", async ()
   }
 });
 
-test("bookmark state accepts only bounded raster data favicon values", async (t) => {
+describe("bookmark state accepts only bounded raster data favicon values", () => {
   const faviconUrl = "data:image/png;base64,iVBORw0KGgo=";
-  const valid = createBridge();
-  valid.children.set("root-toolbar", [
-    Object.freeze({
-      ...bookmark("bookmark-favicon", "Favicon"),
-      faviconUrl,
-    }),
-  ]);
-  const adapter = createBrowserBookmarksStateAdapter(valid.bridge);
-  try {
-    await adapter.ready();
-    assert.equal(
-      adapter.snapshot().branches["root-toolbar"].items[0].faviconUrl,
-      faviconUrl,
-    );
-  } finally {
-    adapter.dispose();
-  }
+  test("valid raster data", async () => {
+    const valid = createBridge();
+    valid.children.set("root-toolbar", [
+      Object.freeze({
+        ...bookmark("bookmark-favicon", "Favicon"),
+        faviconUrl,
+      }),
+    ]);
+    const adapter = createBrowserBookmarksStateAdapter(valid.bridge);
+    try {
+      await adapter.ready();
+      assert.equal(
+        adapter.snapshot().branches["root-toolbar"].items[0].faviconUrl,
+        faviconUrl,
+      );
+    } finally {
+      adapter.dispose();
+    }
+  });
 
   for (const [name, node] of [
     [
@@ -214,7 +216,7 @@ test("bookmark state accepts only bounded raster data favicon values", async (t)
     ],
     ["folder favicon", { ...folder("folder-favicon", "Folder"), faviconUrl }],
   ]) {
-    await t.test(name, async () => {
+    test(name, async () => {
       assert.throws(
         () => copyNode(node),
         /FENNEVIA_BOOKMARK_STATE_NODE_INVALID/u,

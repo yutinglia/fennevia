@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { describe, test } from "bun:test";
 import vm from "node:vm";
 
 const configSource = readFileSync(
@@ -116,9 +116,9 @@ const runAutoConfig = ({
   };
 };
 
-test("the project safe-start preference exits before manifest or bundle access", async (t) => {
+describe("the project safe-start preference exits before manifest or bundle access", () => {
   for (const importMode of ["valid", "broken"]) {
-    await t.test(`${importMode} installed bundle`, () => {
+    test(`${importMode} installed bundle`, () => {
       const result = runAutoConfig({ safeStart: true, importMode });
       assert.deepEqual(
         result.records.map((record) => ({

@@ -3,7 +3,7 @@
 # Install and recover a Fennevia Windows release
 
 This archive contains a prebuilt Fennevia package. Ordinary installation does
-not require Node.js or npm. Fennevia runs privileged code and relies on Firefox
+not require Bun or a build toolchain. Fennevia runs privileged code and relies on Firefox
 internals. Automated browser checks cover Firefox 162.0.2 on Windows x64.
 153, 154, 157 and 159 retain historical evidence. Later Firefox
 versions may break the shell. If you confirm install on a newer version, there
@@ -69,7 +69,7 @@ Further instructions: https://github.com/yutinglia/fennevia/blob/main/docs/local
 The recommended interactive entry is `FenneviaSetup.exe` in this directory.
 The native Tauri GUI uses the bundled fixed
 WebView2 runtime offline; keep the whole extracted directory together. It needs
-no Node.js, Rust, .NET or PowerShell. Review the included Microsoft WebView2
+no Bun, Rust, .NET or PowerShell. Review the included Microsoft WebView2
 license terms before use. A missing runtime fails closed without downloading it.
 Select `firefox.exe` and one registered profile **by name**, acknowledge the
 Firefox 153/154/157/159/162 testing warning, then confirm the relative-path plan. The
@@ -93,7 +93,7 @@ The console lists local Firefox builds and registered profile **names**, never
 preselects Firefox's default profile, shows the Firefox 153/154/157/159/162 testing
 warning, shows the redacted plan, and applies only after both confirmations.
 The interactive host redraws in place and accepts
-mouse clicks; it does not require Node.js. If stdin is redirected,
+mouse clicks. It runs without Bun. If stdin is redirected,
 use the scripted commands below.
 
 The console scans per-user/per-machine Firefox registry entries and common

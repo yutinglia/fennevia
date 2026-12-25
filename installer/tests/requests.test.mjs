@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { test } from "node:test";
+import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { Requests } from "../ui/requests.ts";
 import { en, zh } from "../ui/i18n.ts";

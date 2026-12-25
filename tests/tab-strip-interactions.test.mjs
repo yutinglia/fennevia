@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import { createTabDragGeometry } from "../src/shell/features/tabs/tab-drag-geometry.ts";
 import { createTabFocus } from "../src/shell/features/tabs/tab-focus.ts";

@@ -132,7 +132,7 @@ Assert-True -Condition $sourceModulePath.StartsWith($canonicalProfile + [IO.Path
 Assert-True -Condition (-not (Test-Path -LiteralPath $sourceModulePath)) -Message "A stale bridge recovery source module already exists."
 Copy-Item -LiteralPath $bridgeBackupPath -Destination $sourceModulePath
 
-$node = Get-Command node -ErrorAction Stop
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
 $harnessPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
 $testFailure = $null
 
@@ -248,31 +248,31 @@ $missingUrlbarCoverageCapabilityBridge = Complete-BridgeFixture -Content $missin
 
 try {
     Write-Utf8NoBom -Path $targetPath -Content $missingCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required bridge capability did not fail open at the shell health boundary."
 
     Write-Utf8NoBom -Path $targetPath -Content $missingBookmarksCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-bookmarks-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-bookmarks-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required bookmarks capability did not fail open at the shell health boundary."
 
     Write-Utf8NoBom -Path $targetPath -Content $missingDownloadsCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-downloads-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-downloads-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required downloads capability did not fail open at the shell health boundary."
 
     Write-Utf8NoBom -Path $targetPath -Content $missingTabsCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-tabs-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-tabs-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required tabs capability did not fail open at the shell health boundary."
 
     Write-Utf8NoBom -Path $targetPath -Content $missingNavigationCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-navigation-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-navigation-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required navigation capability did not fail open at the shell health boundary."
 
     Write-Utf8NoBom -Path $targetPath -Content $missingUrlbarCoverageCapabilityBridge
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-urlbar-coverage-bridge-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-urlbar-coverage-bridge-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing required Urlbar coverage capability did not fail open at the shell health boundary."
 
     Copy-Item -LiteralPath $bridgeBackupPath -Destination $targetPath -Force
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Ordinary bridge startup did not recover after exact artifact restoration."
 }
 catch {

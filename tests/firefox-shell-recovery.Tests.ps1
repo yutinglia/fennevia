@@ -133,23 +133,23 @@ if ($hadUserJs) {
     Copy-Item -LiteralPath $userJsPath -Destination $userJsBackupPath
 }
 
-$node = Get-Command node -ErrorAction Stop
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
 $harnessPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
 $testFailure = $null
 
 try {
     Write-Utf8NoBom -Path $userJsPath -Content (Add-UserPreferenceOverride -OriginalContent $originalUserJs -Enabled $true)
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-safe-start
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-safe-start
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Safe start with the complete package failed."
 
     Assert-True -Condition (@(Get-CimInstance Win32_Process -Filter "Name='firefox.exe'").Count -eq 0) -Message "The first safe-start run left a Firefox process running."
     Move-Item -LiteralPath $targetPath -Destination $moduleBackupPath
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-safe-start
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-safe-start
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Safe start with a broken package failed."
 
     Move-Item -LiteralPath $moduleBackupPath -Destination $targetPath
     Write-Utf8NoBom -Path $userJsPath -Content (Add-UserPreferenceOverride -OriginalContent $originalUserJs -Enabled $false)
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Ordinary startup did not recover after safe start."
 }
 catch {

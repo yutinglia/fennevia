@@ -34,7 +34,12 @@ historical. No policy change authorizes publication.
 
 ## Local extensions (ADR-098, released in 0.20)
 
-For local extension changes, start with `node --test tests/local-extensions.test.mjs`.
+For local extension changes, start with the state-machine tests.
+
+```powershell
+bun --no-install --no-env-file test --isolate --timeout=15000 ./tests/local-extensions.test.mjs
+```
+
 The [Windows browser checks](development-workflow.md#windows-ci) include
 the root suite and Windows PowerShell 5.1. The state-machine tests
 cover consent/cancel, registry validation, conflicts/races, interrupted updates,
@@ -47,9 +52,14 @@ each harness; never substitute a normal profile. The test transport starts only
 that program, permits chrome automation only in that child environment, uses
 loopback Marionette and restores test picker factories. Test fixtures do not ship.
 
-`node tests/firefox-local-extensions-startup.mjs --firefox <COPIED_FIREFOX> --profile
-<MARKED_PROFILE>` additionally requires an installed, disposable marker-owned
-pair. It confirms import through the actual shell, restarts through AutoConfig
+For the startup test, use an installed, disposable marker-owned pair.
+
+```powershell
+bun --no-install --no-env-file ./tests/firefox-local-extensions-startup.mjs `
+  --firefox '<COPIED_FIREFOX>' --profile '<MARKED_PROFILE>'
+```
+
+The test confirms import through the actual shell, restarts through AutoConfig
 without manually importing Bootstrap, removes the fixture through confirmation,
 and checks that removal survives a third process. It reads the existing test
 transport port without changing preferences, and leaves its bounded source fixture
@@ -77,25 +87,28 @@ addon databases or storage. See [user instructions](local-extensions.md).
 ## Native installer
 
 Start in a clean checkout with both dependency trees installed as described
-in the [installer guide](../installer/README.md). From the root run
-`npm --prefix installer run verify`, then in `installer/` run
-`cargo fmt --all --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`,
-`cargo test --locked --workspace`, and `cargo build --locked --workspace`.
-Build the frontend before Cargo because the native host embeds its output.
-Still in `installer/`, check that Git tracks the inventory, rebuild it and
-verify the result. Each command must succeed.
+in the [installer guide](../installer/README.md). Run the following checks in
+`installer/` and stop if any command fails. Build the frontend before Cargo
+because the native host embeds its output. Confirm that Git tracks the
+inventory before regenerating it and comparing the result.
 
 ```powershell
+bun run verify
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo build --locked --workspace
 $inventory = '../docs/dependency-reviews/tauri-installer-lock-inventory.json'
 git ls-files --error-unmatch -- $inventory
-node scripts/dependency-inventory.mjs
+bun --no-install --no-env-file ./scripts/dependency-inventory.mjs
 git diff --exit-code -- $inventory
 ```
 
 The full [Windows job](development-workflow.md#windows-ci) installs the
-pinned Rust toolchain and runs these checks. `npm --prefix installer run smoke:native` is an additional local
-native-WebView frontend-ready IPC and authenticated, non-mutating worker IPC check,
-not a substitute for interaction tests.
+pinned Rust toolchain and runs these checks. For a local debug build, run
+`bun run build:native` and `bun run smoke:native` in `installer/` from an
+unelevated session. The smoke test checks native WebView readiness and
+authenticated, non-mutating worker IPC. Interaction tests remain separate.
 CI runs the root, frontend and PowerShell tests as well.
 
 The native transaction tests execute all six lifecycle actions on disposable
@@ -115,10 +128,16 @@ repeat with the exact extracted package on an isolated pair.
 
 Additional gates cover full release inventories, fixed runtime hashes, Firefox
 x64/channel rejection, shared saved-location restart and CAS behavior in PS 5.1/7,
-and real copied-Firefox file transactions. Build with `npm --prefix installer run
-package:native`, then pass the resulting `FenneviaSetup.exe` to
-`installer/scripts/smoke-native.mjs`. Release preflight builds native binaries in
-two separate source/target directories and compares the complete ZIP and manifests.
+and real copied-Firefox file transactions. Follow the [local packaging steps](installation.md#local-prerelease).
+From the repository root, test the resulting executable in an unelevated session
+using the same `$native` output path.
+
+```powershell
+bun --no-install --no-env-file ./installer/scripts/smoke-native.mjs (Join-Path $native FenneviaSetup.exe)
+```
+
+Release preflight builds native binaries in two separate source/target
+directories and compares the complete ZIP and manifests.
 It runs extracted native smoke only with an unelevated Windows token. Elevated
 build hosts, including GitHub-hosted Windows runners, report
 `nativeSmokeStatus=not-run` and `reason=elevated-build-host`; the GUI continues to
@@ -156,7 +175,7 @@ loaded `src/app` and `src/firefox` modules, static PowerShell suites,
 dependency inventory, deterministic build, committed generated artifacts
 and the production-artifact scan. Both run Rust contract tests. Full runs
 also verify the installer frontend, workspace and native build.
-To reproduce the root checks locally, run `npm run verify` and the
+To reproduce the root checks locally, run `bun run verify` and the
 fixed-list suite under Windows PowerShell 5.1.
 Do not add tests whose only purpose is to satisfy the coverage floor.
 
@@ -193,10 +212,23 @@ lifecycle or recovery change. For installer source identity, use the
 [installer suite](#native-installer) as well.
 
 ```powershell
-node --test tests/firefox-toolbar-widgets.test.mjs tests/toolbar-widgets-state.test.mjs tests/customize-layout-v2.test.mjs tests/frontend-smoke.test.mjs
-node --test tests/tab-strip.test.mjs tests/tab-strip-interactions.test.mjs tests/i18n.test.mjs
-node --test tests/panel-layout.test.mjs tests/panel-context-menu.test.mjs tests/edge-surfaces.test.mjs
-node --test tests/bookmark-state.test.mjs tests/local-extensions.test.mjs tests/shell-hosts.test.mjs
+bun --no-install --no-env-file test --isolate --timeout=15000 `
+  ./tests/firefox-toolbar-widgets.test.mjs `
+  ./tests/toolbar-widgets-state.test.mjs `
+  ./tests/customize-layout-v2.test.mjs `
+  ./tests/frontend-smoke.test.mjs
+bun --no-install --no-env-file test --isolate --timeout=15000 `
+  ./tests/tab-strip.test.mjs `
+  ./tests/tab-strip-interactions.test.mjs `
+  ./tests/i18n.test.mjs
+bun --no-install --no-env-file test --isolate --timeout=15000 `
+  ./tests/panel-layout.test.mjs `
+  ./tests/panel-context-menu.test.mjs `
+  ./tests/edge-surfaces.test.mjs
+bun --no-install --no-env-file test --isolate --timeout=15000 `
+  ./tests/bookmark-state.test.mjs `
+  ./tests/local-extensions.test.mjs `
+  ./tests/shell-hosts.test.mjs
 ```
 
 The component smoke test renders the active Svelte components locally and
@@ -275,8 +307,9 @@ entry is `pwsh -NoProfile -File .\scripts\fennevia.ps1`. That console redraws
 in place and accepts mouse clicks; it does not append a new menu after every
 key. Search is a literal substring filter, so `[` or a leaked SGR mouse
 sequence cannot crash the host. Each TUI prompt reasserts console input mode
-and VT mouse tracking after child processes such as `npm run build`. Extracted releases should use `FenneviaSetup.exe`. The scripted equivalent
-is:
+and VT mouse tracking after child processes such as `bun run build`. Use
+`FenneviaSetup.exe` for extracted releases. To prepare the development profile
+with scripts, run the following commands.
 
 ```powershell
 pwsh -NoProfile -File .\scripts\firefox-dev.ps1 Initialize
@@ -323,28 +356,37 @@ pull requests.
 
 ## 3. Repository and production-artifact gates
 
-Use the exact Node.js and npm versions in `.nvmrc` and `package.json`.
+Use the [pinned Bun version](development-setup.md#2-prerequisites) and start
+in the repository root. Stop if any command fails.
 
 ```powershell
-npm ci --ignore-scripts --no-fund
-npm run verify
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+bun run verify
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\tests\run-static-powershell-tests.ps1
 ```
 
-`npm run verify` covers:
+`bun run verify` runs the following checks.
 
 - Prettier check for configured source/build files;
 - ESLint and the Firefox-boundary rules;
 - Svelte/TypeScript checking;
-- pure and component tests plus Node coverage floors (80% lines and 80%
-  functions on loaded `src/app` and `src/firefox` modules);
+- pure and component tests with aggregate LCOV coverage of at least 80%
+  of lines and 80% of functions in loaded `src/app` and `src/firefox` modules;
 - the fixed-list PowerShell bootstrap/profile/installer/GUI/release/artifact/
   identity/health/host/lifecycle suites;
-- resolved dependency audit;
+- root dependency inventory and vulnerability audit at moderate severity or above;
 - deterministic frontend and bridge builds;
 - package-manifest synchronization;
 - exact production artifact scanning.
+
+Run `bun run test` for the root tests alone or `bun run test:coverage` to
+include the coverage check. The [root configuration](../bunfig.toml) limits
+discovery to `tests/`. The runner distributes files across four workers and
+isolates each file. The [coverage check](../scripts/check-coverage.mjs)
+uses the combined line and function counts in `coverage/lcov.info`.
+[Focused runs](#focused-regression-checks) exercise selected files without
+applying the aggregate thresholds.
 
 CI also requires a clean working tree after rebuilding. Start clean and
 confirm `git status --short` succeeds with no output after verification.
@@ -580,7 +622,7 @@ Validate:
   The transparent receiver accepts drag hits outside the list/partition
   ancestry; ordinary scrollbar input returns after the drag. The focused
   marker-profile command is
-  `node tests/firefox-window-lifecycle.mjs --firefox <DEV_FIREFOX> --profile <DEV_PROFILE> --tab-drag-scroll-probe`;
+  `bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs --firefox <DEV_FIREFOX> --profile <DEV_PROFILE> --tab-drag-scroll-probe`;
   this is DOM-event automation, not proof of a physical OS drag session. Exact
   results and remaining rows are in `docs/research/firefox-155-tab-drag-scroll.md`;
 - exact native order within the pinned-then-regular partition contract;
@@ -2206,7 +2248,7 @@ validation. Before/after results and remaining 157 checks are in
 `docs/research/firefox-157-compatibility.md`.
 
 ```powershell
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --panel-style-probe
@@ -2227,32 +2269,32 @@ actual replacement-window behavior separately.
 The current integration harnesses include:
 
 ```powershell
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>'
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --browser-toolbox
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --performance-baseline
 
 # Run only while this marker-owned installation is hard-disabled.
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --performance-stock-baseline
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --urlbar-provider-probe
 
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --urlbar-suggestions-probe
@@ -2331,7 +2373,7 @@ After an interrupted manual phase, first ensure the package-managed
 process, and run only the cleanup phase:
 
 ```powershell
-node .\tests\firefox-window-lifecycle.mjs `
+bun --no-install --no-env-file .\tests\firefox-window-lifecycle.mjs `
   --firefox '<FIREFOX_PROGRAM>\firefox.exe' `
   --profile '<FENNEVIA_DEV_PROFILE>' `
   --session-restore cleanup
@@ -2443,10 +2485,15 @@ and keyboard access after the open guard is released.
 
 ### Portable settings backup (ADR-093)
 
-`node tests/firefox-window-lifecycle.mjs --firefox $firefox --profile $profile
---settings-transfer-probe` uses a marker-owned Firefox copy/profile. It verifies
-the native picker constructor, then replaces only its selection factory with a
-test fixture while exercising actual Customize buttons, bridge, local I/O,
+Run the settings transfer probe on a marker-owned Firefox copy and profile.
+
+```powershell
+bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
+  --firefox $firefox --profile $profile --settings-transfer-probe
+```
+
+It verifies the native picker constructor, then replaces only its selection
+factory with a test fixture while exercising actual Customize buttons, bridge, local I/O,
 preferences and native inventory. Cover export/no preference mutation, malformed
 file rejection, preview-before-write, missing widget references, Cancel/Escape
 and focus restoration, applying all settings, export round-trip, stale-preview

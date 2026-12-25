@@ -35,7 +35,7 @@ field with:
 
 Extract the whole package and read `INSTALL.md`, `RELEASE-MANIFEST.json`,
 `INSTALLER-NOTICES.txt` and `WEBVIEW2-LICENSE.txt`. Run `FenneviaSetup.exe` as a
-standard user. Installation needs no Node.js, npm, Rust or PowerShell; the
+standard user. Installation needs no Bun, Rust or PowerShell. The
 independent PowerShell console remains available as a backup. Keep the exact
 archive for recovery, and use a dedicated Firefox profile.
 

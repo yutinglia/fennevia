@@ -1114,8 +1114,13 @@ Requirements:
 - run dependency audit and deterministic production artifact gates;
 - repeat the review on every upgrade.
 
-Current frontend toolchain evidence is in
-`docs/dependency-reviews/frontend-toolchain-2026-08-15.md`.
+The [Bun toolchain review](dependency-reviews/bun-1.5.0.md) covers the
+Windows runtime, test declarations and independent frozen installs.
+The test runner reads only the selected local dependency trees. Automatic
+installation and package lifecycle scripts are disabled. Package manager
+network activity is confined to development and CI. The previous
+[toolchain review](dependency-reviews/frontend-toolchain-2026-08-15.md)
+records the original baseline.
 
 No current feature uses Tailwind, Shadow DOM, a component library, a CDN, remote
 font, analytics SDK, or runtime update client.

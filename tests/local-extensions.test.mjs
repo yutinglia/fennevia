@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import test from "node:test";
+import { test } from "bun:test";
 import {
   canDisableLocalExtension,
   copyLocalExtensionRequest,

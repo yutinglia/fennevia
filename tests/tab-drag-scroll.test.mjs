@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 import { resolveTabDragScroll } from "../src/app/tab-drag-scroll.ts";
 import { createTabDragAutoScroller } from "../src/shell/features/tabs/tab-drag-autoscroll.ts";
 

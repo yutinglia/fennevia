@@ -82,7 +82,7 @@ New-Item -ItemType Directory -Path $tempRoot | Out-Null
 $bundleBackupPath = Join-Path $tempRoot "ShellApp.js"
 Copy-Item -LiteralPath $targetPath -Destination $bundleBackupPath
 
-$node = Get-Command node -ErrorAction Stop
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
 $harnessPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
 $testFailure = $null
 $throwingBundle = @'
@@ -123,16 +123,16 @@ $throwingBundle = @'
 
 try {
     Remove-Item -LiteralPath $targetPath -Force
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-shell-missing-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-shell-missing-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A missing frontend bundle did not fail open at the window boundary."
 
     Copy-Item -LiteralPath $bundleBackupPath -Destination $targetPath
     Write-Utf8NoBom -Path $targetPath -Content $throwingBundle
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-shell-fail-open
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile --expect-shell-fail-open
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "A throwing frontend bundle did not fail open at the window boundary."
 
     Copy-Item -LiteralPath $bundleBackupPath -Destination $targetPath -Force
-    & $node.Source $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
+    & $bun.Source --no-install --no-env-file $harnessPath --firefox $canonicalFirefox --profile $canonicalProfile
     Assert-True -Condition ($LASTEXITCODE -eq 0) -Message "Ordinary frontend startup did not recover after artifact restoration."
 }
 catch {

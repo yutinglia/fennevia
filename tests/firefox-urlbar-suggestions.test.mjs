@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "bun:test";
 
 import { createFirefoxBridgeBoundary } from "../src/firefox/bridge-boundary.ts";
 import { createFirefoxUrlbarSuggestionsBridge } from "../src/firefox/urlbar-suggestions.ts";

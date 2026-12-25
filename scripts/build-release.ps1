@@ -32,7 +32,7 @@ elseif (-not [IO.Path]::IsPathRooted($NativeInstallerDirectory)) {
     $NativeInstallerDirectory = [IO.Path]::GetFullPath((Join-Path $repositoryRoot $NativeInstallerDirectory))
 }
 if (-not (Test-Path -LiteralPath (Join-Path $NativeInstallerDirectory 'INSTALLER-MANIFEST.json'))) {
-    throw 'Build the native installer first: npm --prefix installer run package:native -- <empty-output-directory>. Pass that directory with -NativeInstallerDirectory.'
+    throw 'Build the native installer first with bun --no-install --no-env-file run --bun --cwd installer package:native <empty-output-directory>. Pass that directory with -NativeInstallerDirectory.'
 }
 Import-Module $modulePath -Force
 try {

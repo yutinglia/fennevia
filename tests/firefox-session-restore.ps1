@@ -36,7 +36,7 @@ function Invoke-SessionRestorePhase {
     )
 
     Write-Output "RUN: persisted session restore $Mode"
-    & $script:NodePath $script:HarnessPath `
+    & $script:BunPath --no-install --no-env-file $script:HarnessPath `
         --firefox $script:CanonicalFirefox `
         --profile $script:CanonicalProfile `
         --session-restore $Mode
@@ -95,8 +95,8 @@ New-Item -ItemType Directory -Path $tempRoot | Out-Null
 $bundleBackupPath = Join-Path $tempRoot "ShellApp.js"
 Copy-Item -LiteralPath $targetPath -Destination $bundleBackupPath
 
-$node = Get-Command node -ErrorAction Stop
-$script:NodePath = $node.Source
+$bun = Get-Command bun -CommandType Application -ErrorAction Stop | Select-Object -First 1
+$script:BunPath = $bun.Source
 $script:HarnessPath = Join-Path $repositoryRoot "tests\firefox-window-lifecycle.mjs"
 $testFailure = $null
 $cleanupFailure = $null

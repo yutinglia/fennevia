@@ -26,25 +26,31 @@ targets again. Forget/clear never deletes Firefox or a profile. The release
 PowerShell console scans registry/common locations and offers the same saved
 pairs without requiring the native GUI or worker.
 
-Build prerequisites: pinned Node/npm through nvm-windows, Rust 1.99.1, Visual
-Studio C++ build tools and Windows x64. Install the pinned dependencies
-from the repository root.
+Build on Windows x64 with [Bun 1.5.0](../.bun-version), Rust 1.99.1 and Visual
+Studio C++ build tools. The root and `installer/` use the same Bun version
+and separate [root](../bun.lock) and [installer](bun.lock) lockfiles.
+The installer lint command uses the root ESLint installation. Start in
+the repository root with PowerShell 7 and stop if any command fails.
 
-```text
-npm ci --ignore-scripts
-npm --prefix installer ci --ignore-scripts
+```powershell
+$expected = (Get-Content -Raw -LiteralPath .bun-version -ErrorAction Stop).Trim()
+$version = bun --version
+if ($LASTEXITCODE -ne 0 -or $version -cne $expected) { throw "Unexpected Bun version." }
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
+Set-Location -LiteralPath installer -ErrorAction Stop
+bun install --frozen-lockfile --ignore-scripts --no-env-file --linker=hoisted --backend=copyfile
 ```
 
 To check the frontend, Rust workspace and debug application locally, run
 these commands in `installer/` from a regular user session.
 
-```text
-npm run verify
+```powershell
+bun run verify
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
-npm run build:native
-npm run smoke:native
+bun run build:native
+bun run smoke:native
 ```
 
 The packaging output must be empty. Packaging downloads the pinned Microsoft

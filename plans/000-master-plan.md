@@ -57,6 +57,10 @@ Firefox-owned.
 
 ## 2. Current baseline
 
+Source builds and tests use [Bun](../docs/development-setup.md#2-prerequisites)
+with separate browser and installer lockfiles. See the [tooling plan](021-bun-tooling-evaluation.md)
+for migration checks. The packaged Firefox runtime remains self-contained.
+
 [Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
 restores native widget labels in Customize and the paused download indicator
 on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import test from "node:test";
+import { test } from "bun:test";
+import { JSONC, version } from "bun";
 import { fileURLToPath } from "node:url";
 import { Script } from "node:vm";
 
@@ -18,21 +19,30 @@ const readProjectFile = (relativePath) =>
 
 test("the exact frontend toolchain is development-only and lockfile-pinned", async () => {
   const packageJson = JSON.parse(await readProjectFile("package.json"));
-  const packageLock = JSON.parse(await readProjectFile("package-lock.json"));
+  const packageLock = /** @type {{
+    lockfileVersion: number,
+    trustedDependencies: string[],
+    workspaces: Record<string, {devDependencies: Record<string,string>}>,
+    packages: Record<string, [string, ...unknown[]]>
+  }} */ (JSONC.parse(await readProjectFile("bun.lock")));
+  const pin = (await readProjectFile(".bun-version")).trim();
 
-  assert.equal(packageJson.packageManager, "npm@11.16.0");
-  assert.deepEqual(packageJson.engines, {
-    node: "24.18.0",
-    npm: "11.16.0",
-  });
+  assert.equal(version, pin);
+  assert.equal(packageJson.packageManager, `bun@${pin}`);
+  assert.deepEqual(packageJson.engines, { bun: pin });
+  assert.deepEqual(packageJson.trustedDependencies, []);
+  assert.deepEqual(packageLock.trustedDependencies, []);
   assert.equal(packageJson.dependencies, undefined);
-  assert.equal(Object.keys(packageJson.devDependencies).length, 12);
-  assert.equal(packageLock.lockfileVersion, 3);
+  assert.equal(packageJson.devDependencies["@types/bun"], pin);
+  assert.equal(packageLock.lockfileVersion, 2);
   assert.deepEqual(
-    packageLock.packages[""].devDependencies,
+    packageLock.workspaces[""].devDependencies,
     packageJson.devDependencies,
   );
-  assert.equal(packageLock.packages[""].version, packageJson.version);
+  for (const [name, exact] of Object.entries(packageJson.devDependencies)) {
+    assert.match(exact, /^\d+\.\d+\.\d+$/u);
+    assert.equal(packageLock.packages[name][0], `${name}@${exact}`);
+  }
 });
 
 test("visible edge transforms override every directional off-screen transform", async () => {

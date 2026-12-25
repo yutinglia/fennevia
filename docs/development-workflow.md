@@ -25,17 +25,18 @@ Reference existing evidence once. Keep historical records intact.
 
 ## Local checks
 
-Use the pinned Node and npm versions. After checkout or a lock change,
-install with `npm ci --ignore-scripts --no-fund`. For a small change,
-run the relevant test directly. This command checks toolbar labels.
+After checkout or a lockfile change, follow the [Bun setup](development-setup.md#2-prerequisites).
+The root and [installer](../installer/README.md) have separate dependency trees.
+Use `bun run test` for all root tests. For a small change, run the relevant
+file directly. This command checks toolbar labels.
 
 ```powershell
-node --test tests/firefox-toolbar-widgets.test.mjs
+bun --no-install --no-env-file test --isolate --timeout=15000 ./tests/firefox-toolbar-widgets.test.mjs
 ```
 
-Run `npm run build` after changing installed shell or bridge source and
+Run `bun run build` after changing installed shell or bridge source and
 include the generated artifacts and manifest. Never edit installed output
-by hand. Use `npm run verify` for broad root checks. Reuse passing results
+by hand. Use `bun run verify` for broad root checks. Reuse passing results
 when the relevant inputs are unchanged. Keep coverage meaningful.
 
 ### Windows CI
@@ -67,7 +68,7 @@ record the relevant build or source path. Consult the [research playbook](resear
 when the cause is unclear and the [update guide](firefox-update-workflow.md)
 when Firefox changes.
 
-Use `npm run env` to manage the isolated program and profile. After a rebuild,
+Use `bun run env` to manage the isolated program and profile. After a rebuild,
 close the test instance and use the package Update action. Check the installed
 bytes and selected target before suspecting cache. Follow the
 [cache guidance](development-setup.md#7-stale-state-and-startup-cache)
