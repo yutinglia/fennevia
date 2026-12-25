@@ -80,19 +80,20 @@ The [CodeQL workflow](../.github/workflows/codeql.yml) uses GitHub's
 advanced setup. On pull requests targeting `main` and pushes to `main`,
 it shares the Windows CI change selection. Known documentation and browser
 changes run the Actions and JavaScript/TypeScript analyses. All other changes
-also run Rust and C#. The native installer lives under `installer/`, while
-the C# launcher lives at [FenneviaSetup.cs](../scripts/gui/FenneviaSetup.cs).
-The Windows installer contract tests still run for browser packages.
+also run Rust. The native installer lives under `installer/`. The retirement
+of the C# launcher removed the last standalone C# source. Restore that
+analysis if C# returns. Windows installer contract tests still run for
+browser packages.
 
-Missing history, unknown inputs and failed selection trigger all four
+Missing history, unknown inputs and failed selection trigger all three
 analyses. A selection failure still fails the workflow. Weekly runs and
-**Run workflow** on the Actions page always scan all four languages. Check
+**Run workflow** on the Actions page always scan all three languages. Check
 the jobs selected for that run before interpreting a missing language in
 GitHub's comparison with the base branch.
 
 Keep [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
 enabled. GitHub's default setup blocks uploads from a custom CodeQL workflow.
-Update the two `github/codeql-action` pins together and verify all four
+Update the two `github/codeql-action` pins together and verify all three
 uploads after a change. The action runs only on GitHub's runners and adds
 no code to the package.
 

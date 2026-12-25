@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 use super::*;
+use crate::release_fixture;
 use fennevia_installer_core::{
     ownership::{self, State},
     package::Package,
     planning::{self, Action},
 };
 use std::collections::BTreeMap;
-#[path = "../../../tests/release_fixture.rs"]
-mod release_fixture;
 struct Fixture {
     root: PathBuf,
+    harness: PathBuf,
     roots: Roots,
     package: Package,
     id: Uuid,
@@ -54,6 +54,7 @@ impl Fixture {
         let package = Package::read(&source).unwrap();
         Self {
             root,
+            harness: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cross-engine.ps1"),
             roots,
             package,
             id: Uuid::new_v4(),
@@ -98,7 +99,7 @@ fn powershell(f: &Fixture, shell: &str, action: &str) -> std::process::Output {
             "Bypass",
             "-File",
         ])
-        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/cross-engine.ps1"))
+        .arg(&f.harness)
         .arg(action)
         .env("FENNEVIA_TEST_PROGRAM", f.roots.program.join("firefox.exe"))
         .env("FENNEVIA_TEST_PROFILE", &f.roots.profile)
@@ -137,7 +138,9 @@ fn verified_release_is_shared_by_both_installers() {
     .unwrap();
     fs::write(f.roots.program.join(".fennevia-program-spike.json"),
         br#"{"schemaVersion":1,"owner":"fennevia","purpose":"firefox-identity-regression","state":"ready"}"#).unwrap();
-    let manifest = release_fixture::write_release(&f.package.root);
+    let trusted = f.root.join("trusted");
+    let manifest = release_fixture::write_release(&f.package.root, Some(&trusted));
+    f.harness = trusted.join("installer/tests/cross-engine.ps1");
     f.package = Package::read(&f.package.root).unwrap();
     let release_path = f.package.root.join("RELEASE-MANIFEST.json");
     let release_bytes = fs::read(&release_path).unwrap();

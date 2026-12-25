@@ -482,6 +482,9 @@ function New-FenneviaGuiElevationState {
         [object] $Session
     )
 
+    if (-not (Test-FenneviaGuiNeedsElevation -Action $Session.Action -Status $Session.Status)) {
+        throw "Fennevia Setup requires a non-writable program folder before requesting administrator permission."
+    }
     $request = New-FenneviaGuiPackageRequest -Session $Session
     if (-not [bool] $request.Ready) {
         throw "Fennevia Setup cannot request administrator permission before the displayed plan is confirmed."
@@ -637,10 +640,11 @@ function Test-FenneviaGuiElevationState {
     if ([string] $state.expectedPlanSha256 -cnotmatch "^[0-9a-f]{64}$") {
         return & $invalid "plan-invalid"
     }
-    if ((Test-FenneviaGuiActionNeedsSupportWarning -Action ([string] $state.action)) -and -not [bool] $state.supportWarningAcknowledged) {
+    if ($state.supportWarningAcknowledged -isnot [bool] -or
+        ((Test-FenneviaGuiActionNeedsSupportWarning -Action ([string] $state.action)) -and -not $state.supportWarningAcknowledged)) {
         return & $invalid "support-warning"
     }
-    if (-not [bool] $state.planConfirmed) {
+    if ($state.planConfirmed -isnot [bool] -or -not $state.planConfirmed) {
         return & $invalid "plan-not-confirmed"
     }
 
@@ -742,31 +746,60 @@ function Start-FenneviaGuiElevatedHost {
         [hashtable] $Hooks
     )
 
-    if ($null -ne $Hooks -and $Hooks.ContainsKey("StartElevated") -and $null -ne $Hooks["StartElevated"]) {
-        return & $Hooks["StartElevated"] $StatePath
+    # The native Setup executable cannot resume WinForms. Only the system
+    # Windows PowerShell host and this module's own release entry may run.
+    $root = [IO.Directory]::GetParent($PSScriptRoot).Parent.FullName
+    if ($root.EndsWith("\") -or $PackageRoot -match '["\x00-\x1f]' -or $StatePath -match '["\x00-\x1f]' -or
+        -not [string]::Equals($root, (ConvertTo-FenneviaGuiCanonicalPath -Path $PackageRoot), [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Fennevia Setup requires the original extracted release for administrator permission."
+    }
+    $root = Assert-FenneviaGuiReleasePackage -PackageRoot $root
+    $state = ConvertTo-FenneviaGuiElevationStatePath -Path $StatePath
+    $check = Test-FenneviaGuiElevationState -Path $state -ExpectedPackageRoot $root
+    if (-not $check.Valid) {
+        throw "Fennevia Setup cannot start with an invalid administrator continuation."
     }
 
-    $exe = Join-Path $PackageRoot "FenneviaSetup.exe"
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-        throw "Fennevia Setup could not find FenneviaSetup.exe in this release tree."
+    $exe = [IO.Path]::Combine([Environment]::SystemDirectory, "WindowsPowerShell\v1.0\powershell.exe")
+    $entry = [IO.Path]::Combine($root, "scripts\fennevia-gui.ps1")
+    foreach ($path in @($exe, $entry)) {
+        $file = [IO.FileInfo]::new($path)
+        if (-not [IO.Path]::IsPathRooted($path) -or -not $file.Exists -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Fennevia Setup requires Windows PowerShell and the original GUI script."
+        }
+        for ($directory = $file.Directory; $null -ne $directory; $directory = $directory.Parent) {
+            if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Fennevia Setup cannot resume through a reparse point."
+            }
+        }
     }
 
+    # Windows PowerShell 5.1 lacks ProcessStartInfo.ArgumentList. All three
+    # arguments are canonical paths without quotes or trailing separators.
     $startInfo = New-Object Diagnostics.ProcessStartInfo
     $startInfo.FileName = $exe
-    $startInfo.Arguments = "--resume-state `"$StatePath`""
+    $startInfo.Arguments = '-NoProfile -Sta -ExecutionPolicy Bypass -File "{0}" -PackageRoot "{1}" -ResumeStatePath "{2}"' -f $entry, $root, $state
     $startInfo.UseShellExecute = $true
     $startInfo.Verb = "runas"
-    $startInfo.WorkingDirectory = $PackageRoot
+    $startInfo.WorkingDirectory = $root
+    $startInfo.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
+    if ($null -ne $Hooks -and $Hooks.ContainsKey("StartElevated") -and $null -ne $Hooks["StartElevated"]) {
+        return & $Hooks["StartElevated"] $state $startInfo
+    }
     try {
         $started = [Diagnostics.Process]::Start($startInfo)
         if ($null -eq $started) {
             return [pscustomobject]@{ Started = $false; Cancelled = $true }
         }
-        return [pscustomobject]@{ Started = $true; Cancelled = $false }
     }
-    catch {
-        return [pscustomobject]@{ Started = $false; Cancelled = $true }
+    catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.NativeErrorCode -eq 1223) {
+            return [pscustomobject]@{ Started = $false; Cancelled = $true }
+        }
+        throw "Fennevia Setup could not start Windows PowerShell for administrator permission."
     }
+    $started.Dispose()
+    return [pscustomobject]@{ Started = $true; Cancelled = $false }
 }
 
 function Test-FenneviaGuiCanLeavePage {
@@ -845,7 +878,7 @@ function Get-FenneviaGuiElevationText {
     return @"
 The selected Firefox program folder is not writable with the current Windows account. System-managed installs under Program Files usually need administrator permission.
 
-Fennevia Setup will not elevate until you continue. After you approve the Windows security prompt, Setup re-checks the same plan digest before writing files.
+If you continue, Windows will ask permission to run Windows PowerShell for this setup script. Setup re-checks the same plan digest before writing files.
 "@
 }
 
@@ -1499,15 +1532,21 @@ function Invoke-FenneviaGuiWizardNext {
             }
             "elevation" {
                 $statePath = New-FenneviaGuiElevationState -Session $session
-                $elevated = Start-FenneviaGuiElevatedHost -PackageRoot $session.PackageRoot -StatePath $statePath -Hooks $hooks
-                if ([bool] $elevated.Started) {
-                    $session.ClosedForElevation = $true
-                    $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
-                    $form.Close()
-                    return
+                try {
+                    $elevated = Start-FenneviaGuiElevatedHost -PackageRoot $session.PackageRoot -StatePath $statePath -Hooks $hooks
+                    if ([bool] $elevated.Started) {
+                        $session.ClosedForElevation = $true
+                        $form.DialogResult = [System.Windows.Forms.DialogResult]::OK
+                        $form.Close()
+                        return
+                    }
                 }
-                Remove-FenneviaGuiElevationState -Path $statePath
-                $session.ElevationStatePath = ""
+                finally {
+                    if (-not $session.ClosedForElevation) {
+                        Remove-FenneviaGuiElevationState -Path $statePath
+                        $session.ElevationStatePath = ""
+                    }
+                }
                 Show-FenneviaGuiMessage -Text "Administrator permission was not granted. The plan was not applied." -Icon Warning
                 return
             }

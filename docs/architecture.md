@@ -1327,10 +1327,10 @@ tool output must never enter the package inventory accidentally.
 
 Windows has two installation paths. [Native Setup](../installer/README.md)
 uses a Tauri host, Rust planner and separate worker. The WebView stays
-unelevated. The [PowerShell console](../scripts/fennevia.ps1) and
-[scripted CLI](../scripts/fennevia-package.ps1) use their own installer
-module. The WinForms launcher from ADR-049 is a legacy fallback. ADR-095
-through ADR-097 define the native release path.
+unelevated. The [PowerShell console](../scripts/fennevia.ps1),
+[scripted CLI](../scripts/fennevia-package.ps1) and manual
+[WinForms fallback](../scripts/fennevia-gui.ps1) share the PowerShell
+installer module. ADR-095 through ADR-097 define the native release path.
 
 Both engines require explicit targets, plan confirmation, paired ownership
 records for ordinary changes, same-volume staging, journals and rollback.

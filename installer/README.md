@@ -84,8 +84,11 @@ build hosts report `nativeSmokeStatus=not-run` without weakening the GUI guard.
 For [personal prereleases](../docs/testing-and-recovery.md#personal-prereleases),
 manual GUI/UAC checks are optional unless the change requires them.
 Preflight does not publish a release.
-The old C#/WinForms launcher is retained
-only for legacy fixtures/explicit fallback packaging, not the default release.
+
+Every release build uses the native `FenneviaSetup.exe`. The
+[WinForms script](../scripts/fennevia-gui.ps1) remains a manual fallback
+in extracted releases. Use each archive's own tools for
+[verification and recovery](../docs/installation.md#4-ownership-and-conflicts).
 
 The GUI grants only bounded custom commands to the local window. Paths remain
 behind host tokens, and apply consumes a single-use approval bound to source,

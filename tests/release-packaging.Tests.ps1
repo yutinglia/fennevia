@@ -47,14 +47,17 @@ function Assert-Throws {
         [scriptblock] $Operation,
 
         [Parameter(Mandatory)]
-        [string] $Message
+        [string] $Message,
+
+        [string] $ExpectedError = ""
     )
 
     try {
         & $Operation
     }
     catch {
-        if ($_.Exception.Message.StartsWith("Assertion failed:", [StringComparison]::Ordinal)) {
+        if ($_.Exception.Message.StartsWith("Assertion failed:", [StringComparison]::Ordinal) -or
+            ($ExpectedError -and $_.Exception.Message -cne $ExpectedError)) {
             throw
         }
         return
@@ -80,25 +83,24 @@ New-Item -ItemType Directory -Path $canonicalTestRoot | Out-Null
 
 Import-Module (Join-Path $repositoryRoot "scripts\lib\FenneviaRelease.psm1") -Force
 try {
-    $roslynCsc = Get-FenneviaRoslynCscPath
-    if (-not [string]::IsNullOrWhiteSpace([string] $roslynCsc)) {
-        Assert-True -Condition (Test-Path -LiteralPath $roslynCsc -PathType Leaf) -Message "Discovered Roslyn csc.exe must exist."
-        Assert-Equal -Actual ([IO.Path]::GetFileName($roslynCsc)) -Expected "csc.exe" -Message "Roslyn discovery must return csc.exe."
-    }
-
+    . (Join-Path $PSScriptRoot "native-distribution.fixture.ps1")
+    $fixture = New-TestNativeDistribution -TestRoot $canonicalTestRoot
+    $native = $fixture.Directory
     $sourceCommit = "0123456789abcdef0123456789abcdef01234567"
-    $first = New-FenneviaReleaseArtifacts `
-        -RepositoryRoot $repositoryRoot `
-        -OutputDirectory (Join-Path $canonicalTestRoot "first output") `
-        -SourceCommit $sourceCommit `
-        -ExpectedTag "v0.21.0-beta.1" `
-        -TestAllowDirtySource
-    $second = New-FenneviaReleaseArtifacts `
-        -RepositoryRoot $repositoryRoot `
-        -OutputDirectory (Join-Path $canonicalTestRoot "second output") `
-        -SourceCommit $sourceCommit `
-        -ExpectedTag "v0.21.0-beta.1" `
-        -TestAllowDirtySource
+    $inputs = @{
+        RepositoryRoot = $repositoryRoot
+        NativeInstallerDirectory = $native
+        SourceCommit = $sourceCommit
+        TestAllowDirtySource = $true
+    }
+    $invalidOutput = Join-Path $canonicalTestRoot "invalid native input"
+    Assert-Throws -Message "The production verifier must reject a self-consistent substitute runtime." -ExpectedError "The runtime inventory differs from the reviewed pin." -Operation {
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
+    }
+    Remove-Module FenneviaRelease
+    Import-Module (Join-Path $fixture.Tools "FenneviaRelease.psm1") -Force
+    $first = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "first output") -ExpectedTag "v0.21.0-beta.1"
+    $second = New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "second output") -ExpectedTag "v0.21.0-beta.1"
 
     Assert-Equal -Actual $first.Version -Expected "0.21.0-beta.1" -Message "The canonical package version must drive release staging."
     Assert-Equal -Actual $first.Tag -Expected "v0.21.0-beta.1" -Message "The exact tag must be derived from the package version."
@@ -109,13 +111,17 @@ try {
 
     $validation = Test-FenneviaReleaseTree -PackageRoot $first.PackageRoot
     Assert-True -Condition $validation.Passed -Message "The staged package must pass its strict release policy."
-    Assert-Equal -Actual $validation.FileCount -Expected 42 -Message "The strict release tree must have the reviewed file count."
+    # 23 release files, 16 installed files and RELEASE-MANIFEST.json, plus the native distribution.
+    $nativeFileCount = @(Get-ChildItem -LiteralPath $native -File -Recurse -Force).Count
+    Assert-Equal -Actual $validation.FileCount -Expected (40 + $nativeFileCount) -Message "The strict release tree must include the complete native distribution."
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\fennevia.ps1") -PathType Leaf) -Message "The release tree must include the console entry."
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\fennevia-gui.ps1") -PathType Leaf) -Message "The release tree must include the GUI entry."
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\FenneviaGui.psm1") -PathType Leaf) -Message "The release tree must include the GUI module."
-    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\gui\FenneviaSetup.cs") -PathType Leaf) -Message "The release tree must include the setup launcher source."
-    Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "FenneviaSetup.exe") -PathType Leaf) -Message "The release tree must include the GUI launcher."
-    Assert-True -Condition ((Get-Item -LiteralPath (Join-Path $first.PackageRoot "FenneviaSetup.exe")).Length -gt 0) -Message "The GUI launcher must be a non-empty executable."
+    foreach ($path in @("FenneviaSetup.exe", "fennevia-installer-worker.exe", "INSTALLER-MANIFEST.json", "WebView2/msedgewebview2.exe")) {
+        $staged = Join-Path $first.PackageRoot $path
+        Assert-True -Condition ((Get-Item -LiteralPath $staged).Length -gt 0) -Message "The native distribution file must be non-empty."
+        Assert-Equal -Actual (Get-TestSha256 $staged) -Expected (Get-TestSha256 (Join-Path $native $path)) -Message "Native files must be copied byte-for-byte."
+    }
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\FenneviaConsole.psm1") -PathType Leaf) -Message "The release tree must include the console module."
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\FenneviaTui.psm1") -PathType Leaf) -Message "The release tree must include the TUI host."
     Assert-True -Condition (Test-Path -LiteralPath (Join-Path $first.PackageRoot "scripts\lib\installer\Transaction.ps1") -PathType Leaf) -Message "The release tree must include the installer transaction implementation."
@@ -225,20 +231,60 @@ try {
     }
 
     Assert-Throws -Message "A mismatched requested tag must stop release staging." -Operation {
-        New-FenneviaReleaseArtifacts `
-            -RepositoryRoot $repositoryRoot `
-            -OutputDirectory (Join-Path $canonicalTestRoot "wrong tag") `
-            -SourceCommit $sourceCommit `
-            -ExpectedTag "v0.10.0" `
-            -TestAllowDirtySource | Out-Null
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $canonicalTestRoot "wrong tag") -ExpectedTag "v0.10.0" | Out-Null
     }
 
     Assert-Throws -Message "A non-empty output directory must stop stale artifact publication." -Operation {
-        New-FenneviaReleaseArtifacts `
-            -RepositoryRoot $repositoryRoot `
-            -OutputDirectory (Split-Path -Parent $first.PackageRoot) `
-            -SourceCommit $sourceCommit `
-            -TestAllowDirtySource | Out-Null
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Split-Path -Parent $first.PackageRoot) | Out-Null
+    }
+
+    $linkedRoot = Join-Path $canonicalTestRoot "linked package"
+    New-Item -ItemType Junction -Path $linkedRoot -Target $first.PackageRoot | Out-Null
+    try {
+        $reparseError = "Release paths must not contain a reparse-point ancestor."
+        Assert-Throws -Message "A release root junction must be rejected." -ExpectedError $reparseError -Operation {
+            Test-FenneviaReleaseTree -PackageRoot $linkedRoot | Out-Null
+        }
+        Assert-Throws -Message "An output path must check existing parents even below a missing directory." -ExpectedError $reparseError -Operation {
+            New-FenneviaReleaseArtifacts @inputs -OutputDirectory (Join-Path $linkedRoot "missing\output") | Out-Null
+        }
+    }
+    finally {
+        [IO.Directory]::Delete($linkedRoot, $false)
+    }
+
+    $nativeManifestPath = Join-Path $native "INSTALLER-MANIFEST.json"
+    $nativeManifestBytes = [IO.File]::ReadAllBytes($nativeManifestPath)
+    $nativeManifest = Get-Content -Raw -LiteralPath $nativeManifestPath | ConvertFrom-Json
+    $inventoryEntry = $nativeManifest.files | Where-Object { $_.path -ceq "WEBVIEW2-INVENTORY.json" }
+    $inventoryEntry.sha256 = "0" * 64
+    [IO.File]::WriteAllText($nativeManifestPath, ($nativeManifest | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
+    Assert-Throws -Message "The distribution manifest must independently match the inventory pin." -ExpectedError "The native installer manifest disagrees with the runtime inventory pin." -Operation {
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
+    }
+    [IO.File]::WriteAllBytes($nativeManifestPath, $nativeManifestBytes)
+    $extra = Join-Path $native "unrecorded.dll"
+    [IO.File]::WriteAllText($extra, "unexpected")
+    Assert-Throws -Message "An extra native file must stop staging." -ExpectedError "The native installer input has extra files." -Operation {
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
+    }
+    Remove-Item -LiteralPath $extra -Force
+    Remove-Item -LiteralPath (Join-Path $native "fennevia-installer-worker.exe") -Force
+    Assert-Throws -Message "A missing worker must stop staging." -ExpectedError "A native installer file differs from its recorded size or hash." -Operation {
+        New-FenneviaReleaseArtifacts @inputs -OutputDirectory $invalidOutput | Out-Null
+    }
+    Assert-True -Condition (-not (Test-Path -LiteralPath $invalidOutput)) -Message "Invalid native input must not leave a partial release."
+
+    $worker = $validation.Manifest.files | Where-Object { $_.path -ceq "fennevia-installer-worker.exe" }
+    $worker.sha256 = "0" * 64
+    [IO.File]::WriteAllText($first.ManifestPath, ($validation.Manifest | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
+    Assert-Throws -Message "A verified worker must also match the release manifest." -ExpectedError "The release and native installer inventories disagree." -Operation {
+        Test-FenneviaReleaseTree -PackageRoot $first.PackageRoot | Out-Null
+    }
+    Copy-Item -LiteralPath $second.ManifestPath -Destination $first.ManifestPath -Force
+    Remove-Item -LiteralPath (Join-Path $first.PackageRoot "INSTALLER-MANIFEST.json") -Force
+    Assert-Throws -Message "The verifier must always require the native manifest." -ExpectedError "The native installer manifest is missing." -Operation {
+        Test-FenneviaReleaseTree -PackageRoot $first.PackageRoot | Out-Null
     }
 
     Write-Output "PASS: deterministic release staging, manifest, checksum, ZIP, extraction, tamper, and stale-output tests."

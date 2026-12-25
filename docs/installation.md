@@ -15,8 +15,8 @@ it never restores plan approval or skips default-profile confirmation. Both
 tools can forget records and explicitly clear a corrupt list. The CLI remains
 usable with explicit targets when no saved file exists. Paths are shown only
 on request in the local interface. Saving a pair does not install anything.
-The old WinForms script remains a legacy manual fallback; it is no longer the
-EXE launcher target and does not implement the shared saved-location interface.
+The [WinForms script](../scripts/fennevia-gui.ps1) remains a manual fallback
+in extracted releases. It does not support shared saved locations.
 
 The package includes its pinned WebView2 runtime and notices. Setup refuses
 to start with missing or modified runtime files and never downloads them.
@@ -83,7 +83,7 @@ extracted release directory, outside the installed browser package.
   The [native validator](../installer/crates/installer-core/src/distribution.rs)
   also checks the runtime against the compiled inventory.
 - `RELEASE-MANIFEST.json` covers the native distribution and its manifest,
-  the browser package, PowerShell tools and libraries, legacy GUI sources,
+  the browser package, PowerShell tools and libraries (including WinForms),
   installation guide, license and notices. The
   [release module](../scripts/lib/FenneviaRelease.psm1) defines the exact
   file list and checks the extracted tree.
@@ -144,8 +144,7 @@ architecture and release channel. Neither tool can tell whether a target
 is disposable. For development, use a [marked copy](development-setup.md).
 Setup built from this source shows the tested Firefox majors from the
 selected package's verified release manifest. The published 0.21 GUI has
-a fixed list. Check the selected release's `RELEASE-MANIFEST.json` when
-using that older GUI with a different folder.
+a fixed list. Check the manifest in that release for its compatibility records.
 
 Normal output always substitutes `<FIREFOX_PROGRAM>` and `<FENNEVIA_PROFILE>`.
 It does not enumerate unrelated profile files or print absolute paths.
@@ -286,11 +285,16 @@ the SHA-256 of `package-manifest.json` on a new installation or Update.
 For a release, the preview also binds approval to the exact verified
 `RELEASE-MANIFEST.json`. A changed distribution invalidates that approval.
 
-Earlier native releases recorded a combined digest. The updated tools
-recognize it only after full verification of the exact original release.
+Earlier native releases recorded a combined digest. Recognizing that
+digest requires full verification of the original release inventory.
 Enable and one-sided Repair preserve the recorded identity. An explicit
 Update from a complete pair writes the common format through the normal
 two-root transaction. Never edit the records to migrate them.
+
+Use each release's own tools for verification and recovery. Current builds
+omit the C# launcher source. The strict inventory checks reject older ZIPs
+that include it. Keep those archives intact and extract each release into
+its own directory.
 
 For the **published 0.21 ZIP**, use the tool that installed or last updated
 the package for Enable and one-sided Repair. Its older tools can reject

@@ -13,6 +13,15 @@ new windows are denied. An elevated GUI process is rejected before creating a
 WebView. Setup runs transactions through the fixed native worker.
 Only this worker can be launched through UAC.
 
+Current packages require the complete native installer inventory in both
+the Rust and PowerShell verifiers. Both bind the exact bytes of the reviewed
+WebView2 inventory independently of the file hashes supplied by the package.
+The retired C# launcher's source is outside the inventory.
+The [December toolchain review](dependency-reviews/2026-12-toolchain.md)
+records the fixed runtime pin and the build-time TypeScript, Svelte and
+Biome changes. The checkers and Svelte content mapper run on the build
+host only. They never execute in the privileged Firefox runtime.
+
 The user may explicitly remember at most ten executable/profile pairs in
 `%LOCALAPPDATA%/Fennevia/Setup/targets.json` (64 KiB, schema version 1).
 The file contains only random identifiers and local absolute target paths.
@@ -1264,7 +1273,10 @@ The PowerShell transaction engine does not elevate itself. Only the legacy
 WinForms fallback (`scripts/fennevia-gui.ps1` and `FenneviaGui.psm1`) uses
 the protected continuation file above. An explicit administrator retry
 requires a non-writable program directory, confirmed warning and plan, and
-a recomputed matching `planSha256`.
+a recomputed matching `planSha256`. The fallback starts the system Windows
+PowerShell executable with the GUI script from the same verified release.
+It rejects reparse points, invalid continuation state and a different
+package root. This path never passes a continuation to the Tauri GUI.
 
 `FenneviaInstaller.psm1` loads only its fixed, release-inventoried
 [implementation files](../scripts/lib/installer/). Missing files fail

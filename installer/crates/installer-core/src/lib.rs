@@ -9,4 +9,8 @@ pub mod planning;
 pub mod release;
 pub mod saved;
 
+#[cfg(test)]
+#[path = "../../../tests/release_fixture.rs"]
+pub mod release_fixture;
+
 pub use error::{Error, Result};
