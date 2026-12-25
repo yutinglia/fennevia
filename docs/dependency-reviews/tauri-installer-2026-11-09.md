@@ -82,6 +82,10 @@ Runtime/SDK credits are separate from the crate's own MIT copyright.
 
 ## Privacy patch
 
+This section records the original November modification. Version 0.22 also
+checks custom scheme registration arrays. See the current
+[patch record](../../installer/vendor/webview2-com/FENNEVIA-PATCH.md).
+
 `installer/vendor/webview2-com` retains the published 0.39.1 source, normalized
 Cargo manifest and MIT license (Copyright 2021 Bill Avery). Upstream:
 `wravery/webview2-rs`, commit `edc2caf886175ccaebe86078c9cfe1ae2a187328`,

@@ -97,9 +97,11 @@ upstream license text omitted from published crate archives.
 
 `installer/vendor/webview2-com` adapts the MIT-licensed crate 0.39.1 from
 `wravery/webview2-rs` commit `edc2caf886175ccaebe86078c9cfe1ae2a187328`,
-Copyright (c) 2021 Bill Avery. The sole implementation change sets custom crash
-reporting on by default to prevent crash dumps uploading to Microsoft. Original
-source, copyright and license are retained; `FENNEVIA-PATCH.md` records removal.
+Copyright (c) 2021 Bill Avery. Fennevia enables custom crash reporting by
+default to prevent uploads to Microsoft and checks the COM arrays used for
+custom scheme registrations. The original copyright and MIT license remain.
+[Patch details](installer/vendor/webview2-com/FENNEVIA-PATCH.md) include
+the upstream revision and removal conditions.
 
 New Windows packages bundle Microsoft WebView2 Fixed Version Runtime
 158.0.4370.61 x64, unmodified. `installer/runtime/webview2.json` pins the official

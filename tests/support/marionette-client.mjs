@@ -165,11 +165,11 @@ export class MarionetteClient {
     }
   }
 
-  execute(script, timeoutMs = STATE_TIMEOUT_MS) {
+  execute(script, timeoutMs = STATE_TIMEOUT_MS, args = []) {
     return this.request(
       "WebDriver:ExecuteScript",
       {
-        args: [],
+        args,
         filename: "fennevia-window-lifecycle.mjs",
         line: 1,
         newSandbox: true,

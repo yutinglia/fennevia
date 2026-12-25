@@ -4768,7 +4768,7 @@
       "name": "webview2-com",
       "version": "0.39.1",
       "checksum": null,
-      "source": "vendored:webview2-com (privacy default patch; see FENNEVIA-PATCH.md)",
+      "source": "vendored:webview2-com (privacy default and COM array handling, see FENNEVIA-PATCH.md)",
       "repository": "https://github.com/wravery/webview2-rs",
       "license": "MIT",
       "licenseFile": null,

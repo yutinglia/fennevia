@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 use fennevia_installer_core::{Error, Result, paths};
 use std::{
-    ffi::c_void,
     fs::File,
     io::Write,
     os::windows::{ffi::OsStrExt, io::FromRawHandle},
@@ -161,6 +160,24 @@ pub(crate) fn descriptor() -> Result<Descriptor> {
     }
 }
 
+// An ACCESS_ALLOWED_ACE starts with ACE_HEADER, a DWORD mask, then the
+// variable-length SID. Compare the entire validated owner's SID (including
+// its subauthority count) without trusting the ACE's SID length. Windows
+// permits application data after that SID.
+fn grants_owner_access(ace: &[u8], owner_sid: &[u8]) -> bool {
+    let [kind, _, lo, hi, body @ ..] = ace else {
+        return false;
+    };
+    let Some((mask, trustee)) = body.split_first_chunk() else {
+        return false;
+    };
+    u32::from(*kind) == ACCESS_ALLOWED_ACE_TYPE
+        && usize::from(u16::from_le_bytes([*lo, *hi])) == ace.len()
+        && u32::from_le_bytes(*mask) & FILE_ALL_ACCESS == FILE_ALL_ACCESS
+        && !owner_sid.is_empty()
+        && trustee.starts_with(owner_sid)
+}
+
 pub fn check_private(path: &Path) -> Result<()> {
     paths::no_reparse(path)?;
     let expected = user_sid()?;
@@ -182,23 +199,41 @@ pub fn check_private(path: &Path) -> Result<()> {
         {
             return Err(Error::Permission);
         }
-        let _descriptor = Descriptor(raw);
-        if owner.is_null()
+        // Both returned pointers borrow this LocalFree allocation.
+        let descriptor = Descriptor(raw);
+        let mut info = ACL_SIZE_INFORMATION::default();
+        if descriptor.0.is_null()
+            || owner.is_null()
             || dacl.is_null()
+            || IsValidSid(owner) == 0
             || sid_string(owner)? != expected
-            || (*dacl).AceCount != 1
+            || IsValidAcl(dacl) == 0
+            || GetAclInformation(
+                dacl,
+                ptr::addr_of_mut!(info).cast(),
+                size_of::<ACL_SIZE_INFORMATION>() as u32,
+                AclSizeInformation,
+            ) == 0
+            || info.AceCount != 1
         {
             return Err(Error::Permission);
         }
-        let mut ace: *mut c_void = ptr::null_mut();
+        let mut ace = ptr::null_mut();
         if GetAce(dacl, 0, &mut ace) == 0 || ace.is_null() {
             return Err(Error::Permission);
         }
-        let allowed = &*ace.cast::<ACCESS_ALLOWED_ACE>();
-        if u32::from(allowed.Header.AceType) != ACCESS_ALLOWED_ACE_TYPE
-            || allowed.Mask & FILE_ALL_ACCESS != FILE_ALL_ACCESS
-            || sid_string(ptr::addr_of!(allowed.SidStart).cast_mut().cast())? != expected
-        {
+        // The only ACE must fit inside the used ACL, excluding free space.
+        let used = info.AclBytesInUse as usize;
+        let offset = ace
+            .addr()
+            .checked_sub(dacl.addr())
+            .ok_or(Error::Permission)?;
+        if offset < size_of::<ACL>() || offset >= used {
+            return Err(Error::Permission);
+        }
+        let entry = std::slice::from_raw_parts(ace.cast(), used - offset);
+        let owner_sid = std::slice::from_raw_parts(owner.cast(), GetLengthSid(owner) as usize);
+        if !grants_owner_access(entry, owner_sid) {
             return Err(Error::Permission);
         }
     }
@@ -319,6 +354,34 @@ impl Drop for Lock {
     fn drop(&mut self) {
         unsafe {
             ReleaseMutex(self.0.0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn private_access_requires_a_complete_allow_entry_for_the_owner() {
+        let owner = [1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0];
+        let mut entry = vec![ACCESS_ALLOWED_ACE_TYPE as u8, 3, 20, 0];
+        entry.extend(FILE_ALL_ACCESS.to_le_bytes());
+        entry.extend(owner);
+        assert!(grants_owner_access(&entry, &owner));
+
+        for length in 0..entry.len() {
+            let mut truncated = entry[..length].to_vec();
+            if length >= 4 {
+                truncated[2] = length as u8;
+            }
+            assert!(!grants_owner_access(&truncated, &owner));
+        }
+        for index in [0, 2, 4, 9, 19] {
+            // Wrong type, declared size, access mask, SID count or SID value.
+            let mut invalid = entry.clone();
+            invalid[index] ^= 1;
+            assert!(!grants_owner_access(&invalid, &owner));
         }
     }
 }

@@ -1,3 +1,4 @@
+// Fennevia modifications to the MIT-licensed upstream file are recorded in FENNEVIA-PATCH.md.
 #![allow(non_snake_case)]
 use std::{cell::UnsafeCell, default::Default, ffi::c_void, mem, ptr};
 
@@ -7,7 +8,7 @@ use windows::{
         PCWSTR, PWSTR,
     },
     Win32::{
-        Foundation::{E_POINTER, E_UNEXPECTED, S_OK},
+        Foundation::{E_OUTOFMEMORY, E_POINTER, E_UNEXPECTED, S_OK},
         System::Com::CoTaskMemAlloc,
     },
 };
@@ -481,37 +482,39 @@ pub unsafe trait IFixedEnvironmentOptions4: IUnknown {
 
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 impl IFixedEnvironmentOptions4_Impl for CoreWebView2EnvironmentOptions_Impl {
-    #[allow(clippy::crosspointer_transmute)]
     unsafe fn GetCustomSchemeRegistrations(
         &self,
         count: *mut u32,
         results: *mut *mut *mut c_void,
     ) -> HRESULT {
         if count.is_null() || results.is_null() {
-            E_POINTER
-        } else {
-            let scheme_registrations = &*self.scheme_registrations.get();
-            if let Ok(length) = scheme_registrations.len().try_into() {
-                *count = length;
-                if !scheme_registrations.is_empty() {
-                    *results = CoTaskMemAlloc(
-                        mem::size_of::<*mut c_void>() * (*scheme_registrations).len(),
-                    ) as *mut *mut _;
-                    let results =
-                        ptr::slice_from_raw_parts_mut(*results, scheme_registrations.len());
-                    for (i, scheme) in scheme_registrations.iter().enumerate() {
-                        (*results)[i] = scheme
-                            .clone()
-                            .map_or(ptr::null_mut(), |scheme| scheme.into_raw())
-                    }
-                } else {
-                    *results = ptr::null_mut();
-                }
-                S_OK
-            } else {
-                E_UNEXPECTED
-            }
+            return E_POINTER;
         }
+        *count = 0;
+        *results = ptr::null_mut();
+        let schemes = &*self.scheme_registrations.get();
+        if schemes.is_empty() {
+            return S_OK;
+        }
+        let Ok(length) = schemes.len().try_into() else {
+            return E_UNEXPECTED;
+        };
+        let array =
+            CoTaskMemAlloc(mem::size_of::<*mut c_void>() * schemes.len()).cast::<*mut c_void>();
+        if array.is_null() {
+            return E_OUTOFMEMORY;
+        }
+        // Initialize the COM allocation before publishing the array to the caller.
+        for (i, scheme) in schemes.iter().enumerate() {
+            array.add(i).write(
+                scheme
+                    .clone()
+                    .map_or(ptr::null_mut(), |scheme| scheme.into_raw()),
+            );
+        }
+        *results = array;
+        *count = length;
+        S_OK
     }
 
     unsafe fn SetCustomSchemeRegistrations(
@@ -519,9 +522,16 @@ impl IFixedEnvironmentOptions4_Impl for CoreWebView2EnvironmentOptions_Impl {
         count: u32,
         values: *const *mut c_void,
     ) -> HRESULT {
+        if count != 0 && values.is_null() {
+            return E_POINTER;
+        }
         if let Ok(count) = count.try_into() {
             let scheme_registrations = &mut *self.scheme_registrations.get();
             scheme_registrations.clear();
+            // A null empty COM array cannot be turned into a Rust slice.
+            if count == 0 {
+                return S_OK;
+            }
             scheme_registrations.reserve_exact(count);
             let values = &*ptr::slice_from_raw_parts(values, count);
             for &scheme in values.iter() {
@@ -955,19 +965,19 @@ mod test {
     fn default_custom_crash_reporting() {
         let options: ICoreWebView2EnvironmentOptions3 =
             CoreWebView2EnvironmentOptions::default().into();
-        let mut result = BOOL(1);
+        let mut result = BOOL(0);
         unsafe { options.IsCustomCrashReportingEnabled(&mut result) }.unwrap();
-        assert_eq!(result.0, 0);
+        assert_eq!(result.0, 1);
     }
 
     #[test]
     fn override_custom_crash_reporting() {
         let options: ICoreWebView2EnvironmentOptions3 =
             CoreWebView2EnvironmentOptions::default().into();
-        unsafe { options.SetIsCustomCrashReportingEnabled(true) }.unwrap();
-        let mut result = BOOL(0);
+        unsafe { options.SetIsCustomCrashReportingEnabled(false) }.unwrap();
+        let mut result = BOOL(1);
         unsafe { options.IsCustomCrashReportingEnabled(&mut result) }.unwrap();
-        assert_eq!(result.0, 1);
+        assert_eq!(result.0, 0);
     }
 
     #[test]
@@ -984,6 +994,36 @@ mod test {
     }
 
     #[test]
+    fn scheme_registration_pointer_contract() {
+        let options: IFixedEnvironmentOptions4 = CoreWebView2EnvironmentOptions::default().into();
+        let scheme: ICoreWebView2CustomSchemeRegistration =
+            CoreWebView2CustomSchemeRegistration::new(String::new()).into();
+        let mut count = 1;
+        let mut results = ptr::null_mut();
+        unsafe {
+            assert_eq!(
+                options.GetCustomSchemeRegistrations(ptr::null_mut(), &mut results),
+                E_POINTER
+            );
+            assert_eq!(
+                options.GetCustomSchemeRegistrations(&mut count, ptr::null_mut()),
+                E_POINTER
+            );
+            assert_eq!(
+                options.SetCustomSchemeRegistrations(1, &scheme.as_raw()),
+                S_OK
+            );
+            assert_eq!(options.SetCustomSchemeRegistrations(0, ptr::null()), S_OK);
+            assert_eq!(
+                options.GetCustomSchemeRegistrations(&mut count, &mut results),
+                S_OK
+            );
+        }
+        assert_eq!(count, 0);
+        assert!(results.is_null());
+    }
+
+    #[test]
     fn override_scheme_registrations() {
         let options: IFixedEnvironmentOptions4 = CoreWebView2EnvironmentOptions::default().into();
         let scheme: ICoreWebView2CustomSchemeRegistration =
@@ -992,6 +1032,11 @@ mod test {
             unsafe { options.SetCustomSchemeRegistrations(1, &[scheme.as_raw()] as *const _) }
                 .is_ok()
         );
+        // A rejected replacement must leave the existing registration intact.
+        assert_eq!(
+            unsafe { options.SetCustomSchemeRegistrations(1, ptr::null()) },
+            E_POINTER
+        );
         let mut count = 0;
         let mut scheme_registrations = ptr::null_mut();
         assert!(unsafe {
@@ -999,12 +1044,14 @@ mod test {
         }
         .is_ok());
         assert_eq!(1, count);
-        unsafe {
-            let scheme_registration =
-                ICoreWebView2CustomSchemeRegistration::from_raw(*scheme_registrations);
-            assert_eq!(scheme.as_raw(), scheme_registration.as_raw());
-            CoTaskMemFree(Some(scheme_registrations as *const _));
-        }
+        let array = ptr::NonNull::new(scheme_registrations).expect("one registration array");
+        // Get transfers two independent resources: the array and one COM reference.
+        let raw = unsafe { array.as_ptr().read() };
+        unsafe { CoTaskMemFree(Some(array.as_ptr().cast())) };
+        let registration = ptr::NonNull::new(raw).expect("one registration pointer");
+        let returned =
+            unsafe { ICoreWebView2CustomSchemeRegistration::from_raw(registration.as_ptr()) };
+        assert_eq!(scheme.as_raw(), returned.as_raw());
     }
 
     #[test]

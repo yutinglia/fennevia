@@ -13,7 +13,6 @@ import {
 } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { MarionetteClient } from "./support/marionette-client.mjs";
 
@@ -165,27 +164,32 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);
   }
 }
 
-const nativeHelpers = `
-const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
-const { ExtensionParent } = ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');
-const { ExtensionPermissions } = ChromeUtils.importESModule('resource://gre/modules/ExtensionPermissions.sys.mjs');
-const file = leaf => {
-  const result = Services.dirsvc.get('ProfD', Ci.nsIFile);
-  result.append('${FIXTURE_ROOT}'); result.append(leaf); return result;
-};
-`;
-
-export async function execute(client, body) {
+// Only the fixed probe source belongs in the script. WebDriver supplies the
+// fixture directory and per-call data as arguments in the new sandbox.
+export function execute(client, body, input = null) {
   return client.execute(
-    `return (async () => { ${nativeHelpers}\n${body}\n})();`,
+    `return (async (fixtureRoot, input) => {
+      const { AddonManager } = ChromeUtils.importESModule('resource://gre/modules/AddonManager.sys.mjs');
+      const { ExtensionParent } = ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');
+      const { ExtensionPermissions } = ChromeUtils.importESModule('resource://gre/modules/ExtensionPermissions.sys.mjs');
+      const file = leaf => {
+        const result = Services.dirsvc.get('ProfD', Ci.nsIFile);
+        result.append(fixtureRoot);
+        result.append(leaf);
+        return result;
+      };
+      ${body}
+    })(...arguments);`,
     30_000,
+    [FIXTURE_ROOT, input],
   );
 }
 
 export async function waitForFixture(client, version, boots) {
   const url = await execute(
     client,
-    `return ExtensionParent.GlobalManager.getExtension('${fixtureId(version)}').baseURI.resolve('probe.html');`,
+    "return ExtensionParent.GlobalManager.getExtension(input.id).baseURI.resolve('probe.html');",
+    { id: fixtureId(version) },
   );
   await client.request("Marionette:SetContext", { value: "content" });
   try {
@@ -380,10 +384,7 @@ async function main() {
   );
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-)
+if (import.meta.main)
   try {
     await main();
   } catch (error) {
