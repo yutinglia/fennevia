@@ -2,10 +2,10 @@ Fennevia bundled third-party notices
 
 This generated file lists code included in ShellApp.js.
 
-Package: svelte@5.56.9
+Package: svelte@5.63.0
 License: MIT
 
-Copyright (c) 2016-2025 Svelte Contributors
+Copyright (c) 2016-2026 Svelte Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

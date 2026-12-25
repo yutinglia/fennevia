@@ -103,7 +103,7 @@ jobs:
 
       - name: Configure pinned Rust toolchain
         if: steps.changes.outputs.scope != 'docs'
-        run: rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
+        run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
 
       - name: Check browser package against installer core, worker and Windows transactions
         if: steps.changes.outputs.scope == 'browser'

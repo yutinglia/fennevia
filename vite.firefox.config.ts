@@ -14,12 +14,12 @@ export default defineConfig({
       fileName: () => "BridgeBoundary.sys.mjs",
       formats: ["es"],
     },
-    minify: "oxc",
     modulePreload: false,
     rolldownOptions: {
       output: {
         codeSplitting: false,
         comments: false,
+        minify: true,
       },
     },
     sourcemap: false,

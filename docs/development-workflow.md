@@ -39,6 +39,21 @@ include the generated artifacts and manifest. Never edit installed output
 by hand. Use `bun run verify` for broad root checks. Reuse passing results
 when the relevant inputs are unchanged. Keep coverage meaningful.
 
+### TypeScript and Svelte checks
+
+Both Bun projects pin TypeScript 7.1.2. Run `bun run typecheck` at the root
+and `bun run check` in `installer/`. The Svelte checks use the official
+content mapper for the components in each project. The root also checks its
+tool scripts with the native TypeScript compiler. Keep both configurations
+on the same compiler version. The [toolchain review](dependency-reviews/2026-12-toolchain.md)
+documents the native packages and their trust boundary.
+
+Run `bun run lint` in each project. Both commands use the root
+[Biome configuration](../biome.json). Keep full Svelte parsing enabled.
+The [Firefox boundary tests](../tests/firefox-boundary.test.mjs) exercise
+the linter against forbidden imports, globals and properties in both
+TypeScript and Svelte. Prettier remains the formatter.
+
 ### Windows CI
 
 [CI](../.github/workflows/ci.yml) always reports the same Windows check.

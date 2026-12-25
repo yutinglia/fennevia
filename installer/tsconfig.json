@@ -13,5 +13,6 @@
     "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["ui/**/*.ts", "ui/**/*.svelte", "vite.config.ts"]
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+  "include": ["ui/**/*", "vite.config.ts"]
 }

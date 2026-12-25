@@ -34,7 +34,6 @@ const expectedGeneratedFiles = Object.freeze([
   "THIRD_PARTY_NOTICES.txt",
 ]);
 const expectedSvelteDiagnosticSlugs = Object.freeze([
-  "async_derived_orphan",
   "derived_inert",
   "each_key_duplicate",
   "effect_in_teardown",
@@ -42,6 +41,7 @@ const expectedSvelteDiagnosticSlugs = Object.freeze([
   "effect_orphan",
   "effect_update_depth_exceeded",
   "hydration_mismatch",
+  "invalid_bundler_config",
   "lifecycle_outside_component",
   "select_multiple_invalid_value",
   "state_descriptors_fixed",

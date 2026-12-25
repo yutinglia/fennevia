@@ -13,24 +13,25 @@
     "package:native": "bun run build && bun --no-install --no-env-file scripts/prepare-distribution.mjs",
     "check": "bun --bun svelte-check --tsconfig ./tsconfig.json",
     "test": "bun --no-install --no-env-file test --isolate --timeout=15000 ./tests",
-    "lint": "bun --no-install --no-env-file ../node_modules/eslint/bin/eslint.js ui scripts/*.mjs tests/*.mjs *.js *.ts",
+    "lint": "bun --no-install --no-env-file ../node_modules/@biomejs/biome/bin/biome lint --diagnostic-level=warn --error-on-warnings ui scripts tests *.config.js *.config.ts",
     "smoke:native": "bun --no-install --no-env-file scripts/smoke-native.mjs",
     "verify": "bun run format:check && bun run lint && bun run check && bun run test && bun audit --audit-level=moderate && bun run build",
     "format:check": "bun --bun prettier --check ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json",
     "format": "bun --bun prettier --write ui scripts/*.mjs tests/*.mjs *.json *.js *.ts src-tauri/*.json src-tauri/capabilities/*.json"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4"
+    "@tauri-apps/api": "2.13.0"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "7.3.0",
-    "@types/node": "24.13.3",
-    "prettier": "3.9.6",
-    "prettier-plugin-svelte": "4.1.1",
-    "svelte": "5.56.9",
-    "svelte-check": "4.7.6",
-    "typescript": "6.0.3",
-    "vite": "8.3.8"
+    "@sveltejs/ts-content-mapper": "0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   },
   "packageManager": "bun@1.5.0",
   "trustedDependencies": []

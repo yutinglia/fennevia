@@ -40,9 +40,13 @@
 </script>
 
 <div
-  class="fennevia-feature-widget"
-  class:fennevia-feature-widget--column={props.direction === "column"}
-  class:fennevia-feature-widget--row={props.direction === "row"}
+  class={[
+    "fennevia-feature-widget",
+    {
+      "fennevia-feature-widget--column": props.direction === "column",
+      "fennevia-feature-widget--row": props.direction === "row",
+    },
+  ]}
   data-fennevia-feature-widget={props.id}
   data-fennevia-orientation={props.direction}
 >

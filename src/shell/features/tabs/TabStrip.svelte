@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <script lang="ts">
   import { onDestroy, tick, untrack } from "svelte";
+  import { fromAction } from "svelte/attachments";
 
   import type {
     EdgeName,
@@ -1110,11 +1111,11 @@
     };
   };
 
-  const setFaviconSource = (node: HTMLImageElement, source: string) => {
-    const assign = (nextSource: string) => {
+  const setFaviconSource = (node: HTMLImageElement, source?: string) => {
+    const assign = (nextSource?: string) => {
       node.hidden = true;
       node.removeAttribute("src");
-      node.src = nextSource;
+      if (nextSource) node.src = nextSource;
     };
     node.onload = () => {
       node.hidden = false;
@@ -1171,15 +1172,19 @@
   <span>{t("tab.openHeading")}</span>
   <output
     aria-label={t("tab.openCount", { count: currentTabs.tabs.length })}
-    data-fennevia-tab-count="">{currentTabs.tabs.length}</output
+    data-fennevia-tab-count=""
   >
+    {currentTabs.tabs.length}
+  </output>
 </div>
 
 <div
-  use:manageTabDragWindow
+  {@attach fromAction(manageTabDragWindow)}
   bind:this={tabStripElement}
-  class="fennevia-tab-strip"
-  class:fennevia-tab-strip--horizontal={props.orientation === "row"}
+  class={[
+    "fennevia-tab-strip",
+    { "fennevia-tab-strip--horizontal": props.orientation === "row" },
+  ]}
   data-fennevia-orientation={props.orientation === "row"
     ? "horizontal"
     : "vertical"}
@@ -1204,17 +1209,13 @@
     tabindex="-1"
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
-      {@const audioAction = getTabAudioAction(tab)}
-      {@const isDraggedTab = isTabInDragGroup(
-        currentTabs.tabs,
-        draggingTabId,
-        tab.id,
+      {const audioAction = $derived(getTabAudioAction(tab))}
+      {const isDraggedTab = $derived(
+        isTabInDragGroup(currentTabs.tabs, draggingTabId, tab.id),
       )}
-      {@const isDragHandle = tab.id === draggingTabId}
-      {@const isCollapsedMember = isCollapsedDragMember(
-        currentTabs.tabs,
-        draggingTabId,
-        tab.id,
+      {const isDragHandle = $derived(tab.id === draggingTabId)}
+      {const isCollapsedMember = $derived(
+        isCollapsedDragMember(currentTabs.tabs, draggingTabId, tab.id),
       )}
       <div
         class="fennevia-tab-strip__item"
@@ -1272,7 +1273,7 @@
           ></span>
         {/if}
         <button
-          use:registerTabButton={tab.id}
+          {@attach fromAction(registerTabButton, () => tab.id)}
           aria-busy={tab.loading}
           aria-keyshortcuts={props.orientation === "row"
             ? "Control+Shift+ArrowLeft Control+Shift+ArrowRight"
@@ -1300,7 +1301,7 @@
           <span class="fennevia-tab-strip__visual" aria-hidden="true">
             {#if tab.faviconUrl}
               <img
-                use:setFaviconSource={tab.faviconUrl}
+                {@attach fromAction(setFaviconSource, () => tab.faviconUrl)}
                 alt=""
                 class="fennevia-tab-strip__favicon"
                 decoding="async"
@@ -1382,8 +1383,10 @@
           }}
           tabindex={rovingTabId === tab.id ? 0 : -1}
           title={tab.pinned ? t("tab.unpinTab") : t("tab.pinTab")}
-          type="button"><FirefoxIcon name="pin" /></button
+          type="button"
         >
+          <FirefoxIcon name="pin" />
+        </button>
 
         <button
           aria-label={getTabActionAccessibleName(
@@ -1405,8 +1408,10 @@
           }}
           tabindex={rovingTabId === tab.id ? 0 : -1}
           title={t("tab.closeTab")}
-          type="button"><FirefoxIcon name="tab-close" /></button
+          type="button"
         >
+          <FirefoxIcon name="tab-close" />
+        </button>
       </div>
     {/snippet}
 
@@ -1421,9 +1426,9 @@
       >
         <div class="fennevia-tab-strip__pinned-heading">
           <span>{t("tab.pinned")}</span>
-          <span aria-hidden="true" class="fennevia-tab-strip__pinned-count"
-            >{pinnedTabEntries.length}</span
-          >
+          <span aria-hidden="true" class="fennevia-tab-strip__pinned-count">
+            {pinnedTabEntries.length}
+          </span>
         </div>
         <div
           bind:this={pinnedTabListElement}
@@ -1511,8 +1516,10 @@
   <output
     aria-atomic="true"
     aria-live="polite"
-    class="fennevia-tab-strip__announcement">{reorderAnnouncement}</output
+    class="fennevia-tab-strip__announcement"
   >
+    {reorderAnnouncement}
+  </output>
 
   {#if props.showNewTab !== false}
     <button

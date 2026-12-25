@@ -63,7 +63,10 @@ test("bookmark rows expose bounded pointer and keyboard context actions", async 
   assert.match(source, /openBookmark\(bookmarkId, "new-tab"\)/u);
   assert.match(source, /onmousedown=/u);
   assert.match(source, /preventMiddleAutoscroll/u);
-  assert.match(source, /use:setFaviconSource=\{row\.node\.faviconUrl\}/u);
+  assert.match(
+    source,
+    /\{@attach fromAction\(\s*setFaviconSource,\s*\(\) => row\.node\.faviconUrl,?\s*\)\}/u,
+  );
   assert.match(source, /node\.hidden = true;[\s\S]*?node\.src = nextSource/u);
   assert.match(source, /node\.onload = \(\) => \{\s*node\.hidden = false;/u);
   assert.match(source, /node\.onload = null/u);

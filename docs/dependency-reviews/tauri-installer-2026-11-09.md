@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 # Tauri installer dependency review
 
+The [December update](2026-12-toolchain.md) supersedes the version pins and
+inventory counts below. The original review remains as historical evidence.
+
 Owner: direct project-owner implementation request, including usable native
 packaging and independent PowerShell backup. Reviewer: Codex. Date: 2026-11-09.
 Status: Windows distribution scope reviewed; not an independent security audit

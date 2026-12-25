@@ -14,7 +14,6 @@
     "verbatimModuleSyntax": true
   },
   "include": [
-    "eslint.config.js",
     "scripts/audit-frontend-dependencies.mjs",
     "scripts/bun-dependencies.mjs",
     "scripts/check-coverage.mjs",

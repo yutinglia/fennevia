@@ -1,0 +1,132 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "src/**/*.{ts,svelte}",
+      "scripts/*.mjs",
+      "tests/**/*.mjs",
+      "profile/chrome/fennevia/content/*.mjs",
+      "profile/chrome/fennevia/content/runtime/*.mjs",
+      "*.config.{js,ts}",
+      "installer/ui/**/*.{ts,svelte}",
+      "installer/scripts/*.mjs",
+      "installer/tests/*.mjs",
+      "installer/*.config.{js,ts}"
+    ]
+  },
+  "html": { "experimentalFullSupportEnabled": true },
+  "formatter": { "enabled": false },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "nursery": { "noImpliedEval": "error" },
+      "security": { "noGlobalEval": "error" },
+      "style": { "useImportType": "off" },
+      "suspicious": { "noConsole": "error", "noExplicitAny": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.{js,mjs}"],
+      "linter": {
+        "rules": { "correctness": { "noUndeclaredVariables": "error" } }
+      }
+    },
+    {
+      "includes": ["profile/chrome/fennevia/content/**/*.mjs"],
+      "javascript": { "globals": ["Cc", "Ci", "ChromeUtils", "Services"] }
+    },
+    {
+      "includes": ["src/shell/**/*.svelte"],
+      "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
+    },
+    {
+      "includes": [
+        "src/shell/features/composable-layout/ComposableLayout.svelte",
+        "src/shell/features/tabs/TabStrip.svelte"
+      ],
+      "linter": {
+        "rules": { "a11y": { "noStaticElementInteractions": "off" } }
+      }
+    },
+    {
+      "includes": ["tests/**/*.mjs"],
+      "javascript": { "globals": ["Bun"] },
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noStaticOnlyClass": "off",
+            "noThisInStatic": "off",
+            "useArrowFunction": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/app/**/*.{ts,svelte}", "src/shell/**/*.{ts,svelte}"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Cc": "Keep Firefox globals in src/firefox/.",
+                  "ChromeUtils": "Keep Firefox globals in src/firefox/.",
+                  "Ci": "Keep Firefox globals in src/firefox/.",
+                  "Cr": "Keep Firefox globals in src/firefox/.",
+                  "Cu": "Keep Firefox globals in src/firefox/.",
+                  "Downloads": "Keep Firefox globals in src/firefox/.",
+                  "gBrowser": "Keep Firefox globals in src/firefox/.",
+                  "PlacesUtils": "Keep Firefox globals in src/firefox/.",
+                  "Services": "Keep Firefox globals in src/firefox/.",
+                  "SessionStore": "Keep Firefox globals in src/firefox/."
+                }
+              }
+            },
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/firefox", "**/firefox/**"],
+                    "message": "Use the public bridge contracts."
+                  }
+                ]
+              }
+            }
+          },
+          "nursery": {
+            "noJsRestrictedProperties": {
+              "level": "error",
+              "options": {
+                "entries": [
+                  { "property": "Downloads" },
+                  { "property": "PlacesUtils" },
+                  { "property": "Services" },
+                  { "property": "SessionStore" },
+                  { "property": "gBrowser" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "tests/bootstrap-content-access.mjs",
+        "tests/firefox-window-lifecycle.mjs",
+        "tests/firefox-local-extensions-{runtime,spike,startup,ui}.mjs",
+        "installer/scripts/*.mjs"
+      ],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    },
+    {
+      "includes": ["profile/chrome/fennevia/content/runtime/Logger.sys.mjs"],
+      "linter": {
+        "rules": { "suspicious": { "noControlCharactersInRegex": "off" } }
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import { TOML } from "bun";
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -109,16 +110,24 @@ for (const name of ["svelte", "@tauri-apps/api"]) {
   for (const file of names)
     text += readFileSync(join(directory, file), "utf8") + "\n";
 }
-const rust = spawnSync(
-  join(homedir(), ".cargo/bin/rustc.exe"),
-  ["--print", "sysroot"],
-  { cwd: root, encoding: "utf8", windowsHide: true },
-);
+const channel = TOML.parse(
+  readFileSync(join(root, "rust-toolchain.toml"), "utf8"),
+).toolchain.channel;
+const rustc = join(homedir(), ".cargo/bin/rustc.exe");
+const options = { cwd: root, encoding: "utf8", windowsHide: true };
+const compiler = spawnSync(rustc, ["--version"], options);
+if (
+  compiler.status !== 0 ||
+  !/^\d+\.\d+\.\d+$/u.test(channel) ||
+  !compiler.stdout.startsWith(`rustc ${channel} `)
+)
+  throw new Error("RUST_NOTICE_TOOLCHAIN_MISMATCH");
+const rust = spawnSync(rustc, ["--print", "sysroot"], options);
 if (rust.status !== 0) throw new Error("RUST_NOTICES_MISSING");
 const rustDocs = join(rust.stdout.trim(), "share/doc/rust");
 // Preserve Rust's exact bundled-library copyrights and license references.
 text +=
-  "\n===== Rust 1.99.1 standard library notices (HTML) =====\n" +
+  `\n===== Rust ${channel} standard library notices (HTML) =====\n` +
   readFileSync(join(rustDocs, "COPYRIGHT-library.html"), "utf8");
 for (const file of readdirSync(join(rustDocs, "licenses")).sort()) {
   text +=

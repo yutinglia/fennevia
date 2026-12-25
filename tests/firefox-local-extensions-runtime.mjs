@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-/* eslint-disable no-console -- Explicit disposable-profile integration evidence, no browsing data. */
 import assert from "node:assert/strict";
 import {
   mkdir,

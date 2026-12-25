@@ -369,7 +369,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 `bun run verify` runs the following checks.
 
 - Prettier check for configured source/build files;
-- ESLint and the Firefox-boundary rules;
+- Biome and the Firefox boundary tests, including Svelte templates
 - Svelte/TypeScript checking;
 - pure and component tests with aggregate LCOV coverage of at least 80%
   of lines and 80% of functions in loaded `src/app` and `src/firefox` modules;

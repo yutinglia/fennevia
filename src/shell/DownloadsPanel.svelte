@@ -179,8 +179,10 @@
 <section
   aria-label={t("downloads.panelAria")}
   lang={localeId}
-  class="fennevia-downloads"
-  class:fennevia-downloads--horizontal={props.orientation === "row"}
+  class={[
+    "fennevia-downloads",
+    { "fennevia-downloads--horizontal": props.orientation === "row" },
+  ]}
   data-fennevia-orientation={props.orientation === "row"
     ? "horizontal"
     : "vertical"}
@@ -235,14 +237,16 @@
     {:else}
       <span
         class="fennevia-downloads__inactive"
-        data-fennevia-download-inactive="">{t("downloads.idle")}</span
+        data-fennevia-download-inactive=""
       >
+        {t("downloads.idle")}
+      </span>
     {/if}
   </div>
 
   <ul aria-label={t("downloads.itemsAria")} class="fennevia-downloads__items">
     {#each current.items as item, index (item.id)}
-      {@const icon = presentations[item.state].icon}
+      {const icon = $derived(presentations[item.state].icon)}
       <li
         aria-label={item.progressPercent === null
           ? t("downloads.itemAria", {

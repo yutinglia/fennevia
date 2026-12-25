@@ -17,8 +17,10 @@
 
 {#if props.nodes.length > 0}
   <div
-    class="fennevia-window-controls-dock"
-    class:fennevia-window-controls-dock--column={props.direction === "column"}
+    class={[
+      "fennevia-window-controls-dock",
+      { "fennevia-window-controls-dock--column": props.direction === "column" },
+    ]}
     data-fennevia-window-controls-dock=""
   >
     {#each props.nodes as node (node.instanceId)}

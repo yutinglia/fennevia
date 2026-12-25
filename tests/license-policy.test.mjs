@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { JSONC } from "bun";
 import { test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
@@ -59,28 +60,51 @@ test("package and current project documents declare the approved license", async
   assert.match(policy, /Copyright 2026 Fennevia contributors\./u);
   assert.match(policy, /No contributor license\s+agreement/u);
   assert.match(policy, /does not grant rights to contributor trademarks/u);
-});
-
-test("third-party provenance identifies the only bundled runtime", async () => {
-  const [notices, generatedNotice, policy] = await Promise.all([
-    readProjectFile("THIRD_PARTY_NOTICES.md"),
-    readProjectFile(
-      "profile/chrome/fennevia/content/shell/THIRD_PARTY_NOTICES.txt",
-    ),
-    readProjectFile("docs/licensing-and-provenance.md"),
-  ]);
-
-  assert.match(notices, /Svelte 5\.56\.9 runtime subset/u);
-  assert.match(notices, /20b341f10048cf1016a2028ac7eee5595cfef6a5/u);
-  assert.match(notices, /sha512-VT8kSnlEg8069w7A/u);
-  assert.match(notices, /License: MIT/u);
-  assert.match(notices, /THIRD_PARTY_NOTICES\.txt/u);
-  assert.match(notices, /no copied\/adapted\s+implementation/iu);
-  assert.match(generatedNotice, /Package: svelte@5\.56\.9/u);
-  assert.match(
-    generatedNotice,
-    /Copyright \(c\) 2016-2025 Svelte Contributors/u,
-  );
   assert.match(policy, /source repository and exact source file/u);
   assert.match(policy, /Unlicensed, unclear, source-visible-only/u);
+});
+
+test("bundled frontend notices match the reviewed packages in both locks", async () => {
+  const [notices, root, installer] = await Promise.all([
+    readProjectFile("THIRD_PARTY_NOTICES.md"),
+    readProjectFile("bun.lock").then(JSONC.parse),
+    readProjectFile("installer/bun.lock").then(JSONC.parse),
+  ]);
+
+  const svelteIntegrity =
+    "sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q==";
+  const apiIntegrity =
+    "sha512-O0uLpOZcFxbHMtkSv8sE6WNTuoUu4pOHtKQn0R6GPAFNJaOgaFa+LrR3emw1jRWA9ebVC8PZUS3Q2p881yFNrA==";
+  for (const lock of [root, installer]) {
+    assert.equal(lock.packages.svelte[0], "svelte@5.63.0");
+    assert.equal(lock.packages.svelte.at(-1), svelteIntegrity);
+  }
+  const tauri = installer.packages["@tauri-apps/api"];
+  assert.equal(tauri[0], "@tauri-apps/api@2.13.0");
+  assert.equal(tauri.at(-1), apiIntegrity);
+
+  assert.match(notices, /Svelte 5\.63\.0 runtime subset/u);
+  assert.match(notices, /cd687687b668404ffce62be97e1887e1e3521ed1/u);
+  assert.ok(notices.includes(svelteIntegrity));
+  assert.match(notices, /License: MIT/u);
+  assert.match(notices, /THIRD_PARTY_NOTICES\.txt/u);
+  assert.match(notices, /@tauri-apps\/api-v2\.13\.0/u);
+  assert.match(notices, /fa3ee9f3994658b4c3553fbae2a992ea2ee8fe30/u);
+  assert.ok(notices.includes(apiIntegrity));
+  assert.match(notices, /Apache-2\.0 OR MIT/u);
+  assert.match(notices, /INSTALLER-NOTICES\.txt/u);
+  assert.match(notices, /no copied\/adapted\s+implementation/iu);
+});
+
+test("the Firefox notice contains only the bundled Svelte runtime", async () => {
+  const generatedNotice = await readProjectFile(
+    "profile/chrome/fennevia/content/shell/THIRD_PARTY_NOTICES.txt",
+  );
+  assert.deepEqual(generatedNotice.match(/^Package: .+$/gmu), [
+    "Package: svelte@5.63.0",
+  ]);
+  assert.match(
+    generatedNotice,
+    /Copyright \(c\) 2016-2026 Svelte Contributors/u,
+  );
 });

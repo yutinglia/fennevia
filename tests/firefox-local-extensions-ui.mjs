@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-/* eslint-disable no-console -- Fixed disposable-profile UI evidence only. */
 import assert from "node:assert/strict";
 import {
   prepare,

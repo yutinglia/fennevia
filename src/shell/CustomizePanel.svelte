@@ -362,19 +362,22 @@
             >
               <option value="top">{zoneDisplayName(localeId, "top")}</option>
               <option value="left">{zoneDisplayName(localeId, "left")}</option>
-              <option value="right">{zoneDisplayName(localeId, "right")}</option
-              >
-              <option value="bottom"
-                >{zoneDisplayName(localeId, "bottom")}</option
-              >
+              <option value="right">
+                {zoneDisplayName(localeId, "right")}
+              </option>
+              <option value="bottom">
+                {zoneDisplayName(localeId, "bottom")}
+              </option>
             </select>
           </label>
         </div>
 
         <section
           aria-label={t("customize.paletteAria")}
-          class="fennevia-customize__section"
-          class:fennevia-customize__section--drop={paletteDropActive}
+          class={[
+            "fennevia-customize__section",
+            { "fennevia-customize__section--drop": paletteDropActive },
+          ]}
           data-fennevia-customize-palette=""
           ondragend={handlePaletteDragEnd}
           ondragleave={handlePaletteDragLeave}
@@ -409,8 +412,10 @@
                   class="fennevia-control fennevia-customize__palette-category"
                   data-fennevia-customize-category={category}
                   onclick={() => (paletteCategory = category)}
-                  type="button">{paletteCategoryLabel(category)}</button
+                  type="button"
                 >
+                  {paletteCategoryLabel(category)}
+                </button>
               {/each}
             </div>
             <div class="fennevia-customize__palette-meta">
@@ -437,16 +442,18 @@
               {#each groupedPalette as group (group.key)}
                 {#each group.entries as entry (entry.token)}
                   <li
-                    class:fennevia-customize__grid-item--feature={entry.kind ===
-                      "feature"}
-                    class:fennevia-customize__grid-item--feature-companion={entry.kind ===
-                      "feature-companion"}
-                    class:fennevia-customize__grid-item--feature-pair={group.layout ===
-                      "feature-pair"}
-                    class:fennevia-customize__grid-item--feature-primary-only={group.layout ===
-                      "feature-primary-only"}
-                    class:fennevia-customize__grid-item--feature-companion-only={group.layout ===
-                      "feature-companion-only"}
+                    class={{
+                      "fennevia-customize__grid-item--feature":
+                        entry.kind === "feature",
+                      "fennevia-customize__grid-item--feature-companion":
+                        entry.kind === "feature-companion",
+                      "fennevia-customize__grid-item--feature-pair":
+                        group.layout === "feature-pair",
+                      "fennevia-customize__grid-item--feature-primary-only":
+                        group.layout === "feature-primary-only",
+                      "fennevia-customize__grid-item--feature-companion-only":
+                        group.layout === "feature-companion-only",
+                    }}
                     data-fennevia-customize-class={customizePaletteCategoryForKind(
                       entry.kind,
                     )}
@@ -460,11 +467,15 @@
                         label: paletteLabel(entry),
                         zone: addZoneName,
                       })}
-                      class="fennevia-control fennevia-customize__tile"
-                      class:fennevia-customize__tile--feature={entry.kind ===
-                        "feature"}
-                      class:fennevia-customize__tile--feature-companion={entry.kind ===
-                        "feature-companion"}
+                      class={[
+                        "fennevia-control fennevia-customize__tile",
+                        {
+                          "fennevia-customize__tile--feature":
+                            entry.kind === "feature",
+                          "fennevia-customize__tile--feature-companion":
+                            entry.kind === "feature-companion",
+                        },
+                      ]}
                       data-fennevia-customize-add={entry.token}
                       data-fennevia-customize-dragging={activeDrag?.type ===
                         "palette" && activeDrag.token === entry.token
@@ -489,9 +500,9 @@
                           <ToolbarWidgetGlyph widget={entry} />
                         {/if}
                       </span>
-                      <span class="fennevia-customize__tile-label"
-                        >{paletteLabel(entry)}</span
-                      >
+                      <span class="fennevia-customize__tile-label">
+                        {paletteLabel(entry)}
+                      </span>
                     </button>
                   </li>
                 {/each}
@@ -593,13 +604,17 @@
         data-fennevia-customize-reset-layout=""
         disabled={snapshot.layoutState === "default"}
         onclick={() => resetLayout()}
-        type="button">{t("customize.resetLayout")}</button
+        type="button"
       >
+        {t("customize.resetLayout")}
+      </button>
       <output
         aria-live="polite"
         class="fennevia-customize__status"
-        data-fennevia-customize-status="">{statusMessage}</output
+        data-fennevia-customize-status=""
       >
+        {statusMessage}
+      </output>
     </footer>
   {/if}
 </div>

@@ -275,7 +275,8 @@ still omits `locale`. Firefox Fluent widget names (ADR-046) and Places root
 titles stay Firefox-owned. Frame, overlay, and surface roots set `lang` to
 the mapped id; both catalogs are LTR.
 
-ESLint applies a static boundary to `src/shell/` and ordinary `src/app/` code:
+Biome checks the boundary in `src/shell/` and ordinary `src/app/` code,
+including Svelte scripts and templates.
 Firefox implementation imports, privileged globals, and direct Firefox-owned
 properties such as `gBrowser` are rejected. Future public bridge contracts must
 contain ordinary snapshots/events/actions only and remain separate from the

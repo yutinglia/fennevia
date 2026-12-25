@@ -172,10 +172,12 @@
   <div class="section-heading">
     <h2 id="review-title">{text.reviewTitle}</h2>
     <button
+      type="button"
       onclick={inspect}
       disabled={busy || parentBusy || !firefox || !profile}
-      >{text.inspect}</button
     >
+      {text.inspect}
+    </button>
   </div>
   {#if status}
     <p role="status">
@@ -191,23 +193,27 @@
   <p>{text.previewHint}</p>
   <div class="actions">
     <button
+      type="button"
       onclick={choosePackage}
       disabled={busy || parentBusy || loadingSource}
-      >{text.choosePackage}</button
-    >{#if loadingSource}<span role="status">{text.loadingPackage}</span
-      >{/if}{#if source}<span
-        >{source.version} · {source.fileCount} {text.files}</span
-      >{/if}
+    >
+      {text.choosePackage}
+    </button>{#if loadingSource}<span role="status">
+        {text.loadingPackage}
+      </span>{/if}{#if source}<span>
+        {source.version} · {source.fileCount}
+        {text.files}
+      </span>{/if}
   </div>
-  <label class="operation-label"
-    >{text.operation}<select bind:value={action} disabled={busy || parentBusy}
-      >{#each actions as option (option)}<option value={option}
-          >{text.actions[option]}</option
-        >{/each}</select
-    ></label
-  >
-  {#if isDefault}<label class="checkbox"
-      ><input
+  <label class="operation-label">
+    {text.operation}<select bind:value={action} disabled={busy || parentBusy}>
+      {#each actions as option (option)}<option value={option}>
+          {text.actions[option]}
+        </option>{/each}
+    </select>
+  </label>
+  {#if isDefault}<label class="checkbox">
+      <input
         type="checkbox"
         bind:checked={confirmed}
         onchange={() => {
@@ -216,9 +222,10 @@
           applied = null;
         }}
         disabled={busy || parentBusy}
-      />{text.confirmDefault}</label
-    >{/if}
+      />{text.confirmDefault}
+    </label>{/if}
   <button
+    type="button"
     class="primary"
     onclick={review}
     disabled={busy ||
@@ -228,8 +235,9 @@
       !profile ||
       (isDefault && !confirmed) ||
       (!["disable", "uninstall"].includes(action) && !source)}
-    >{busy ? text.scanning : text.preview}</button
   >
+    {busy ? text.scanning : text.preview}
+  </button>
   {#if error}<p role="alert" class="error">
       {text.errorDetails[error] ?? text.error}
       <span class="error-code">({error})</span>
@@ -244,32 +252,33 @@
       </p>
     </div>
     {#if preview.operations.length}<ol class="operation-list">
-        {#each preview.operations as item (`${item.scope}:${item.kind}:${item.path}`)}<li
-          >
+        {#each preview.operations as item (`${item.scope}:${item.kind}:${item.path}`)}<li>
             <strong>{text.kinds[item.kind]}</strong> · {item.scope === "program"
               ? text.firefox
-              : text.profile}<code
-              >{item.path}{item.destinationPath
+              : text.profile}<code>
+              {item.path}{item.destinationPath
                 ? ` → ${item.destinationPath}`
-                : ""}</code
-            >
+                : ""}
+            </code>
           </li>{/each}
       </ol>{/if}
     {#if preview.approval || applied?.elevationApproval}
       <p class="notice">{text.writeWarning(preview.testedMajors)}</p>
-      <label class="checkbox"
-        ><input
+      <label class="checkbox">
+        <input
           type="checkbox"
           bind:checked={accepted}
           disabled={applying}
-        />{text.confirmChanges}</label
-      >
+        />{text.confirmChanges}
+      </label>
       <button
+        type="button"
         class="primary"
         onclick={() => apply(Boolean(applied?.elevationApproval))}
         disabled={!accepted || applying || busy || parentBusy}
-        >{applied?.elevationApproval ? text.elevate : text.apply}</button
       >
+        {applied?.elevationApproval ? text.elevate : text.apply}
+      </button>
     {:else if !applied && !applying}<p class="hint">
         {consumed ? text.previewAgain : text.readOnlyPreview}
       </p>{/if}

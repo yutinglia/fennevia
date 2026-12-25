@@ -975,7 +975,7 @@ test("the installed frontend is one IIFE, one style module, and one notice", asy
     /#(?:navigator-toolbox|browser|tabbrowser-tabbox|main-window)\b/u,
   );
 
-  assert.match(notices, /Package: svelte@5\.56\.9/u);
+  assert.match(notices, /Package: svelte@5\.63\.0/u);
   assert.match(notices, /License: MIT/u);
   assert.match(notices, /included in ShellApp\.js/u);
   assert.doesNotMatch(notices, /ShellApp\.sys\.mjs/u);
@@ -1044,24 +1044,32 @@ test("the generated Firefox boundary is one deterministic private ESM artifact",
     ),
   ]);
 
-  assert.match(bridge, /createFirefoxBridgeBoundary/u);
-  assert.match(bridge, /createFirefoxBookmarksBridge/u);
-  assert.match(bridge, /createFirefoxBrowserToolsBridge/u);
-  assert.match(bridge, /createFirefoxDownloadsBridge/u);
-  assert.match(bridge, /createFirefoxNavigationBridge/u);
-  assert.match(bridge, /createFirefoxTabsBridge/u);
-  assert.match(bridge, /createFirefoxTabDragCoordinator/u);
-  assert.match(bridge, /createFirefoxUrlbarCoverageBridge/u);
-  assert.match(bridge, /createFirefoxWindowControlsBridge/u);
-  assert.match(bridge, /createFirefoxLocaleBridge/u);
-  assert.match(bridge, /getShellChromeHostLabel/u);
+  const module = new Bun.Transpiler({ loader: "js" }).scan(bridge);
+  assert.deepEqual(module.imports, []);
+  for (const name of [
+    "createFirefoxBridgeBoundary",
+    "createFirefoxBookmarksBridge",
+    "createFirefoxBrowserToolsBridge",
+    "createFirefoxDownloadsBridge",
+    "createFirefoxLocalExtensionsRuntime",
+    "createFirefoxNavigationBridge",
+    "createFirefoxTabsBridge",
+    "createFirefoxTabDragCoordinator",
+    "createFirefoxToolbarWidgetsBridge",
+    "createFirefoxUrlbarCoverageBridge",
+    "createFirefoxUrlbarSuggestionsBridge",
+    "createFirefoxWindowControlsBridge",
+    "createFirefoxLocaleBridge",
+    "getShellChromeHostLabel",
+  ]) {
+    assert.ok(module.exports.includes(name), name);
+  }
   assert.match(bridge, /FENNEVIA_FIREFOX_CAPABILITY_MISSING/u);
   assert.match(bridge, /FENNEVIA_FIREFOX_BOOKMARKS_CAPABILITY_MISSING/u);
   assert.match(bridge, /FENNEVIA_FIREFOX_BROWSER_TOOLS_CAPABILITY_MISSING/u);
   assert.match(bridge, /FENNEVIA_FIREFOX_DOWNLOADS_CAPABILITY_MISSING/u);
   assert.match(bridge, /FENNEVIA_FIREFOX_URLBAR_COVERAGE_CAPABILITY_MISSING/u);
   assert.match(bridge, /FENNEVIA_FIREFOX_WINDOW_CONTROLS_CAPABILITY_MISSING/u);
-  assert.match(bridge, /export \{/u);
   assert.doesNotMatch(
     bridge,
     /sourceMappingURL|import\.meta\.hot|\bimport\s*\(/u,

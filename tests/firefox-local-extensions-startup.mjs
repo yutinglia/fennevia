@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-/* eslint-disable no-console -- Disposable-profile release evidence only. */
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";

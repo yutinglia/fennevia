@@ -15,9 +15,9 @@
     "build:frontend": "bun --no-install --no-env-file ./scripts/build-frontend.mjs",
     "env": "pwsh -NoProfile -File ./scripts/fennevia.ps1",
     "dependencies:audit": "bun --no-install --no-env-file ./scripts/audit-frontend-dependencies.mjs && bun audit --audit-level=moderate",
-    "format": "bun --bun prettier --write ./src \"./tests/*.test.mjs\" ./tests/session-restore-contract.mjs ./tests/support \"./profile/chrome/fennevia/content/*.mjs\" \"./profile/chrome/fennevia/content/runtime/*.mjs\" ./scripts/*.mjs ./vite.config.ts ./vite.firefox.config.ts ./svelte.config.js ./eslint.config.js ./tsconfig.json ./tsconfig.tools.json ./package.json ./release/release-config.json \"./.github/workflows/*.yml\"",
-    "format:check": "bun --bun prettier --check ./src \"./tests/*.test.mjs\" ./tests/session-restore-contract.mjs ./tests/support \"./profile/chrome/fennevia/content/*.mjs\" \"./profile/chrome/fennevia/content/runtime/*.mjs\" ./scripts/*.mjs ./vite.config.ts ./vite.firefox.config.ts ./svelte.config.js ./eslint.config.js ./tsconfig.json ./tsconfig.tools.json ./package.json ./release/release-config.json \"./.github/workflows/*.yml\"",
-    "lint": "bun --bun eslint ./src \"./tests/*.mjs\" ./tests/support \"./profile/chrome/fennevia/content/*.mjs\" \"./profile/chrome/fennevia/content/runtime/*.mjs\" ./scripts/*.mjs ./vite.config.ts ./vite.firefox.config.ts ./svelte.config.js",
+    "format": "bun --bun prettier --write ./src \"./tests/*.test.mjs\" ./tests/session-restore-contract.mjs ./tests/support \"./profile/chrome/fennevia/content/*.mjs\" \"./profile/chrome/fennevia/content/runtime/*.mjs\" ./scripts/*.mjs ./vite.config.ts ./vite.firefox.config.ts ./svelte.config.js ./biome.json ./tsconfig.json ./tsconfig.tools.json ./package.json ./release/release-config.json \"./.github/workflows/*.yml\"",
+    "format:check": "bun --bun prettier --check ./src \"./tests/*.test.mjs\" ./tests/session-restore-contract.mjs ./tests/support \"./profile/chrome/fennevia/content/*.mjs\" \"./profile/chrome/fennevia/content/runtime/*.mjs\" ./scripts/*.mjs ./vite.config.ts ./vite.firefox.config.ts ./svelte.config.js ./biome.json ./tsconfig.json ./tsconfig.tools.json ./package.json ./release/release-config.json \"./.github/workflows/*.yml\"",
+    "lint": "bun --bun biome lint --diagnostic-level=warn --error-on-warnings src tests profile/chrome/fennevia/content scripts *.config.ts *.config.js",
     "release:build": "pwsh -NoProfile -File ./scripts/build-release.ps1 -OutputDirectory ./.release",
     "test": "bun --no-install --no-env-file test --parallel=4 --timeout=15000",
     "test:coverage": "bun --no-install --no-env-file run test --coverage && bun --no-install --no-env-file ./scripts/check-coverage.mjs",
@@ -26,19 +26,17 @@
     "verify": "bun run format:check && bun run lint && bun run typecheck && bun run test:coverage && bun run test:powershell && bun run dependencies:audit && bun run build && bun run artifacts"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
-    "@sveltejs/vite-plugin-svelte": "7.3.0",
+    "@biomejs/biome": "2.6.12",
+    "@sveltejs/ts-content-mapper": "0.2.2",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@types/bun": "1.5.0",
-    "@types/node": "24.13.3",
-    "eslint": "10.17.0",
-    "eslint-plugin-svelte": "3.23.0",
-    "prettier": "3.9.6",
-    "prettier-plugin-svelte": "4.1.1",
-    "svelte": "5.56.9",
-    "svelte-check": "4.7.6",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
-    "vite": "8.3.8"
+    "@types/node": "26.6.12",
+    "prettier": "3.10.3",
+    "prettier-plugin-svelte": "4.2.0",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
   },
   "trustedDependencies": []
 }
