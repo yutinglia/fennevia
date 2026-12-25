@@ -308,9 +308,11 @@ privileged implementation.
 
 `src/firefox/tabs.ts` exposes one controller per window. It reads
 `gBrowser.openTabs`, keeps native references in the window's registry and
-publishes immutable snapshots. Ordinary opens and attribute changes can
-update one row after checking order and selection. Group, split and
-selection changes trigger a full reconciliation. During a synchronous
+publishes immutable snapshots. Ordinary opens, background closes and
+attribute changes can update one row after checking order and selection.
+Group, split and selection changes trigger a full reconciliation. A
+shell selection publishes the final state after the native setter returns,
+including changes to multi-selection. During a synchronous
 multi-tab move the controller waits for the final order before publishing
 the results of intermediate `TabMove` events.
 
@@ -323,7 +325,8 @@ Disposal makes queued work inert.
 `src/app/tab-state.ts` validates and copies only approved fields. A
 per-adapter `WeakMap` reuses validated copies when a row and its nested
 records are frozen. Mutable inputs are checked again. The adapter owns
-frontend subscriptions and releases the public bridge on unmount.
+frontend subscriptions and releases the public bridge and its last list
+of tab snapshots on unmount.
 Issue #11 renders that ordinary state as one accessible project-owned
 tab strip. Issue #60 extends the same strip with audio/container/attention
 indicators, middle-click close, middle-click/accel New Tab insertion after the
@@ -1001,8 +1004,11 @@ left-click New Tab still appends at the end. Primary `click` and middle `auxclic
 on that control are disjoint, and middle `mousedown` prevents autoscroll.
 The default Tabs widget includes New Tab. A separate New Tab action can also
 be placed on another edge. Once the Tabs widget has its initial snapshot,
-opening a tab reveals that edge for 500 ms and highlights only the newly
-added tab IDs for the same duration.
+opening a tab reveals that edge for 500 ms. When a snapshot adds several
+tabs, scroll to and highlight one new row for that interval. Prefer the
+selected addition, otherwise use the last visible addition. A batch
+containing only hidden rows does not trigger a reveal. A restore therefore
+starts at most one highlight animation per batch.
 
 Shortcut hints float outside each revealed panel. Edge panels have no title chrome or hide buttons; they close
 through `Escape`, pointer leave, and the documented keyboard shortcut.

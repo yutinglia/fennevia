@@ -355,12 +355,16 @@ Use the same command with `--tab-performance-100-probe`,
 fresh process for each size with `browser.sessionstore.restore_on_demand`
 and `browser.sessionstore.restore_tabs_lazily` enabled. The probe creates
 lazy blank tabs, checks the rendered list and pending count, switches
-between two tabs and sends 20 drag updates without dropping. Check that
+between two tabs and checks which button can receive keyboard focus.
+It then sends 20 drag updates without dropping. Check that
 the order is unchanged and cleanup leaves one tab and no drag receiver.
 
 Compare `tabPerformanceEvidence` on the same machine and Firefox build.
 It separates initial list time, first and warm switches, synchronous drag
-dispatch and time through the next animation frame. The timings include
+dispatch and time through the next animation frame. `firstClickMs` and
+`warmClickMedianMs` measure the synchronous part of the corresponding
+switch. The switch times include this work. `closeMs` measures the bulk
+close through the frame with one remaining row. The timings include
 Firefox and Fennevia. They do not measure real page loads, memory use or
 physical input latency. See the [measurement notes](research/firefox-162-tab-performance.md).
 
@@ -766,8 +770,9 @@ Validate:
   fallback, so both layers are never visible together;
 - native and custom select/new/close/pin/unpin used alternately;
 - after the tab surface's initial snapshot, a newly opened tab reveals its
-  configured edge for 500 ms and highlights only the new tab IDs for the same
-  duration;
+  configured edge for 500 ms. For a batch, highlight just the selected new
+  tab or, if none of the additions is selected, the last visible new tab.
+  An entirely hidden batch leaves the edge at rest;
 - selected/background/last-tab close behavior;
 - rapid event/action bursts;
 - long, empty, emoji, markup-like, Unicode, and bidirectional titles;

@@ -25,7 +25,7 @@
   } from "../../../app/tab-state";
   import {
     findCloseFocusTarget,
-    findOpenedTabIds,
+    findOpenedTabToReveal,
     getDisplayTabTitle,
     getTabAccessibleName,
     getTabActionAccessibleName,
@@ -85,7 +85,7 @@
 
   let currentTabs: BrowserTabsState = $state.raw(createBrowserTabsState([]));
   let rovingTabId: string | null = $state(null);
-  let highlightedTabIds: ReadonlySet<string> = $state.raw(new Set());
+  let highlightedTabId = $state<string>();
   let draggingTabId: string | null = $state(null);
   let draggingGroup = $state(false);
   let previewTabId = $state<string | null>(null);
@@ -154,7 +154,9 @@
   );
   const pinnedCount = $derived(pinnedTabEntries.length);
   const regularTabEntries = $derived(
-    currentTabs.tabs.filter((tab) => !tab.pinned),
+    pinnedCount
+      ? currentTabs.tabs.filter((tab) => !tab.pinned)
+      : currentTabs.tabs,
   );
   let externalPreviewTransform = $derived.by(() => {
     if (!externalDrag || dragTargetIndex === null || dropMarkerTop === null) {
@@ -259,7 +261,7 @@
       ) {
         previewControls.stop();
       }
-      const openedTabIds = findOpenedTabIds(currentTabs.tabs, nextState.tabs);
+      const openedTab = findOpenedTabToReveal(currentTabs.tabs, nextState.tabs);
       // Removing a group heading can swallow dragend even if its representative
       // tab stays open. Recheck the transfer to release every previewing window.
       const sourceDragInvalid =
@@ -291,9 +293,7 @@
         cancelDelayedFocus();
         reportAsyncError(focusTab(rovingTabId));
       }
-      if (openedTabIds.length > 0) {
-        reportAsyncError(revealOpenedTabs(openedTabIds));
-      }
+      if (openedTab) reportAsyncError(revealOpenedTab(openedTab));
     });
   });
 
@@ -306,10 +306,9 @@
     timer.view.clearTimeout(timer.id);
   };
 
-  async function revealOpenedTabs(tabIds: readonly string[]) {
+  async function revealOpenedTab(id: string) {
     cancelHighlight();
-    const opened = new Set(tabIds);
-    highlightedTabIds = opened;
+    highlightedTabId = id;
     try {
       props.shell.revealProgrammatically(
         props.edge,
@@ -322,14 +321,11 @@
     }
     await tick();
     // A newer batch may have arrived before this render finished.
-    if (destroyed || highlightedTabIds !== opened) return;
-    const preferredTabId =
-      currentTabs.tabs.find((tab) => tab.selected && opened.has(tab.id))?.id ??
-      tabIds.at(-1);
-    scrollTab(preferredTabId);
+    if (destroyed || highlightedTabId !== id) return;
+    scrollTab(id);
     const view = tabStripElement?.ownerDocument.defaultView;
     if (!view) {
-      highlightedTabIds = new Set();
+      highlightedTabId = undefined;
       return;
     }
     const timer: DelayedTimer = { id: 0, view };
@@ -338,7 +334,7 @@
         return;
       }
       highlightTimer = undefined;
-      highlightedTabIds = new Set();
+      highlightedTabId = undefined;
     }, newTabHighlightDurationMs);
     highlightTimer = timer;
   }
@@ -1353,7 +1349,7 @@
     destroyed = true;
     cancelDelayedFocus();
     cancelHighlight();
-    highlightedTabIds = new Set();
+    highlightedTabId = undefined;
     reorderAnnouncement = "";
     try {
       if (sourceDragId) endSourceDrag(undefined, true);
@@ -1409,6 +1405,8 @@
     tabindex="-1"
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
+      {const tabIndex = $derived(rovingTabId === tab.id ? 0 : -1)}
+      {const justOpened = $derived(highlightedTabId === tab.id)}
       {const audioAction = $derived(getTabAudioAction(tab))}
       {const isDraggedTab = $derived(dragIds?.has(tab.id) === true)}
       {const isDragHandle = $derived(
@@ -1441,7 +1439,7 @@
         data-fennevia-create-group={grouping || undefined}
         data-fennevia-drop-preview={dropPosition}
         data-fennevia-group-color={tab.group?.color}
-        data-fennevia-just-opened={highlightedTabIds.has(tab.id)}
+        data-fennevia-just-opened={justOpened}
         data-fennevia-loading={tab.loading}
         data-fennevia-picture-in-picture={tab.pictureInPicture === true}
         data-fennevia-multiselected={tab.multiselected === true}
@@ -1485,7 +1483,7 @@
           onkeydown={(event) => handleTabKeydown(event, tab.id)}
           onpointerdown={(event) => handleTabPointerDown(event, tab)}
           role="tab"
-          tabindex={rovingTabId === tab.id ? 0 : -1}
+          tabindex={tabIndex}
           title={previewTabId === tab.id
             ? undefined
             : getDisplayTabTitle(tab, tabLabels)}
@@ -1550,7 +1548,7 @@
             class="fennevia-control fennevia-tab-strip__split"
             data-fennevia-action="unsplit-tab"
             onclick={(event) => changeOrganization(event, tab, "unsplit")}
-            tabindex={rovingTabId === tab.id ? 0 : -1}
+            tabindex={tabIndex}
             title={t("tab.unsplit")}
             type="button"
           ></button>
@@ -1564,7 +1562,7 @@
             class="fennevia-control fennevia-tab-strip__action"
             data-fennevia-action="toggle-mute"
             onclick={(event) => handleTabAudioAction(event, tab.id)}
-            tabindex={rovingTabId === tab.id ? 0 : -1}
+            tabindex={tabIndex}
             title={getTabActionAccessibleName(audioAction, tab, tabLabels)}
             type="button"
           >
@@ -1588,7 +1586,7 @@
             }
             togglePinned(tab);
           }}
-          tabindex={rovingTabId === tab.id ? 0 : -1}
+          tabindex={tabIndex}
           title={tab.pinned ? t("tab.unpinTab") : t("tab.pinTab")}
           type="button"
         >
@@ -1611,7 +1609,7 @@
             }
             closeTab(tab.id, pointerInteractionFromMouseEvent(event));
           }}
-          tabindex={rovingTabId === tab.id ? 0 : -1}
+          tabindex={tabIndex}
           title={t("tab.closeTab")}
           type="button"
         >
