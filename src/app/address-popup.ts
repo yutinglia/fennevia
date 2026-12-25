@@ -1,5 +1,7 @@
 import {
+  copyAddressSubmissionModifiers,
   maximumNavigationAddressLength,
+  type AddressSubmissionModifiers,
   type AddressSubmissionRejection,
   type AddressSubmissionResult,
   type BrowserNavigationState,
@@ -62,7 +64,7 @@ export type AddressPopupController = Readonly<{
     navigationSubscribed: boolean;
     tabSubscribed: boolean;
   }>;
-  submit: () => AddressSubmissionResult;
+  submit: (modifiers?: AddressSubmissionModifiers) => AddressSubmissionResult;
   subscribe: (
     listener: (snapshot: AddressPopupSnapshot) => void,
   ) => () => boolean;
@@ -356,7 +358,7 @@ export function createAddressPopupController({
       });
     },
 
-    submit(): AddressSubmissionResult {
+    submit(modifiers?: AddressSubmissionModifiers): AddressSubmissionResult {
       requireUsable();
       if (
         snapshot.phase !== "editing" &&
@@ -376,6 +378,7 @@ export function createAddressPopupController({
         return Object.freeze({ reason: "empty", status: "rejected" });
       }
 
+      const keys = copyAddressSubmissionModifiers(modifiers);
       const navigationState = navigation.snapshot();
       submissionBaseline = Object.freeze({
         displayUri: navigationState.snapshot.displayUri,
@@ -385,7 +388,7 @@ export function createAddressPopupController({
       publish({ ...snapshot, error: null, phase: "submitting" });
       let result: AddressSubmissionResult;
       try {
-        result = navigation.submitAddress(snapshot.draftValue);
+        result = navigation.submitAddress(snapshot.draftValue, keys);
       } catch (error) {
         submissionBaseline = null;
         publish({
@@ -402,6 +405,10 @@ export function createAddressPopupController({
           error: result.reason,
           phase: "invalid",
         });
+      } else if (keys) {
+        // Firefox can open a background tab or a separate window. Neither
+        // produces a navigation confirmation in this tab.
+        beginClosing("committed");
       }
       return result;
     },

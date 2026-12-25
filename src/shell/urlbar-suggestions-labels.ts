@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { FenneviaLocale } from "../app/locale-state.ts";
-import type { UrlbarSuggestionResultSource } from "../app/urlbar-suggestions-state.ts";
+import type {
+  UrlbarSuggestionResult,
+  UrlbarSuggestionResultSource,
+} from "../app/urlbar-suggestions-state.ts";
 import { translate, type MessageKey } from "../app/i18n.ts";
 
 const sourceMessageKeys: Readonly<
@@ -18,6 +21,12 @@ const sourceMessageKeys: Readonly<
 });
 
 export const getUrlbarSuggestionSourceLabel = (
-  source: UrlbarSuggestionResultSource,
+  result: Pick<UrlbarSuggestionResult, "source" | "sponsored">,
   locale: FenneviaLocale,
-): string => translate(locale, sourceMessageKeys[source]);
+): string =>
+  translate(
+    locale,
+    result.sponsored
+      ? "suggestions.sponsored"
+      : sourceMessageKeys[result.source],
+  );

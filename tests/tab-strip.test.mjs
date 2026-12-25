@@ -22,6 +22,7 @@ import {
   isDraggedTabMissing,
   isCollapsedDragMember,
   isTabInDragGroup,
+  isTabVisible,
   newTabHighlightDurationMs,
   normalizeTabDropPointerY,
   resolveDraggedTabTranslateY,
@@ -33,6 +34,7 @@ import {
   resolveTabDropIndex,
   resolveTabDropPreview,
   tabDetachIntentDistancePx,
+  tabGroupSizeAtStart,
 } from "../src/app/tab-strip.ts";
 
 const projectRoot = path.resolve(
@@ -552,6 +554,121 @@ test("keyboard modifiers select a range or move a group in its own partition", (
   assert.equal(key("c", "Delete", { ctrlKey: true }), null);
 });
 
+test("accelerator + Shift + Home/End moves a stable selection to its own partition edge", () => {
+  const tabs = ["p", "q", "a", "b", "c", "d", "e"].map((id, index) =>
+    tab({
+      id,
+      pinned: index < 2,
+      multiselected: ["q", "b", "d"].includes(id),
+    }),
+  );
+  for (const axis of ["horizontal", "vertical"]) {
+    const move = (id, key, modifiers = {}) =>
+      getTabStripKeyAction(tabs, id, key, "rtl", axis, {
+        ctrlKey: true,
+        shiftKey: true,
+        ...modifiers,
+      });
+    assert.deepEqual(move("q", "Home"), {
+      type: "move",
+      tabId: "q",
+      targetIndex: 0,
+    });
+    assert.deepEqual(move("p", "End"), {
+      type: "move",
+      tabId: "p",
+      targetIndex: 1,
+    });
+    assert.equal(move("q", "End"), null);
+    assert.deepEqual(move("d", "Home"), {
+      type: "move",
+      tabId: "b",
+      targetIndex: 2,
+    });
+    assert.deepEqual(move("b", "End"), {
+      type: "move",
+      tabId: "b",
+      targetIndex: 5,
+    });
+    assert.deepEqual(move("a", "End"), {
+      type: "move",
+      tabId: "a",
+      targetIndex: 6,
+    });
+    assert.equal(move("e", "End"), null);
+    assert.equal(move("b", "Home", { altKey: true }), null);
+    assert.equal(move("b", "End", { ctrlKey: false }), null);
+    assert.equal(move("b", "Home", { shiftKey: false }), null);
+  }
+  const adjacent = [tabs[0], tabs[1], tabs[3], tabs[5], tabs[2]];
+  const move = { ctrlKey: true, shiftKey: true };
+  assert.equal(
+    getTabStripKeyAction(adjacent, "d", "Home", "ltr", "horizontal", move),
+    null,
+  );
+  assert.equal(
+    getTabStripKeyAction(adjacent, "b", "End", "ltr", "horizontal", move)
+      .targetIndex,
+    3,
+  );
+});
+
+test("collapsed group headers count native members and focus skips only hidden rows", () => {
+  const group = {
+    id: "g1",
+    label: "Work",
+    color: "pink",
+    canToggle: true,
+    collapsed: true,
+    visible: false,
+  };
+  const tabs = [
+    tab({ id: "a", group }),
+    tab({ id: "b", group, selected: true }),
+    tab({ id: "c", group }),
+    tab({ id: "d", group, multiselected: true }),
+    tab({ id: "e", group: { ...group, id: "g2" } }),
+  ];
+  assert.deepEqual(
+    tabs.map((_, index) => tabGroupSizeAtStart(tabs, index)),
+    [4, 0, 0, 0, 1],
+  );
+  assert.deepEqual(
+    tabs.filter(isTabVisible).map(({ id }) => id),
+    ["b", "d"],
+  );
+  assert.equal(resolveRovingTabId(tabs, "a"), "b");
+  assert.equal(findCloseFocusTarget(tabs, "b"), "d");
+  assert.equal(getTabStripKeyAction(tabs, "b", "ArrowRight").tabId, "d");
+  assert.equal(
+    getTabStripKeyAction(tabs, "d", "ArrowDown", "ltr", "vertical").tabId,
+    "b",
+  );
+  assert.equal(getTabStripKeyAction(tabs, "d", "Home").tabId, "b");
+  assert.equal(getTabStripKeyAction(tabs, "b", "End").tabId, "d");
+  assert.equal(getTabStripKeyAction(tabs, "a", "Enter"), null);
+  const range = getTabStripKeyAction(
+    tabs,
+    "b",
+    "ArrowRight",
+    "ltr",
+    "horizontal",
+    { shiftKey: true },
+  );
+  assert.deepEqual(range, { type: "range", tabId: "d" });
+  assert.equal(isTabVisible(tab({ group, split: { active: true } })), true);
+  assert.equal(
+    isTabVisible(
+      tab({ group: { ...group, visible: true }, split: { active: false } }),
+    ),
+    true,
+  );
+  assert.equal(
+    isTabVisible(tab({ group: { ...group, collapsed: false } })),
+    true,
+  );
+});
+
 test("the component uses semantic sibling controls and property-safe rendering only", async () => {
   const [
     frameSource,
@@ -850,16 +967,37 @@ test("the component uses semantic sibling controls and property-safe rendering o
     /function clearTabDrag\(retainPointer = false\) \{\s*pendingPinnedPartitionDragId = null;/u,
   );
   assert.match(source, /aria-keyshortcuts=/u);
+  assert.equal(
+    tabSource.match(/Control\+Shift\+Home Control\+Shift\+End/gu)?.length,
+    2,
+  );
+  assert.match(tabSource, /data-fennevia-split-position=/u);
+  assert.match(tabSource, /data-fennevia-split-active=/u);
+  assert.match(
+    tabSource,
+    /\{#if tab\.split\?\.canUnsplit\}[\s\S]*?data-fennevia-action="unsplit-tab"/u,
+  );
+  assert.doesNotMatch(
+    tabSource,
+    /data-[\w-]+=\{tab\.(?:split|group)\??\.(?:label|id)\}/u,
+  );
   assert.match(source, /aria-live="polite"/u);
   assert.match(source, /data-fennevia-drag-active/u);
   assert.match(source, /data-fennevia-drag-following/u);
   assert.match(source, /data-fennevia-drag-collapsed/u);
   assert.match(source, /data-fennevia-drag-stack/u);
   assert.match(tabSource, /tab\.id === draggingTabId/u);
-  assert.match(source, /data-fennevia-drag-shift/u);
   assert.match(
     tabSource,
-    /data-fennevia-drag-shift=\{externalDrag[\s\S]*?tab\.pinned === externalDrag\.pinned[\s\S]*?resolveExternalTabDragShift/u,
+    /data-fennevia-drag-shift=\{dragShift\(tab, index\)\}/u,
+  );
+  assert.match(
+    tabSource,
+    /<TabGroupHeader[\s\S]*?shift=\{dragShift\(tab, index\)\}/u,
+  );
+  assert.match(
+    tabSource,
+    /const dragShift =[\s\S]*?tab\.pinned === externalDrag\.pinned[\s\S]*?resolveExternalTabDragShift/u,
   );
   assert.match(source, /style:transform/u);
   assert.match(source, /resolveTabDragShift/u);
@@ -943,25 +1081,28 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(source, /style:inset-block-start/u);
   assert.match(source, /style:inset-inline-start/u);
   assert.match(source, /"translateX" : "translateY"/u);
+  assert.match(tabSource, /style:--fennevia-tab-drag-size=\{draggedTabSize/u);
   assert.match(
     styles,
-    /data-fennevia-drag-shift="up"[\s\S]*?translateY\(\s*calc\(-100% - var\(--fennevia-space-1\)\)/u,
+    /--fennevia-tab-drag-offset: calc\(\s*var\(--fennevia-tab-drag-size\) \+\s+var\(--fennevia-space-1\)/u,
+  );
+  for (const axis of ["X", "Y"]) {
+    assert.ok(
+      styles.includes(
+        `translate${axis}(calc(-1 * var(--fennevia-tab-drag-offset)))`,
+      ),
+    );
+    assert.ok(
+      styles.includes(`translate${axis}(var(--fennevia-tab-drag-offset))`),
+    );
+  }
+  assert.match(
+    styles,
+    /\.fennevia-tab-strip__external-drop-slot \{[\s\S]*?flex: none;[\s\S]*?block-size: var\(--fennevia-tab-drag-size\);[\s\S]*?visibility: hidden;[\s\S]*?pointer-events: none;/u,
   );
   assert.match(
     styles,
-    /data-fennevia-drag-shift="down"[\s\S]*?translateY\(\s*calc\(100% \+ var\(--fennevia-space-1\)\)/u,
-  );
-  assert.match(
-    styles,
-    /\.fennevia-tab-strip--horizontal[\s\S]*?data-fennevia-drag-shift="up"[\s\S]*?translateX\(calc\(-100% - var\(--fennevia-space-1\)\)\)/u,
-  );
-  assert.match(
-    styles,
-    /\.fennevia-tab-strip__external-drop-slot \{[\s\S]*?flex: none;[\s\S]*?block-size: 38px;[\s\S]*?visibility: hidden;[\s\S]*?pointer-events: none;/u,
-  );
-  assert.match(
-    styles,
-    /\.fennevia-tab-strip__external-preview \{[\s\S]*?position: absolute;[\s\S]*?block-size: 38px;[\s\S]*?pointer-events: none;[\s\S]*?transition: transform var\(--fennevia-motion-duration\)/u,
+    /\.fennevia-tab-strip__external-preview \{[\s\S]*?position: absolute;[\s\S]*?block-size: var\(--fennevia-tab-drag-size\);[\s\S]*?pointer-events: none;[\s\S]*?transition: transform var\(--fennevia-motion-duration\)/u,
   );
   assert.match(
     styles,
@@ -979,7 +1120,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     styles,
-    /data-fennevia-drag-active="true"[\s\S]*?fennevia-tab-strip__item:not\(\[data-fennevia-drag-following="true"\]\)[\s\S]*?transition:[\s\S]*?transform var\(--fennevia-motion-duration\)/u,
+    /data-fennevia-drag-active="true"[\s\S]*?fennevia-tab-strip__group\):not\(\s*\[data-fennevia-drag-following="true"\]\s*\)[\s\S]*?transition:[\s\S]*?transform var\(--fennevia-motion-duration\)/u,
   );
   assert.match(
     styles,
@@ -1139,8 +1280,8 @@ test("the component uses semantic sibling controls and property-safe rendering o
   const buttonClosings = [...itemBody.matchAll(/<\/button\s*>/gu)].map(
     (match) => match.index,
   );
-  assert.equal(buttonOpenings.length, 4);
-  assert.equal(buttonClosings.length, 4);
+  assert.equal(buttonOpenings.length, 5);
+  assert.equal(buttonClosings.length, 5);
   for (const [index, opening] of buttonOpenings.entries()) {
     assert.ok(opening < buttonClosings[index]);
     assert.ok(

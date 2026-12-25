@@ -13,6 +13,7 @@
 }
 
 #fennevia-shell-frame-host .fennevia-tab-strip {
+  --fennevia-tab-drag-size: 38px;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -28,6 +29,7 @@
 }
 
 #fennevia-shell-frame-host .fennevia-tab-strip--horizontal {
+  --fennevia-tab-drag-size: 132px;
   flex-direction: row;
   min-inline-size: 0;
   overflow-x: auto;
@@ -86,20 +88,20 @@
 
 #fennevia-shell-frame-host
   .fennevia-tab-strip--horizontal
-  .fennevia-tab-strip__item[data-fennevia-drag-shift="up"] {
-  transform: translateX(calc(-100% - var(--fennevia-space-1)));
+  [data-fennevia-drag-shift="up"] {
+  transform: translateX(calc(-1 * var(--fennevia-tab-drag-offset)));
 }
 
 #fennevia-shell-frame-host
   .fennevia-tab-strip--horizontal
-  .fennevia-tab-strip__item[data-fennevia-drag-shift="down"] {
-  transform: translateX(calc(100% + var(--fennevia-space-1)));
+  [data-fennevia-drag-shift="down"] {
+  transform: translateX(var(--fennevia-tab-drag-offset));
 }
 
 #fennevia-shell-frame-host
   .fennevia-tab-strip--horizontal
   .fennevia-tab-strip__external-drop-slot {
-  inline-size: 132px;
+  inline-size: var(--fennevia-tab-drag-size);
   block-size: auto;
 }
 
@@ -109,7 +111,7 @@
   inset-block: 2px;
   inset-inline-start: 0;
   inset-inline-end: auto;
-  inline-size: 132px;
+  inline-size: var(--fennevia-tab-drag-size);
   block-size: auto;
 }
 
@@ -124,6 +126,11 @@
 }
 
 #fennevia-shell-frame-host .fennevia-tab-strip__list {
+  /* Headings and tabs move together by the size of the incoming slot. */
+  --fennevia-tab-drag-offset: calc(
+    var(--fennevia-tab-drag-size) +
+    var(--fennevia-space-1)
+  );
   position: relative;
   display: flex;
   /* Keep this intrinsic basis paired with the regular partition below. */
@@ -199,6 +206,104 @@
   flex: 1 1 auto;
 }
 
+#fennevia-shell-frame-host [data-fennevia-group-color="blue"] {
+  --fennevia-tab-group-color: #478cff;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="purple"] {
+  --fennevia-tab-group-color: #af51f5;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="cyan"] {
+  --fennevia-tab-group-color: #00b8ce;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="orange"] {
+  --fennevia-tab-group-color: #ff9f00;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="yellow"] {
+  --fennevia-tab-group-color: #ffcb00;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="pink"] {
+  --fennevia-tab-group-color: #ff4bda;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="green"] {
+  --fennevia-tab-group-color: #42ba69;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="gray"] {
+  --fennevia-tab-group-color: #8f8f9d;
+}
+
+#fennevia-shell-frame-host [data-fennevia-group-color="red"] {
+  --fennevia-tab-group-color: #ff613d;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--fennevia-space-2);
+  min-inline-size: 0;
+  min-block-size: var(--fennevia-control-height);
+  padding-inline: var(--fennevia-space-2);
+  color: inherit;
+  background: color-mix(
+    in srgb,
+    var(--fennevia-tab-group-color) 14%,
+    transparent
+  );
+  border: 1px solid transparent;
+  border-inline-start: 4px solid var(--fennevia-tab-group-color);
+  border-radius: var(--fennevia-control-radius);
+  font-weight: 600;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip--horizontal
+  .fennevia-tab-strip__group {
+  max-inline-size: min(200px, 40vw);
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__group-count {
+  flex: none;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the rail clear of the container stripe and selection border. */
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__item[data-fennevia-group-color]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 3px;
+  background: var(--fennevia-tab-group-color);
+  pointer-events: none;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip--horizontal
+  .fennevia-tab-strip__item[data-fennevia-group-color]::before {
+  inset-block-start: auto;
+  inset-inline-start: 0;
+  inline-size: auto;
+  block-size: 3px;
+}
+
 /* Receive drags above the painted list as a sibling, not a scroll descendant.
    Firefox still paints the real scrollbar and thumb from the actual offset. */
 #fennevia-shell-frame-host .fennevia-tab-strip__drag-receiver {
@@ -239,6 +344,67 @@
 #fennevia-shell-frame-host .fennevia-tab-strip__item[data-fennevia-audio] {
   grid-template-areas: "tab audio pin close";
   grid-template-columns: minmax(0, 1fr) 30px 30px 30px;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__item[data-fennevia-split-position] {
+  grid-template-areas: "tab split pin close";
+  grid-template-columns: minmax(0, 1fr) 28px 30px 30px;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__item[data-fennevia-split-position][data-fennevia-audio] {
+  grid-template-areas: "tab split audio pin close";
+  grid-template-columns: minmax(0, 1fr) 28px 30px 30px 30px;
+}
+
+#fennevia-shell-frame-host
+  .fennevia-tab-strip--horizontal
+  .fennevia-tab-strip__item[data-fennevia-split-position] {
+  min-inline-size: 192px;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__split {
+  display: flex;
+  grid-area: split;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+#fennevia-shell-frame-host .fennevia-tab-strip__split::before,
+#fennevia-shell-frame-host .fennevia-tab-strip__split::after {
+  content: "";
+  inline-size: 5px;
+  block-size: 12px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+#fennevia-shell-frame-host
+  [data-fennevia-split-position="1"]
+  .fennevia-tab-strip__split::before,
+#fennevia-shell-frame-host
+  [data-fennevia-split-position="2"]
+  .fennevia-tab-strip__split::after {
+  background: currentColor;
+}
+
+#fennevia-shell-frame-host
+  [data-fennevia-split-active="true"]
+  .fennevia-tab-strip__split {
+  color: var(--fennevia-focus-color);
+}
+
+@media (forced-colors: active) {
+  #fennevia-shell-frame-host .fennevia-tab-strip__split::before,
+  #fennevia-shell-frame-host .fennevia-tab-strip__split::after {
+    forced-color-adjust: none;
+  }
 }
 
 #fennevia-shell-frame-host
@@ -359,13 +525,15 @@
 
 #fennevia-shell-frame-host
   .fennevia-tab-strip__list[data-fennevia-drag-active="true"]
-  .fennevia-tab-strip__item {
+  :is(.fennevia-tab-strip__item, .fennevia-tab-strip__group) {
   will-change: transform;
 }
 
 #fennevia-shell-frame-host
   .fennevia-tab-strip__list[data-fennevia-drag-active="true"]
-  .fennevia-tab-strip__item:not([data-fennevia-drag-following="true"]) {
+  :is(.fennevia-tab-strip__item, .fennevia-tab-strip__group):not(
+    [data-fennevia-drag-following="true"]
+  ) {
   transition:
     transform var(--fennevia-motion-duration) var(--fennevia-motion-easing),
     opacity 100ms ease-out,
@@ -373,23 +541,21 @@
     border-color 80ms ease-out;
 }
 
-#fennevia-shell-frame-host .fennevia-tab-strip__item[data-fennevia-drag-shift] {
+#fennevia-shell-frame-host [data-fennevia-drag-shift] {
   z-index: 1;
 }
 
-#fennevia-shell-frame-host
-  .fennevia-tab-strip__item[data-fennevia-drag-shift="up"] {
-  transform: translateY(calc(-100% - var(--fennevia-space-1)));
+#fennevia-shell-frame-host [data-fennevia-drag-shift="up"] {
+  transform: translateY(calc(-1 * var(--fennevia-tab-drag-offset)));
 }
 
-#fennevia-shell-frame-host
-  .fennevia-tab-strip__item[data-fennevia-drag-shift="down"] {
-  transform: translateY(calc(100% + var(--fennevia-space-1)));
+#fennevia-shell-frame-host [data-fennevia-drag-shift="down"] {
+  transform: translateY(var(--fennevia-tab-drag-offset));
 }
 
 #fennevia-shell-frame-host .fennevia-tab-strip__external-drop-slot {
   flex: none;
-  block-size: 38px;
+  block-size: var(--fennevia-tab-drag-size);
   visibility: hidden;
   pointer-events: none;
 }
@@ -401,7 +567,7 @@
   inset-inline: 2px;
   display: flex;
   align-items: center;
-  block-size: 38px;
+  block-size: var(--fennevia-tab-drag-size);
   gap: var(--fennevia-space-2);
   padding: 0 var(--fennevia-space-2);
   overflow: hidden;

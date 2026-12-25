@@ -51,6 +51,7 @@ import type {
   NativeIdentityService,
 } from "./support.ts";
 import type { FirefoxTabDragCoordinator } from "./drag-coordinator.ts";
+import { createTabOrganization, insideNativeSplit } from "./organization.ts";
 export { createFirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 
 export type FirefoxTabsBridgeController = Readonly<{
@@ -119,8 +120,12 @@ export function createFirefoxTabsBridge({
   let currentTabs: readonly TabSnapshot[] = Object.freeze([]);
   const activeTabIds = new Set<string>();
   const subscribers = new Set<(event: TabStateEvent) => void>();
-  const listenerDisposers: IdempotentDisposer[] = [];
   const registry = boundary.createHandleRegistry<NativeTab>("tab");
+  const organization = createTabOrganization(boundary);
+  const disposers: IdempotentDisposer[] = [
+    registry.dispose,
+    organization.dispose,
+  ];
   let identityService: NativeIdentityService | null = null;
   let tabContextMenu: NativeRecord | null = null;
   let tabContextMenuHandoffActive = false;
@@ -329,6 +334,7 @@ export function createFirefoxTabsBridge({
   const createSnapshot = (
     tab: NativeTab,
     selectedTab: unknown,
+    structure: Pick<TabSnapshot, "group" | "split">,
   ): TabSnapshot => {
     const title = String(readAttribute(tab, "label") ?? "").slice(
       0,
@@ -339,6 +345,7 @@ export function createFirefoxTabsBridge({
     const container = readContainer(tab);
     const sharing = resolveTabSharingState(readAttribute(tab, "sharing"));
     return Object.freeze({
+      ...structure,
       ...(hasAttribute(tab, "attention") ? { attention: true } : {}),
       ...(audio === undefined ? {} : { audio }),
       ...(container === undefined ? {} : { container }),
@@ -392,8 +399,14 @@ export function createFirefoxTabsBridge({
   const reconcile = (notify: boolean): boolean => {
     const browser = requireGBrowser();
     const nativeTabs = readOpenTabs();
-    const nextTabs = nativeTabs.map((tab) =>
-      createSnapshot(tab, browser.selectedTab),
+    const selected = browser.selectedTab;
+    const structures = organization.project(
+      nativeTabs,
+      requireWindow().document,
+      selected,
+    );
+    const nextTabs = nativeTabs.map((tab, index) =>
+      createSnapshot(tab, selected, structures[index]),
     );
     const nextIds = new Set(nextTabs.map((tab) => tab.id));
     for (const id of Array.from(activeTabIds)) {
@@ -506,41 +519,74 @@ export function createFirefoxTabsBridge({
   };
 
   const moveNativeTabsToIndex = (
-    moving: readonly NativeTab[],
-    destStart: number,
+    selected: readonly NativeTab[],
+    target: { slot: number } | { index: number },
   ): readonly NativeTab[] => {
-    if (moving.length === 0) {
+    if (selected.length === 0) {
       return [];
     }
-    const movingSet = new Set(moving);
     const openTabs = readOpenTabs();
+    const document = requireWindow().document;
+    const movingSet = new Set(selected);
+    // Tabbrowser.moveTabTo moves a whole split wrapper. Include its other
+    // side in the expected order, but issue only one native move per pair.
+    const secondSides = new Set<NativeTab>();
+    for (let i = 1; i < openTabs.length; i++) {
+      if (!insideNativeSplit(openTabs, i, document)) continue;
+      const left = openTabs[i - 1];
+      const right = openTabs[i];
+      secondSides.add(right);
+      if (movingSet.has(left) || movingSet.has(right)) {
+        movingSet.add(left);
+        movingSet.add(right);
+      }
+    }
+    const moving = openTabs.filter((tab) => movingSet.has(tab));
     const remaining = openTabs.filter((tab) => !movingSet.has(tab));
-    const destInRemaining = Math.max(
-      0,
-      destStart -
-        openTabs.slice(0, destStart).filter((tab) => movingSet.has(tab)).length,
-    );
+    const destStart =
+      "index" in target
+        ? target.index
+        : openTabs.slice(0, target.slot).filter((tab) => !movingSet.has(tab))
+            .length;
     const pinned = hasAttribute(moving[0], "pinned");
     const remainingPinned = remaining.filter((tab) =>
       hasAttribute(tab, "pinned"),
     ).length;
-    const clamped = pinned
-      ? Math.min(Math.max(destInRemaining, 0), remainingPinned)
-      : Math.min(Math.max(destInRemaining, remainingPinned), remaining.length);
+    let clamped = pinned
+      ? Math.min(Math.max(destStart, 0), remainingPinned)
+      : Math.min(Math.max(destStart, remainingPinned), remaining.length);
+    if (secondSides.has(remaining[clamped])) {
+      clamped +=
+        openTabs.indexOf(moving[0]) < openTabs.indexOf(remaining[clamped])
+          ? 1
+          : -1;
+    }
     const desired = [
       ...remaining.slice(0, clamped),
       ...moving,
       ...remaining.slice(clamped),
     ];
-    for (let index = 0; index < desired.length; index += 1) {
-      const tab = desired[index];
-      const current = readOpenTabs();
-      if (tab && current[index] !== tab) {
-        callTabMethod("moveTabTo", [
-          tab,
-          { isUserTriggered: true, tabIndex: index },
-        ]);
-      }
+    // Moving a bystander instead can detach it from its group or split view.
+    // Place forward movers last-to-first and backward movers first-to-last
+    // so the remaining moves never displace a tab already at its target.
+    const place = (i: number) =>
+      callTabMethod("moveTabTo", [
+        moving[i],
+        { isUserTriggered: true, tabIndex: clamped + i },
+      ]);
+    for (let i = moving.length - 1; i >= 0; i--) {
+      if (
+        !secondSides.has(moving[i]) &&
+        openTabs.indexOf(moving[i]) < clamped + i
+      )
+        place(i);
+    }
+    for (let i = 0; i < moving.length; i++) {
+      if (
+        !secondSides.has(moving[i]) &&
+        openTabs.indexOf(moving[i]) > clamped + i
+      )
+        place(i);
     }
     return desired;
   };
@@ -864,9 +910,11 @@ export function createFirefoxTabsBridge({
           );
         }
         const handleIndex = nativeTabs.indexOf(transfer.tab);
-        const destStart =
+        // Drag targets refer to a slot in the original strip. Keyboard
+        // moves already supply the first moved tab's final index.
+        const insertion =
           boundedIndex > handleIndex ? boundedIndex + 1 : boundedIndex;
-        const expectedTabs = moveNativeTabsToIndex(moving, destStart);
+        const expectedTabs = moveNativeTabsToIndex(moving, { slot: insertion });
         const actualTabs = readOpenTabs();
         const actualIndex = actualTabs.indexOf(transfer.tab);
         if (
@@ -891,9 +939,11 @@ export function createFirefoxTabsBridge({
         });
       }
 
-      const boundedIndex = transfer.pinned
+      let boundedIndex = transfer.pinned
         ? Math.min(Math.max(requestedIndex, 0), pinnedCount)
         : Math.min(Math.max(requestedIndex, pinnedCount), nativeTabs.length);
+      if (insideNativeSplit(nativeTabs, boundedIndex, requireWindow().document))
+        boundedIndex++;
       const moving = readLiveMovingTabs(transfer, null);
       let insertAt = boundedIndex;
       let selectedMover: NativeTab | undefined;
@@ -1071,7 +1121,7 @@ export function createFirefoxTabsBridge({
         );
       }
       if (isTabMultiselected(tab)) {
-        moveNativeTabsToIndex(readSamePinSelectedTabs(tab), index);
+        moveNativeTabsToIndex(readSamePinSelectedTabs(tab), { index });
       } else {
         callTabMethod("moveTabTo", [
           tab,
@@ -1282,6 +1332,27 @@ export function createFirefoxTabsBridge({
       });
     },
 
+    toggleGroup(tabId: string): void {
+      const tab = requireOwnedTab(tabId);
+      organization.toggleGroup(
+        tab,
+        requireWindow().document,
+        currentTabs.find((item) => item.id === tabId)?.group,
+      );
+      reconcile(true);
+    },
+
+    unsplit(tabId: string): void {
+      const tab = requireOwnedTab(tabId);
+      organization.unsplit(
+        tab,
+        requireWindow().document,
+        readOpenTabs(),
+        currentTabs.find((item) => item.id === tabId)?.split,
+      );
+      reconcile(true);
+    },
+
     toggleMultiSelect(tabId: string): void {
       const tab = requireOwnedTab(tabId);
       const browser = requireGBrowser();
@@ -1343,7 +1414,7 @@ export function createFirefoxTabsBridge({
     const browser = requireGBrowser();
     const tabContainer = browser.tabContainer;
     for (const eventType of TAB_EVENT_TYPES) {
-      listenerDisposers.push(
+      disposers.push(
         boundary.subscribe(tabContainer, eventType, (event) => {
           if (disposed || failedError) {
             return;
@@ -1363,7 +1434,7 @@ export function createFirefoxTabsBridge({
       );
     }
     for (const eventType of GBROWSER_TAB_EVENT_TYPES) {
-      listenerDisposers.push(
+      disposers.push(
         boundary.subscribe(browser, eventType, () => {
           if (disposed || failedError) {
             return;
@@ -1386,7 +1457,7 @@ export function createFirefoxTabsBridge({
       );
     }
     tabContextMenu = menu;
-    listenerDisposers.push(
+    disposers.push(
       boundary.subscribe(menu, "popupshown", (event) => {
         if (disposed || failedError || !isTabContextMenuEvent(event, menu)) {
           return;
@@ -1394,7 +1465,7 @@ export function createFirefoxTabsBridge({
         publish(Object.freeze({ open: true, type: "context-menu" }));
       }),
     );
-    listenerDisposers.push(
+    disposers.push(
       boundary.subscribe(menu, "popuphidden", (event) => {
         if (!isTabContextMenuEvent(event, menu)) {
           return;
@@ -1418,17 +1489,12 @@ export function createFirefoxTabsBridge({
     } catch (candidate) {
       cleanupError ??= candidate;
     }
-    for (const disposeListener of listenerDisposers.reverse()) {
+    for (const dispose of disposers.reverse()) {
       try {
-        disposeListener();
+        dispose();
       } catch (candidate) {
         cleanupError ??= candidate;
       }
-    }
-    try {
-      registry.dispose();
-    } catch (candidate) {
-      cleanupError ??= candidate;
     }
     if (cleanupError !== undefined) {
       onError(
@@ -1473,22 +1539,17 @@ export function createFirefoxTabsBridge({
       }
       tabContextMenu = null;
       identityService = null;
-      for (const disposeListener of listenerDisposers.reverse()) {
+      for (const dispose of disposers.reverse()) {
         try {
-          disposeListener();
+          dispose();
         } catch (error) {
           firstError ??= error;
         }
       }
-      listenerDisposers.length = 0;
+      disposers.length = 0;
       subscribers.clear();
       activeTabIds.clear();
       currentTabs = Object.freeze([]);
-      try {
-        registry.dispose();
-      } catch (error) {
-        firstError ??= error;
-      }
       if (firstError !== undefined) {
         throw createTabsError(
           boundary,

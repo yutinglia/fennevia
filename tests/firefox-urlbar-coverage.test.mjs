@@ -207,12 +207,13 @@ function createNativeWindow({ missingElementId } = {}) {
 
 function createController(options = {}) {
   const fixture = createNativeWindow(options);
+  options.configure?.(fixture);
   const errors = [];
   let nativeUiRevealCount = 0;
   const boundary = createFirefoxBridgeBoundary({
     buildId: "20260810162159",
     contextId: `window-urlbar-coverage-${++nextContextSequence}`,
-    firefoxVersion: "153.0.4",
+    firefoxVersion: options.firefoxVersion ?? "153.0.4",
     window: fixture.nativeWindow,
     windowKind: options.windowKind ?? "normal",
   });
@@ -240,6 +241,7 @@ test("Urlbar coverage bridge exposes only current fixed Firefox-owned state", ()
   const { boundary, controller, fixture } = createController();
 
   assert.deepEqual(controller.urlbarCoverage.snapshot(), {
+    quickActions: [],
     items: ["bookmark", "more-page-actions"],
     permissions: {
       available: true,
@@ -273,6 +275,347 @@ test("Urlbar coverage bridge exposes only current fixed Firefox-owned state", ()
   assert.equal(controller.dispose(), true);
   assert.equal(fixture.observerCount(), 0);
   assert.equal(boundary.dispose(), true);
+});
+
+function quickActionsFixture(options = {}) {
+  const calls = [];
+  const commands = {};
+  const pair = createController({
+    firefoxVersion: "162.0.2",
+    ...options,
+    configure(fixture) {
+      const { nativeWindow: win, createElement, pageActions } = fixture;
+      const tab = Object.assign(createElement("selected-tab"), {
+        isOpen: true,
+        pinned: false,
+        splitview: null,
+      });
+      win.gBrowser.selectedTab = tab;
+      win.Services = {
+        focus: { activeWindow: win },
+        prefs: {
+          getBoolPref(key, fallback) {
+            assert.equal(key, "browser.tabs.splitView.enabled");
+            assert.equal(fallback, false);
+            return true;
+          },
+        },
+      };
+      Object.defineProperty(win.gBrowser, "currentURI", {
+        get() {
+          throw new Error("No direct URI read");
+        },
+      });
+      Object.defineProperty(win.gBrowser.selectedBrowser, "contentTitle", {
+        get() {
+          throw new Error("No direct title read");
+        },
+      });
+      win.BrowserWindowTracker = { getTopWindow: () => win };
+      win.BrowserCommands = { addTabSplitView() {} };
+      win.PlacesCommandHook = {
+        async bookmarkPage() {
+          calls.push("bookmark");
+        },
+        async searchTabs(source) {
+          calls.push(["search-tabs", source]);
+        },
+      };
+      createElement("star-button");
+      const visibleNode = {
+        isConnected: true,
+        ownerDocument: win.document,
+        getBoundingClientRect: () => ({ width: 16, height: 16 }),
+      };
+      const anchor = Object.assign(pageActions.bookmark, visibleNode);
+      win.getComputedStyle = () => ({
+        visibility: "visible",
+        display: "block",
+      });
+      win.BookmarkingUI = {
+        status: 0,
+        STATUS_UPDATING: -1,
+        STATUS_STARRED: 1,
+        STATUS_UNSTARRED: 0,
+        anchor,
+      };
+      Object.assign(win.gURLBar, {
+        inputField: Object.assign(createElement("urlbar-input"), visibleNode),
+        search() {},
+        focus() {
+          calls.push("focus");
+          win.document.activeElement = this.inputField;
+        },
+      });
+      for (const id of [
+        "Browser:AddBookmarkAs",
+        "Browser:SearchTabs",
+        "Browser:CopyTabURL",
+        "Browser:AddTabSplitView",
+      ]) {
+        commands[id] = Object.assign(createElement(id), {
+          ownerDocument: win.document,
+          isConnected: true,
+          localName: "command",
+          doCommand() {
+            calls.push(this.id);
+          },
+        });
+      }
+    },
+  });
+  return {
+    ...pair,
+    win: pair.fixture.nativeWindow,
+    commands,
+    calls,
+    bridge: pair.controller.urlbarCoverage,
+    dispose() {
+      pair.controller.dispose();
+      pair.boundary.dispose();
+    },
+  };
+}
+
+test("Firefox owns quick actions, including clean copy and the native split picker", async () => {
+  const f = quickActionsFixture();
+  try {
+    const snapshot = f.bridge.snapshot();
+    assert.deepEqual(snapshot.quickActions, [
+      "bookmark",
+      "search-tabs",
+      "copy-clean-link",
+      "split-view",
+    ]);
+    assert.ok(Object.isFrozen(snapshot.quickActions));
+    assert.equal(snapshot.bookmarked, false);
+    assert.equal(await f.bridge.invokeQuickAction("copy-clean-link"), true);
+    assert.equal(f.nativeUiRevealCount(), 0);
+    assert.equal(await f.bridge.invokeQuickAction("search-tabs"), true);
+    assert.equal(await f.bridge.invokeQuickAction("split-view"), true);
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), true);
+    assert.deepEqual(f.calls, [
+      "Browser:CopyTabURL",
+      ["search-tabs", "shortcut"],
+      "Browser:AddTabSplitView",
+      "focus",
+      "bookmark",
+    ]);
+    assert.equal(f.nativeUiRevealCount(), 3);
+    assert.equal(await f.bridge.invokeQuickAction("Browser:Close"), false);
+    assert.equal(f.calls.length, 5);
+    assert.deepEqual(f.errors, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("pending and unknown bookmark state cannot reuse a previous star", async () => {
+  const f = quickActionsFixture();
+  const adapter = createBrowserUrlbarCoverageStateAdapter(f.bridge);
+  try {
+    const updates = [];
+    adapter.subscribe((state) => updates.push(state.snapshot.bookmarked));
+    f.win.BookmarkingUI.status = 1;
+    f.fixture.pageActions.bookmark.setAttribute("starred", "true");
+    assert.equal(adapter.snapshot().snapshot.bookmarked, true);
+    f.win.BookmarkingUI.status = -1;
+    f.fixture.notify();
+    assert.deepEqual(updates, [true, undefined]);
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    f.win.BookmarkingUI.status = 42;
+    assert.equal(adapter.snapshot().snapshot.bookmarked, undefined);
+    f.win.BookmarkingUI.status = 0;
+    assert.equal(adapter.snapshot().snapshot.bookmarked, false);
+    f.fixture.gURLBar.setAttribute("pageproxystate", "invalid");
+    assert.deepEqual(adapter.snapshot().snapshot.quickActions, [
+      "search-tabs",
+      "split-view",
+    ]);
+    assert.equal(adapter.snapshot().snapshot.bookmarked, undefined);
+    assert.deepEqual(f.calls, []);
+  } finally {
+    adapter.dispose();
+    f.dispose();
+  }
+});
+
+test("commands revalidate ownership, active window, selected tab and native policy", async () => {
+  const f = quickActionsFixture({ windowKind: "private" });
+  try {
+    const available = f.bridge.snapshot().quickActions;
+    assert.equal(available.length, 4);
+    f.win.Services.focus.activeWindow = {};
+    assert.deepEqual(f.bridge.snapshot().quickActions, []);
+    for (const action of available)
+      assert.equal(await f.bridge.invokeQuickAction(action), false);
+    f.win.Services.focus.activeWindow = f.win;
+    f.win.BrowserWindowTracker.getTopWindow = () => ({});
+    assert.ok(!f.bridge.snapshot().quickActions.includes("search-tabs"));
+    assert.equal(await f.bridge.invokeQuickAction("search-tabs"), false);
+    f.commands["Browser:CopyTabURL"].ownerDocument = {};
+    f.commands["Browser:AddBookmarkAs"].setAttribute("disabled", "true");
+    assert.equal(await f.bridge.invokeQuickAction("copy-clean-link"), false);
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    const tab = f.win.gBrowser.selectedTab;
+    for (const [key, value] of [
+      ["pinned", true],
+      ["hidden", true],
+      ["splitview", {}],
+      ["isOpen", false],
+    ]) {
+      const previous = tab[key];
+      tab[key] = value;
+      assert.equal(await f.bridge.invokeQuickAction("split-view"), false);
+      tab[key] = previous;
+    }
+    f.win.Services.prefs.getBoolPref = () => false;
+    assert.equal(await f.bridge.invokeQuickAction("split-view"), false);
+    assert.deepEqual(f.calls, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("the earlier unstripped Firefox copy command is never offered as clean copy", async () => {
+  const f = quickActionsFixture({ firefoxVersion: "161.0" });
+  try {
+    assert.ok(!f.bridge.snapshot().quickActions.includes("copy-clean-link"));
+    assert.equal(await f.bridge.invokeQuickAction("copy-clean-link"), false);
+    assert.deepEqual(f.calls, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("native handoffs refuse a rejected reveal, a lost focus or an invisible bookmark anchor", async () => {
+  const rejected = quickActionsFixture({ requestNativeUiReveal: () => false });
+  try {
+    for (const action of ["bookmark", "search-tabs", "split-view"]) {
+      assert.equal(await rejected.bridge.invokeQuickAction(action), false);
+    }
+    assert.deepEqual(rejected.calls, []);
+  } finally {
+    rejected.dispose();
+  }
+  const f = quickActionsFixture();
+  try {
+    f.win.getComputedStyle = () => ({ visibility: "collapse" });
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    f.win.getComputedStyle = () => ({ visibility: "visible" });
+    f.win.BookmarkingUI.anchor.getBoundingClientRect = () => ({
+      width: 0,
+      height: 0,
+    });
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    f.win.BookmarkingUI.anchor.getBoundingClientRect = () => ({
+      width: 16,
+      height: 16,
+    });
+    f.win.gURLBar.focus = () => {
+      f.win.document.activeElement = null;
+    };
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    assert.ok(!f.calls.includes("bookmark"));
+  } finally {
+    f.dispose();
+  }
+});
+
+test("bookmark focus rechecks the tab and waits for layout before resolving the Firefox anchor", async () => {
+  const f = quickActionsFixture();
+  try {
+    const input = f.win.gURLBar.inputField;
+    const anchor = f.win.BookmarkingUI.anchor;
+    let laidOut = false;
+    input.getBoundingClientRect = () => {
+      laidOut = true;
+      return { width: 480, height: 22 };
+    };
+    Object.defineProperty(f.win.BookmarkingUI, "anchor", {
+      get() {
+        assert.ok(laidOut);
+        return anchor;
+      },
+    });
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), true);
+    const focus = f.win.gURLBar.focus;
+    f.win.gURLBar.focus = function () {
+      focus.call(this);
+      f.win.gBrowser.selectedTab = {};
+    };
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    assert.deepEqual(f.calls, ["focus", "bookmark", "focus"]);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("bookmark aborts if native focus invalidates the committed page on the same tab", async () => {
+  for (const [name, value] of [
+    ["pageproxystate", "invalid"],
+    ["usertyping", "true"],
+  ]) {
+    const f = quickActionsFixture();
+    try {
+      const focus = f.win.gURLBar.focus;
+      f.win.gURLBar.focus = function () {
+        focus.call(this);
+        this.setAttribute(name, value);
+      };
+      assert.equal(await f.bridge.invokeQuickAction("bookmark"), false, name);
+      assert.deepEqual(f.calls, ["focus"]);
+    } finally {
+      f.dispose();
+    }
+  }
+});
+
+test("a tab switch during the native handoff never focuses a different page", async () => {
+  const f = quickActionsFixture({
+    requestNativeUiReveal() {
+      f.win.gBrowser.selectedTab = { isOpen: true };
+      return true;
+    },
+  });
+  try {
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    assert.deepEqual(f.calls, []);
+  } finally {
+    f.dispose();
+  }
+});
+
+test("bookmark waits for Firefox once, masks rejected calls and discards late completion", async () => {
+  const f = quickActionsFixture();
+  try {
+    f.win.PlacesCommandHook.bookmarkPage = async () => {
+      throw new Error("SENSITIVE_FIXTURE");
+    };
+    await assert.rejects(
+      f.bridge.invokeQuickAction("bookmark"),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaSymbol === "window.PlacesCommandHook.bookmarkPage" &&
+        !error.message.includes("SENSITIVE_FIXTURE") &&
+        !JSON.stringify(error).includes("SENSITIVE_FIXTURE"),
+    );
+    let release;
+    f.win.PlacesCommandHook.bookmarkPage = () =>
+      new Promise((resolve) => {
+        release = resolve;
+      });
+    const pending = f.bridge.invokeQuickAction("bookmark");
+    assert.equal(await f.bridge.invokeQuickAction("bookmark"), false);
+    f.controller.dispose();
+    release();
+    assert.equal(await pending, false);
+    await assert.rejects(f.bridge.invokeQuickAction("search-tabs"), {
+      fenneviaCode: "FENNEVIA_FIREFOX_URLBAR_COVERAGE_DISPOSED",
+    });
+  } finally {
+    f.dispose();
+  }
 });
 
 test("Firefox mutations reconcile permission indicators and applicable actions", () => {

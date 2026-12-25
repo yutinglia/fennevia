@@ -1,5 +1,6 @@
 export const maximumTabTitleLength = 256;
 export const maximumContainerLabelLength = 80;
+export const maximumTabGroupLabelLength = 80;
 export const TAB_DRAG_MIME_TYPE = "application/x-fennevia-tab-transfer";
 
 export const tabAudioStates = Object.freeze([
@@ -30,6 +31,40 @@ export const tabContainerColors = Object.freeze([
 ] as const);
 export type TabContainerColor = (typeof tabContainerColors)[number];
 
+export const tabGroupColors = Object.freeze([
+  "blue",
+  "purple",
+  "cyan",
+  "orange",
+  "yellow",
+  "pink",
+  "green",
+  "gray",
+  "red",
+] as const);
+export type TabGroupColor = (typeof tabGroupColors)[number];
+const groupColors = new Set<string>(tabGroupColors);
+
+export function isTabGroupColor(value: unknown): value is TabGroupColor {
+  return typeof value === "string" && groupColors.has(value);
+}
+
+export type TabGroupSnapshot = Readonly<{
+  id: string;
+  label: string;
+  color: TabGroupColor;
+  collapsed: boolean;
+  visible: boolean;
+  canToggle: boolean;
+}>;
+
+export type TabSplitSnapshot = Readonly<{
+  id: string;
+  side: 0 | 1;
+  active: boolean;
+  canUnsplit: boolean;
+}>;
+
 const tabAudioStateSet = new Set<string>(tabAudioStates);
 const tabContainerColorSet = new Set<string>(tabContainerColors);
 const tabSharingStateSet = new Set<string>(tabSharingStates);
@@ -45,6 +80,7 @@ export type TabSnapshot = Readonly<{
   container?: TabContainerSnapshot;
   crashed?: boolean;
   faviconUrl?: string;
+  group?: TabGroupSnapshot;
   id: string;
   loading: boolean;
   multiselected?: boolean;
@@ -52,6 +88,7 @@ export type TabSnapshot = Readonly<{
   pinned: boolean;
   selected: boolean;
   sharing?: TabSharingState;
+  split?: TabSplitSnapshot;
   title: string;
 }>;
 
@@ -127,9 +164,11 @@ export type BrowserTabsBridge = Readonly<{
   selectRange: (tabId: string) => void;
   snapshot: () => readonly TabSnapshot[];
   subscribe: (listener: (event: TabStateEvent) => void) => () => boolean;
+  toggleGroup: (tabId: string) => void;
   toggleMultiSelect: (tabId: string) => void;
   toggleMute: (tabId: string) => void;
   unpin: (tabId: string) => void;
+  unsplit: (tabId: string) => void;
 }>;
 
 export type BrowserTabsState = Readonly<{
@@ -162,9 +201,11 @@ export type BrowserTabsStateAdapter = Readonly<{
   subscribe: (listener: (state: BrowserTabsState) => void) => () => boolean;
   subscribeContextMenu: (listener: (open: boolean) => void) => () => boolean;
   subscribeDragEnd: (listener: (id: string) => void) => () => boolean;
+  toggleGroup: (tabId: string) => void;
   toggleMultiSelect: (tabId: string) => void;
   toggleMute: (tabId: string) => void;
   unpin: (tabId: string) => void;
+  unsplit: (tabId: string) => void;
 }>;
 
 const createStateError = (code: string): Error => {
@@ -195,7 +236,7 @@ export function isTabDragEndResult(value: unknown): value is TabDragEndResult {
   return typeof value === "string" && tabDragEndResultSet.has(value);
 }
 
-const isDragId = (id: unknown): id is string =>
+const isOpaqueId = (id: unknown): id is string =>
   typeof id === "string" && id.length > 0 && id.length <= 160;
 
 const copyTabDragSnapshot = (candidate: unknown): TabDragSnapshot | null => {
@@ -206,7 +247,7 @@ const copyTabDragSnapshot = (candidate: unknown): TabDragSnapshot | null => {
     !candidate ||
     typeof candidate !== "object" ||
     !("id" in candidate) ||
-    !isDragId(candidate.id) ||
+    !isOpaqueId(candidate.id) ||
     !("pinned" in candidate) ||
     typeof candidate.pinned !== "boolean" ||
     !("source" in candidate) ||
@@ -270,13 +311,52 @@ const copyTabContainer = (
   });
 };
 
+const copyTabGroup = (group: TabGroupSnapshot): TabGroupSnapshot => {
+  if (
+    !group ||
+    !isOpaqueId(group.id) ||
+    !isTabGroupColor(group.color) ||
+    typeof group.label !== "string" ||
+    typeof group.collapsed !== "boolean" ||
+    typeof group.visible !== "boolean" ||
+    typeof group.canToggle !== "boolean" ||
+    (!group.visible && (!group.collapsed || !group.canToggle))
+  ) {
+    throw createStateError("FENNEVIA_TAB_STATE_SNAPSHOT_INVALID");
+  }
+  return Object.freeze({
+    id: group.id,
+    color: group.color,
+    label: group.label.slice(0, maximumTabGroupLabelLength),
+    collapsed: group.collapsed,
+    visible: group.visible,
+    canToggle: group.canToggle,
+  });
+};
+
+const copyTabSplit = (split: TabSplitSnapshot): TabSplitSnapshot => {
+  if (
+    !split ||
+    !isOpaqueId(split.id) ||
+    (split.side !== 0 && split.side !== 1) ||
+    typeof split.active !== "boolean" ||
+    typeof split.canUnsplit !== "boolean"
+  ) {
+    throw createStateError("FENNEVIA_TAB_STATE_SNAPSHOT_INVALID");
+  }
+  return Object.freeze({
+    id: split.id,
+    side: split.side,
+    active: split.active,
+    canUnsplit: split.canUnsplit,
+  });
+};
+
 const copyTabSnapshot = (candidate: TabSnapshot): TabSnapshot => {
   if (
     !candidate ||
     typeof candidate !== "object" ||
-    typeof candidate.id !== "string" ||
-    candidate.id.length === 0 ||
-    candidate.id.length > 160 ||
+    !isOpaqueId(candidate.id) ||
     typeof candidate.title !== "string" ||
     typeof candidate.loading !== "boolean" ||
     typeof candidate.pinned !== "boolean" ||
@@ -307,12 +387,18 @@ const copyTabSnapshot = (candidate: TabSnapshot): TabSnapshot => {
     ...(candidate.faviconUrl === undefined
       ? {}
       : { faviconUrl: candidate.faviconUrl }),
+    ...(candidate.group === undefined
+      ? {}
+      : { group: copyTabGroup(candidate.group) }),
     ...(candidate.pictureInPicture === true ? { pictureInPicture: true } : {}),
     id: candidate.id,
     loading: candidate.loading,
     pinned: candidate.pinned,
     selected: candidate.selected,
     ...(candidate.sharing === undefined ? {} : { sharing: candidate.sharing }),
+    ...(candidate.split === undefined
+      ? {}
+      : { split: copyTabSplit(candidate.split) }),
     title: candidate.title.slice(0, maximumTabTitleLength),
   });
 };
@@ -382,9 +468,11 @@ export function createBrowserTabsStateAdapter(
     typeof bridge.selectRange !== "function" ||
     typeof bridge.snapshot !== "function" ||
     typeof bridge.subscribe !== "function" ||
+    typeof bridge.toggleGroup !== "function" ||
     typeof bridge.toggleMultiSelect !== "function" ||
     typeof bridge.toggleMute !== "function" ||
-    typeof bridge.unpin !== "function"
+    typeof bridge.unpin !== "function" ||
+    typeof bridge.unsplit !== "function"
   ) {
     throw createStateError("FENNEVIA_TAB_STATE_BRIDGE_INVALID");
   }
@@ -400,7 +488,7 @@ export function createBrowserTabsStateAdapter(
       return;
     }
     if (event?.type === "drag-ended") {
-      if (!isDragId(event.id)) {
+      if (!isOpaqueId(event.id)) {
         throw createStateError("FENNEVIA_TAB_STATE_EVENT_INVALID");
       }
       for (const listener of Array.from(dragEndListeners)) listener(event.id);
@@ -461,7 +549,7 @@ export function createBrowserTabsStateAdapter(
 
     beginDrag(tabId: string): string {
       const dragId = requireBridge().beginDrag(tabId);
-      if (!isDragId(dragId)) {
+      if (!isOpaqueId(dragId)) {
         throw createStateError("FENNEVIA_TAB_STATE_DRAG_INVALID");
       }
       return dragId;
@@ -553,6 +641,10 @@ export function createBrowserTabsStateAdapter(
       return subscribe(dragEndListeners, listener);
     },
 
+    toggleGroup(tabId: string): void {
+      requireBridge().toggleGroup(tabId);
+    },
+
     toggleMultiSelect(tabId: string): void {
       requireBridge().toggleMultiSelect(tabId);
     },
@@ -563,6 +655,10 @@ export function createBrowserTabsStateAdapter(
 
     unpin(tabId: string): void {
       requireBridge().unpin(tabId);
+    },
+
+    unsplit(tabId: string): void {
+      requireBridge().unsplit(tabId);
     },
   });
 }

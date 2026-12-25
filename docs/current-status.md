@@ -7,6 +7,12 @@ passes through another window. Setup validates its offline runtime and
 Windows directory permissions. See the [English](../README.md) or
 [繁體中文](../README.zh-Hant.md) guide for upgrades and installation.
 
+The [source checkout](research/firefox-162-native-workflows.md) additionally
+supports modified Enter, current-page actions, tab search, the native
+Back/Forward history menu, tab group folding, split views and keyboard
+reordering to either end of a tab section. It also marks sponsored results
+and leaves VPN status to Firefox. These changes are outside the published ZIP.
+
 ## At a glance
 
 | Question | Answer |

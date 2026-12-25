@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import type {
   AddressPopupOpenRequest,
+  AddressSubmissionModifiers,
   AddressSubmissionResult,
   BrowserNavigationBridge,
   ConnectionSecurityState,
@@ -10,6 +11,7 @@ import type {
   TrackingProtectionState,
 } from "../../app/navigation-state.ts";
 import {
+  copyAddressSubmissionModifiers,
   copyNavigationPointerGesture,
   maximumNavigationAddressLength,
   maximumNavigationDisplayUriLength,
@@ -538,7 +540,41 @@ export function createFirefoxNavigationBridge({
     return invokeBrowserCommand(specification.method, gesture);
   };
 
-  const submitAddress = (value: string): AddressSubmissionResult => {
+  const createEnterEvent = (
+    keys: AddressSubmissionModifiers,
+  ): KeyboardEvent => {
+    const view = requireWindow();
+    const keyboardEvent = view.KeyboardEvent;
+    if (!isFunction(keyboardEvent)) {
+      throw createNavigationError(
+        boundary,
+        "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING",
+        "firefox-address-submit",
+        "window.KeyboardEvent",
+      );
+    }
+    try {
+      // Firefox checks the event class for Alt+Enter and VK_RETURN for
+      // Ctrl+Enter. Pass it only to handleCommand, never dispatch it.
+      return Reflect.construct(keyboardEvent, [
+        "keydown",
+        { ...keys, key: "Enter", code: "Enter", keyCode: 13, view },
+      ]);
+    } catch (error) {
+      throw createNavigationError(
+        boundary,
+        "FENNEVIA_FIREFOX_ADDRESS_SUBMISSION_FAILED",
+        "firefox-address-submit",
+        "window.KeyboardEvent",
+        error,
+      );
+    }
+  };
+
+  const submitAddress = (
+    value: string,
+    modifiers?: AddressSubmissionModifiers,
+  ): AddressSubmissionResult => {
     if (typeof value !== "string") {
       return EMPTY_ADDRESS_SUBMISSION;
     }
@@ -551,11 +587,13 @@ export function createFirefoxNavigationBridge({
     if (EXECUTABLE_SCHEME_PATTERN.test(value)) {
       return UNSAFE_ADDRESS_SUBMISSION;
     }
+    const keys = copyAddressSubmissionModifiers(modifiers);
     requireSelectedBrowser();
     const urlbar = requireUrlbar();
+    const event = keys && createEnterEvent(keys);
     try {
       urlbar.value = value;
-      Reflect.apply(urlbar.handleCommand, urlbar, []);
+      Reflect.apply(urlbar.handleCommand, urlbar, event ? [event] : []);
       return ACCEPTED_ADDRESS_SUBMISSION;
     } catch (error) {
       throw createNavigationError(

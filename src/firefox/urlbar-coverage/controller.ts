@@ -4,8 +4,13 @@ import type {
   UrlbarCoverageSnapshot,
   UrlbarCoverageStateEvent,
   UrlbarItemKind,
+  UrlbarQuickAction,
 } from "../../app/urlbar-coverage-state.ts";
-import { urlbarItemKinds } from "../../app/urlbar-coverage-state.ts";
+import {
+  urlbarItemKinds,
+  urlbarQuickActions,
+} from "../../app/urlbar-coverage-state.ts";
+import { invokeQuickAction, readQuickActions } from "./quick-actions.ts";
 import {
   FirefoxBridgeError,
   createIdempotentDisposer,
@@ -80,6 +85,10 @@ export function createFirefoxUrlbarCoverageBridge({
   let disposed = false;
   let failedError: FirefoxBridgeError | null = null;
   let revision = 0;
+  let bookmarkPending = false;
+  // Browser:CopyTabURL predates Firefox's tracking-parameter removal.
+  const supportsCleanCopy =
+    Number.parseInt(boundary.snapshot().firefoxVersion, 10) >= 162;
   let observer: NativeMutationObserver | null = null;
   let currentSnapshot: UrlbarCoverageSnapshot = Object.freeze({
     items: Object.freeze([]),
@@ -272,6 +281,7 @@ export function createFirefoxUrlbarCoverageBridge({
 
   const readSnapshot = (): UrlbarCoverageSnapshot =>
     Object.freeze({
+      ...readQuickActions(requireWindow(), supportsCleanCopy),
       items: readItems(),
       permissions: readPermissionIndicators(),
     });
@@ -326,6 +336,41 @@ export function createFirefoxUrlbarCoverageBridge({
   };
 
   const publicBridge: BrowserUrlbarCoverageBridge = Object.freeze({
+    async invokeQuickAction(action: UrlbarQuickAction): Promise<boolean> {
+      const owner = requireWindow();
+      if (
+        !urlbarQuickActions.includes(action) ||
+        (action === "bookmark" && bookmarkPending)
+      )
+        return false;
+      if (action === "bookmark") bookmarkPending = true;
+      try {
+        return await invokeQuickAction(
+          owner,
+          action,
+          supportsCleanCopy,
+          requestNativeUiReveal,
+          () => disposed,
+        );
+      } catch (error) {
+        if (disposed) return false;
+        throw createUrlbarCoverageError(
+          boundary,
+          "FENNEVIA_FIREFOX_URLBAR_QUICK_ACTION_FAILED",
+          "firefox-urlbar-quick-action",
+          {
+            bookmark: "window.PlacesCommandHook.bookmarkPage",
+            "search-tabs": "window.PlacesCommandHook.searchTabs",
+            "copy-clean-link": "document.commands.copyTabURL",
+            "split-view": "window.BrowserCommands.addTabSplitView",
+          }[action],
+          error,
+        );
+      } finally {
+        if (action === "bookmark") bookmarkPending = false;
+      }
+    },
+
     openNativeUrlbar(): boolean {
       const currentWindow = requireWindow();
       const openLocation = currentWindow.openLocation;
@@ -363,7 +408,7 @@ export function createFirefoxUrlbarCoverageBridge({
     },
 
     snapshot(): UrlbarCoverageSnapshot {
-      requireWindow();
+      reconcile(true);
       return currentSnapshot;
     },
 
@@ -406,7 +451,12 @@ export function createFirefoxUrlbarCoverageBridge({
       attributes: true,
     });
     observer.observe(requireUrlbar(), {
-      attributeFilter: ["pageproxystate", "persistsearchterms", "searchmode"],
+      attributeFilter: [
+        "pageproxystate",
+        "persistsearchterms",
+        "searchmode",
+        "usertyping",
+      ],
       attributes: true,
     });
     observer.observe(requireElement("identity-permission-box"), {
@@ -430,6 +480,8 @@ export function createFirefoxUrlbarCoverageBridge({
         "disabled",
         "hidden",
         "multiple-children",
+        "starred",
+        "data-l10n-id",
       ],
       attributes: true,
       childList: true,

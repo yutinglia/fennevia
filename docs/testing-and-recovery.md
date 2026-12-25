@@ -261,6 +261,37 @@ The [0.21 record](research/firefox-162-0.21.0-beta.1-release-validation.md)
 covers the Firefox 162 transition. The [0.20 record](research/firefox-159-0.20.0-beta.1-release-validation.md)
 covers Firefox 159.0.1 and its manual-test exception.
 
+### Source checkout page and tab checks
+
+Use the built package installed in an isolated Firefox copy with a fresh
+marker-owned profile, default layout, native bookmark editor and split view
+enabled. Close the copy before starting. Set `$devFirefox` to its executable
+and `$devProfile` to the marked profile directory. Run one mode per process.
+
+```powershell
+foreach ($mode in @(
+    '--navigation-keys-probe', '--page-actions-probe', '--history-menu-probe',
+    '--tab-organization-probe', '--tab-drag-pass-probe'
+)) {
+    bun --no-install --no-env-file ./tests/firefox-window-lifecycle.mjs `
+        --firefox $devFirefox --profile $devProfile $mode
+    if ($LASTEXITCODE) { throw "Firefox check failed for $mode" }
+}
+```
+
+The probes use fixture tabs and synthesized gestures. The page check
+opens the real bookmark editor, cancels the new bookmark, starts tab
+search, creates a split and checks copy availability. It leaves the system
+clipboard untouched. Test the native copy command with a fake owner in
+`tests/firefox-urlbar-coverage.test.mjs`. Check Back and Forward menu
+dismissal, modified Enter destinations, group folding, pane selection,
+reordering and focus. The two-window pass checks both folded and expanded
+group previews, then verifies cleanup without a drop. After a failure,
+inspect the first value-free error and start again with a clean fixture.
+See [the source validation record](research/firefox-162-native-workflows.md).
+
+### Earlier validation
+
 Historical public baseline, 2026-10-01:
 
 - package: public `0.19.0-beta.1` prerelease;

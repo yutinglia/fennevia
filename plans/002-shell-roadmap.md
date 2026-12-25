@@ -12,13 +12,17 @@ collision system, glass token set, or window-global coordination layer.
 
 ## Current status
 
-[Fennevia 0.21.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.21.0-beta.1)
-restores native widget labels in Customize and the paused download indicator
-on Windows x64 Firefox 162.0.2 (BuildID `20261218144139`).
-See the [validation record](../docs/research/firefox-162-0.21.0-beta.1-release-validation.md) for exact package
+[Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
+fixes extension popups and cross-window drag cleanup on Windows x64 Firefox
+162.0.2 (BuildID `20261218144139`).
+See the [validation record](../docs/research/firefox-162-0.22.0-beta.1-release-validation.md) for exact package
 hashes, CI, publication and remaining manual checks.
-Native Mini Window, Fire Button and tab group actions stay with Firefox.
-Custom group management remains deferred.
+
+[ADR-102](../docs/architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
+adds native page and history shortcuts, keyboard navigation, group folding
+and split pane controls to the source checkout. Mini Window, Fire Button,
+group creation and editing stay with Firefox. Custom group management and
+dragging history items to the strip remain deferred.
 
 The owner requested publication of `0.20.0-beta.1`, published on 2026-11-09.
 This release adds ADR-092 through ADR-098 and Firefox 159.0.1 compatibility metadata;
@@ -42,7 +46,7 @@ remain intact.
 
 Validated baseline as of 2026-12-25:
 
-- public package `0.21.0-beta.1` prerelease on Windows x64;
+- public package `0.22.0-beta.1` prerelease on Windows x64;
 - Firefox 162.0.2 BuildID 20261218144139 automated validation, with historical
   Firefox 159.0.1 BuildID 20261102144711,
   Firefox 157.0 BuildID 20260924084938,
@@ -470,7 +474,7 @@ Issue #60 completes the remaining row-level native parity on that same strip:
 
 Deferred:
 
-- tab groups/workspaces/split view;
+- custom group editing, workspaces and custom split layouts (see ADR-102);
 - thumbnails/previews;
 - container icon loads from `resource://usercontext-content/`.
 
@@ -1374,7 +1378,7 @@ The following require separate plans and issues:
 - complete bookmarks/history manager;
 - complete Downloads manager and file actions;
 - bookmark drag-and-drop/editing;
-- tab groups, split view, workspaces, and container icons;
+- group editing, custom split layouts, workspaces, and container icons;
 - custom titlebar and OS window controls;
 - arbitrary theme editor or CSS injection;
 - any `browser.xhtml` or internal-component override;

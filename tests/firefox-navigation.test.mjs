@@ -777,6 +777,117 @@ test("address submission delegates bounded current-tab text to native Urlbar sem
   }
 });
 
+test("modified address submission gives Firefox only a current-window Enter event", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const calls = [];
+    class NativeKey {
+      constructor(type, init) {
+        this.type = type;
+        this.init = init;
+      }
+    }
+    native.window.KeyboardEvent = NativeKey;
+    native.window.gURLBar.handleCommand = function (...args) {
+      assert.strictEqual(this, native.window.gURLBar);
+      calls.push(args);
+    };
+    const plain = {
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+    };
+    const { submitAddress } = pair.controller.navigation;
+    submitAddress("example.invalid", plain);
+    assert.deepEqual(calls.shift(), []);
+    for (const keys of [
+      { altKey: true },
+      { altKey: true, shiftKey: true },
+      { shiftKey: true },
+      { ctrlKey: true },
+      { metaKey: true },
+    ]) {
+      const modifiers = { ...plain, ...keys };
+      assert.deepEqual(
+        submitAddress("example.invalid", {
+          ...modifiers,
+          key: "Tab",
+          keyCode: 9,
+          target: {},
+          where: "window",
+          view: {},
+        }),
+        { status: "accepted" },
+      );
+      const args = calls.shift();
+      assert.equal(args.length, 1);
+      const [event] = args;
+      assert.ok(event instanceof NativeKey);
+      assert.equal(event.type, "keydown");
+      assert.strictEqual(event.init.view, native.window);
+      const { view: _view, ...init } = event.init;
+      assert.deepEqual(init, {
+        ...modifiers,
+        key: "Enter",
+        code: "Enter",
+        keyCode: 13,
+      });
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("unsafe input and malformed modifiers never mutate the native address bar", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  try {
+    const value = native.window.gURLBar.value;
+    const { submitAddress } = pair.controller.navigation;
+    const keys = {
+      altKey: true,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: true,
+    };
+    assert.deepEqual(submitAddress("javascript:alert(1)", keys), {
+      reason: "unsafe-scheme",
+      status: "rejected",
+    });
+    assert.throws(
+      () => submitAddress("example.invalid", { ...keys, shiftKey: 1 }),
+      /FENNEVIA_NAVIGATION_ADDRESS_MODIFIERS_INVALID/u,
+    );
+    assert.throws(
+      () => submitAddress("example.invalid", keys),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode ===
+          "FENNEVIA_FIREFOX_NAVIGATION_CAPABILITY_MISSING" &&
+        error.fenneviaSymbol === "window.KeyboardEvent",
+    );
+    native.window.KeyboardEvent = class {
+      constructor() {
+        throw new Error("private.example");
+      }
+    };
+    assert.throws(
+      () => submitAddress("example.invalid", keys),
+      (error) =>
+        isFirefoxBridgeError(error) &&
+        error.fenneviaCode === "FENNEVIA_FIREFOX_ADDRESS_SUBMISSION_FAILED" &&
+        error.fenneviaSymbol === "window.KeyboardEvent" &&
+        !error.message.includes("private.example"),
+    );
+    assert.equal(native.window.gURLBar.value, value);
+    assert.equal(native.addressSubmissions.length, 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("Ctrl+L command redirects only after health and successful custom focus", () => {
   const native = createNativeWindow();
   const pair = createController(native);

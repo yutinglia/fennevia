@@ -31,8 +31,11 @@ import {
   createSnapshot,
   isPanelOpen,
   getPopupFromEvent,
+  readFiniteNumber,
 } from "./support.ts";
 import type { NativeRecord, NativePanel, PopupHandoff } from "./support.ts";
+
+const HISTORY_MENU_ID = "backForwardMenu";
 
 export type FirefoxBrowserToolsBridgeController = Readonly<{
   assertRequiredCapabilities: () => readonly FirefoxCapabilitySnapshot[];
@@ -85,6 +88,7 @@ export function createFirefoxBrowserToolsBridge({
   let disposed = false;
   let pendingActionCount = 0;
   let pendingHandoff: PopupHandoff | null = null;
+  let historyMenu: NativeRecord | null = null;
   let extensionMenu: ReturnType<typeof watchExtensionMenu>;
   const stopExtensionMenu = () => {
     const menu = extensionMenu;
@@ -392,6 +396,8 @@ export function createFirefoxBrowserToolsBridge({
   };
 
   const publishPopup = (open: boolean): void => {
+    // A previous panel can finish hiding after the context menu opened.
+    if (!open && historyMenu && isPanelOpen(historyMenu)) return;
     const event = Object.freeze({
       open,
       type: "native-popup" as const,
@@ -399,6 +405,68 @@ export function createFirefoxBrowserToolsBridge({
     for (const listener of Array.from(popupListeners)) {
       listener(event);
     }
+  };
+
+  const releaseHistoryMenu = (): void => {
+    if (!historyMenu) return;
+    historyMenu = null;
+    endHandoff(HISTORY_MENU_ID);
+  };
+
+  // Like Firefox's XUL context listener, use the event's screen position
+  // (including keyboard placement). Firefox populates and commands the menu.
+  const openHistoryMenu = (host: unknown, triggerEvent: unknown): boolean => {
+    const button = requireProjectHost(host);
+    if (
+      historyMenu ||
+      !isNativeRecord(triggerEvent) ||
+      triggerEvent.type !== "contextmenu" ||
+      triggerEvent.isTrusted !== true ||
+      triggerEvent.currentTarget !== button ||
+      triggerEvent.defaultPrevented
+    ) {
+      return false;
+    }
+    const x = readFiniteNumber(triggerEvent.screenX);
+    const y = readFiniteNumber(triggerEvent.screenY);
+    const ownerWindow = requireWindow();
+    const menu = getDocumentElementById(ownerWindow, HISTORY_MENU_ID);
+    if (
+      x === undefined ||
+      y === undefined ||
+      !isNativeRecord(menu) ||
+      menu.ownerDocument !== ownerWindow.document ||
+      menu.localName !== "menupopup" ||
+      menu.state !== "closed" ||
+      !isFunction(menu.openPopupAtScreen) ||
+      !isFunction(menu.hidePopup)
+    ) {
+      return false;
+    }
+    beginHandoff(HISTORY_MENU_ID);
+    historyMenu = menu;
+    try {
+      Reflect.apply(menu.openPopupAtScreen, menu, [
+        Math.round(x),
+        Math.round(y),
+        true,
+        triggerEvent,
+      ]);
+    } catch (error) {
+      // Keep ownership of a partially opened menu for fail-open cleanup.
+      if (!isPanelOpen(menu)) releaseHistoryMenu();
+      throw createBrowserToolsError(
+        boundary,
+        "FENNEVIA_FIREFOX_HISTORY_MENU_OPEN_FAILED",
+        "firefox-browser-tools-handoff",
+        "backForwardMenu.openPopupAtScreen",
+        error,
+      );
+    }
+    // FillHistoryMenu can cancel popupshowing without a popuphidden.
+    if (historyMenu === menu && isPanelOpen(menu)) return true;
+    releaseHistoryMenu();
+    return false;
   };
 
   const onPopupEvent = (event: unknown): void => {
@@ -413,6 +481,14 @@ export function createFirefoxBrowserToolsBridge({
           ? popup.getAttribute("id")
           : undefined;
     const eventType = isNativeRecord(event) ? event.type : undefined;
+    if (historyMenu && popup === historyMenu) {
+      if (eventType === "popupshown") publishPopup(true);
+      if (eventType === "popuphidden") {
+        releaseHistoryMenu();
+        publishPopup(false);
+      }
+      return;
+    }
     if (panelId === "customizationui-widget-panel" && popup) {
       extensionMenu?.onView(popup, eventType);
       return;
@@ -619,6 +695,7 @@ export function createFirefoxBrowserToolsBridge({
 
   const publicBridge: BrowserToolsBridge = Object.freeze({
     invoke,
+    openHistoryMenu,
     snapshot(): BrowserToolsSnapshot {
       return createSnapshot(evaluateBrowserToolCapabilities(requireWindow()));
     },
@@ -698,6 +775,21 @@ export function createFirefoxBrowserToolsBridge({
       const ownerWindow = nativeWindow;
       pendingHandoff = null;
       popupListeners.clear();
+      let historyFailure: Error | undefined;
+      if (historyMenu && isFunction(historyMenu.hidePopup)) {
+        try {
+          Reflect.apply(historyMenu.hidePopup, historyMenu, []);
+        } catch (error) {
+          historyFailure = createBrowserToolsError(
+            boundary,
+            "FENNEVIA_FIREFOX_HISTORY_MENU_CLOSE_FAILED",
+            "firefox-browser-tools-dispose",
+            "backForwardMenu.hidePopup",
+            error,
+          );
+        }
+      }
+      releaseHistoryMenu();
       for (const waiter of Array.from(panelShownWaiters)) {
         panelShownWaiters.delete(waiter);
         waiter.resolve(false);
@@ -726,6 +818,7 @@ export function createFirefoxBrowserToolsBridge({
       }
       listenerDisposers.length = 0;
       stopExtensionMenu();
+      if (historyFailure) throw historyFailure;
       return true;
     },
 

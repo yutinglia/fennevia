@@ -254,10 +254,6 @@ export const builtinIconUrlByWidgetId: ReadonlyMap<string, string> = new Map([
   ["fire-button", "chrome://browser/skin/flame.svg"],
   ["firefox-view-button", "chrome://browser/skin/firefox-view.svg"],
   ["fullscreen-button", "chrome://browser/skin/fullscreen.svg"],
-  [
-    "ipprotection-button",
-    "chrome://browser/content/ipprotection/assets/states/ipprotection-off.svg",
-  ],
   ["library-button", "chrome://browser/skin/library.svg"],
   ["logins-button", "chrome://browser/skin/login.svg"],
   [

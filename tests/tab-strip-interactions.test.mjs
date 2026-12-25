@@ -41,6 +41,7 @@ function createList(horizontal = false) {
     list,
     strip,
     rows,
+    viewport,
     move: () => {
       origin += 20;
     },
@@ -48,6 +49,93 @@ function createList(horizontal = false) {
 }
 
 for (const horizontal of [false, true]) {
+  test(`a collapsed group keeps native drop indices in a ${horizontal ? "row" : "column"}`, () => {
+    const { geometry, list, strip, rows } = createList(horizontal);
+    const group = {
+      id: "group",
+      collapsed: true,
+      visible: false,
+      canToggle: true,
+    };
+    for (const index of [2, 3]) strip.tabs[index].group = group;
+    // p, q, group header (a and b folded), c, d
+    const [hidden] = rows.splice(3, 1);
+    const header = rows[2].getBoundingClientRect();
+    rows[2].getBoundingClientRect = () => ({
+      ...header,
+      height: 30,
+      width: 30,
+    });
+    const externalAt = (point) => geometry.resolve(list, external, null, point);
+    assert.deepEqual(externalAt(181), {
+      targetIndex: 2,
+      translation: null,
+      marker: 80,
+      preview: { index: 2, position: "before" },
+    });
+    assert.equal(geometry.itemSize(strip.regular, false), 40);
+    assert.equal(externalAt(240).targetIndex, 4);
+    assert.equal(externalAt(240).marker, 160);
+    assert.equal(externalAt(360).targetIndex, 6);
+    assert.equal(
+      geometry.capture(list, local.id, { tabId: "a", pointer: 190 }),
+      false,
+    );
+    assert.ok(geometry.capture(list, local.id, { tabId: "c", pointer: 275 }));
+    assert.equal(geometry.resolve(list, local, "c", 181).targetIndex, 2);
+    assert.equal(geometry.resolve(list, local, "c", 181).marker, 80);
+    assert.equal(geometry.resolve(list, local, "c", 240).targetIndex, null);
+    // A selection may reveal a member without changing any native indices.
+    strip.tabs[3].selected = true;
+    rows.splice(3, 0, hidden);
+    assert.equal(geometry.resolve(list, local, "c", 181), null);
+    assert.equal(externalAt(225).targetIndex, 3);
+    assert.equal(externalAt(270).targetIndex, 4);
+    assert.equal(externalAt(330).targetIndex, 6);
+  });
+
+  test(`a drop before an expanded group starts at the heading in a ${horizontal ? "row" : "column"}`, () => {
+    const { geometry, list, strip, rows, viewport } = createList(horizontal);
+    const group = { id: "group", collapsed: false, visible: true };
+    for (const index of [2, 3]) strip.tabs[index].group = group;
+    // p, q, narrow heading, a, b, c, d
+    rows.splice(
+      2,
+      4,
+      viewport(80, 24),
+      ...[104, 144, 184, 224].map((offset) => viewport(offset, 40)),
+    );
+    const externalAt = (point) => geometry.resolve(list, external, null, point);
+    assert.equal(externalAt(184).marker, 80);
+    assert.equal(externalAt(219).marker, 80);
+    assert.equal(externalAt(225).marker, 144);
+    assert.ok(geometry.capture(list, local.id, { tabId: "c", pointer: 290 }));
+    assert.deepEqual(geometry.resolve(list, local, "c", 181), {
+      targetIndex: 2,
+      translation: -104,
+      marker: 80,
+      preview: { index: 2, position: "before" },
+    });
+    strip.regular[horizontal ? "scrollLeft" : "scrollTop"] = 12;
+    assert.equal(geometry.resolve(list, local, "c", 181).marker, 68);
+    assert.equal(externalAt(181).marker, 68);
+  });
+
+  test(`moving past a folded heading reserves the source size in a ${horizontal ? "row" : "column"}`, () => {
+    const { geometry, list, strip, rows, viewport } = createList(horizontal);
+    const group = { id: "group", collapsed: true, visible: false };
+    for (const index of [3, 4]) strip.tabs[index].group = group;
+    // p, q, a, narrow heading (b and c folded), d
+    rows.splice(3, 3, viewport(120, 24), viewport(144, 40));
+    assert.ok(geometry.capture(list, local.id, { tabId: "a", pointer: 190 }));
+    assert.deepEqual(geometry.resolve(list, local, "a", 238), {
+      targetIndex: 4,
+      translation: 48,
+      marker: 104,
+      preview: { index: 4, position: "after" },
+    });
+  });
+
   test(`drag hit testing follows list movement and independent ${horizontal ? "horizontal" : "vertical"} scroll`, () => {
     const { geometry, list, strip, move } = createList(horizontal);
     const axis = horizontal ? "scrollLeft" : "scrollTop";
@@ -190,6 +278,8 @@ function createFocusFixture() {
   };
   const button = (name) => ({
     isConnected: true,
+    ownerDocument: document,
+    closest: () => ({ contains: (target) => target?.owner === name }),
     focus() {
       document.activeElement = this;
       calls.push(["focus", name]);
@@ -235,6 +325,20 @@ test("tab focus survives moving a button between partitions in the same flush", 
     ["scroll", "new"],
     ["scroll", "new"],
   ]);
+});
+
+test("a group collapse restores focus only for the disappearing tab or its own actions", () => {
+  const { focus, button, document } = createFocusFixture();
+  const selected = button("selected");
+  const binding = focus.registerTabButton(selected, "selected");
+  document.activeElement = selected;
+  assert.equal(focus.hasTabFocus("selected"), true);
+  document.activeElement = { owner: "selected" };
+  assert.equal(focus.hasTabFocus("selected"), true);
+  document.activeElement = { owner: "group" };
+  assert.equal(focus.hasTabFocus("selected"), false);
+  binding.destroy();
+  assert.equal(focus.hasTabFocus("selected"), false);
 });
 
 test("close retry holds focus until reconciliation and uses the live selection", async () => {

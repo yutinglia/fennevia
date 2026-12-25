@@ -81,8 +81,10 @@ function createBridge() {
         calls.push("stop");
         return true;
       },
-      submitAddress(value) {
+      submitAddress(value, modifiers) {
         calls.push(`submit-address:${value}`);
+        if (modifiers !== undefined)
+          gestures.push(["submit-address", modifiers]);
         if (/^javascript:/iu.test(value.trim())) {
           return Object.freeze({
             reason: "unsafe-scheme",
@@ -437,6 +439,51 @@ test("address popup cancellation releases launcher focus back to content", () =>
     ),
     "none",
   );
+});
+
+test("modified Enter closes after handoff even when the selected tab does not navigate", () => {
+  const fixture = createBridge();
+  const navigation = createBrowserNavigationStateAdapter(fixture.bridge);
+  const tabs = createTabsAdapter();
+  const popup = createAddressPopupController({
+    navigation,
+    tabs: tabs.adapter,
+  });
+  const keys = { altKey: true, ctrlKey: false, metaKey: false, shiftKey: true };
+  try {
+    assert.throws(
+      () =>
+        navigation.submitAddress("example.invalid", {
+          ...keys,
+          altKey: "true",
+        }),
+      /FENNEVIA_NAVIGATION_ADDRESS_MODIFIERS_INVALID/u,
+    );
+    assert.equal(fixture.calls.length, 0);
+    popup.requestOpen("ctrl-l");
+    popup.confirmOpen();
+    popup.updateDraft("example.invalid");
+    const gesture = { ...keys, target: {}, key: "F4", button: 1 };
+    assert.deepEqual(popup.submit(gesture), { status: "accepted" });
+    assert.deepEqual(fixture.gestures, [["submit-address", keys]]);
+    assert.ok(Object.isFrozen(fixture.gestures[0][1]));
+    assert.equal(popup.snapshot().closeReason, "committed");
+    assert.equal(popup.completeClose(), true);
+    assert.equal(popup.snapshot().draftValue, "");
+
+    popup.requestOpen("ctrl-l");
+    popup.confirmOpen();
+    popup.updateDraft("javascript:alert(1)");
+    assert.deepEqual(popup.submit(keys), {
+      reason: "unsafe-scheme",
+      status: "rejected",
+    });
+    assert.equal(popup.snapshot().phase, "invalid");
+    assert.equal(popup.snapshot().closeReason, null);
+  } finally {
+    popup.dispose();
+    navigation.dispose();
+  }
 });
 
 test("address popup owns one draft, preserves it through updates, and discards it on tab change", () => {

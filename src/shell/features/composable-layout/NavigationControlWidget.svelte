@@ -1,5 +1,10 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 <script lang="ts">
+  import type { BrowserToolsStateAdapter } from "../../../app/browser-tools-state";
+  import type {
+    EdgeName,
+    EdgeShellController,
+  } from "../../../app/edge-surfaces";
   import { translate, type MessageKey } from "../../../app/i18n";
   import type { FenneviaLocale } from "../../../app/locale-state";
   import {
@@ -19,11 +24,14 @@
   >;
 
   type Props = Readonly<{
+    browserTools?: BrowserToolsStateAdapter;
     customizeOpen: boolean;
+    edge: EdgeName;
     id: NavigationProjectId;
     localeId: FenneviaLocale;
     navigation: BrowserNavigationStateAdapter;
     onFatalError: (error: unknown) => void;
+    shell: EdgeShellController;
     tabs: BrowserTabsStateAdapter;
   }>;
 
@@ -87,6 +95,28 @@
       shiftKey: event.shiftKey,
     });
 
+  // Run before the edge's native bubble listener, including for keyboard
+  // context menus. Keep focus on the button and let Firefox own dismissal.
+  const openHistoryMenu = (event: MouseEvent): void => {
+    if (
+      props.customizeOpen ||
+      (props.id !== "back" && props.id !== "forward") ||
+      event.defaultPrevented
+    ) {
+      return;
+    }
+    try {
+      if (!props.browserTools?.openHistoryMenu(event.currentTarget, event)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      props.shell.setPopupHeld(props.edge, true, "browser-tool");
+    } catch (error) {
+      props.onFatalError(error);
+    }
+  };
+
   const activate = (event: MouseEvent): void => {
     if (props.customizeOpen || (event.button !== 0 && event.button !== 1)) {
       return;
@@ -136,6 +166,7 @@
   {disabled}
   onauxclick={activate}
   onclick={activate}
+  oncontextmenucapture={openHistoryMenu}
   onmousedown={(event) => event.button === 1 && event.preventDefault()}
   tabindex={props.customizeOpen ? -1 : undefined}
   title={label}

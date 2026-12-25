@@ -1,5 +1,16 @@
 # Architecture
 
+## Firefox page and tab actions (ADR-102)
+
+The centered editor reuses navigation for Enter, Urlbar coverage for
+current-page actions and the existing provider projection for sponsored
+labels. Browser tools owns the native Back/Forward menu handoff. The tabs
+bridge maps native groups and split pairs to window-local handles. Its
+ordered snapshot keeps folded members so drag and keyboard destinations
+still refer to Firefox's tab order. Only the strip decides which rows to
+render. See [the decision](architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
+and [native owners](firefox-internals-map.md#address-navigation-and-tab-handoffs).
+
 ## Managed local WebExtensions (ADR-098, released in 0.20)
 
 `src/firefox/local-extensions.ts` lazily owns one optional process service;

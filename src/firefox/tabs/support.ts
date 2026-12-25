@@ -21,6 +21,18 @@ export const TAB_EVENT_TYPES = Object.freeze([
   "TabUnpinned",
   "TabRemotenessChange",
   "TabAttrModified",
+  "TabGroupCreate",
+  "TabGroupRemoved",
+  "TabGrouped",
+  "TabUngrouped",
+  "TabGroupUpdate",
+  "TabGroupCollapse",
+  "TabGroupExpand",
+  "SplitViewCreated",
+  "SplitViewRemoved",
+  "SplitViewTabChange",
+  "TabSplitViewActivate",
+  "TabSplitViewDeactivate",
 ]);
 export const GBROWSER_TAB_EVENT_TYPES = Object.freeze([
   "oop-browser-crashed",
@@ -315,6 +327,16 @@ export const snapshotsEqual = (
       tab.crashed === candidate.crashed &&
       tab.pictureInPicture === candidate.pictureInPicture &&
       tab.sharing === candidate.sharing &&
+      tab.group?.id === candidate.group?.id &&
+      tab.group?.label === candidate.group?.label &&
+      tab.group?.color === candidate.group?.color &&
+      tab.group?.collapsed === candidate.group?.collapsed &&
+      tab.group?.canToggle === candidate.group?.canToggle &&
+      tab.group?.visible === candidate.group?.visible &&
+      tab.split?.id === candidate.split?.id &&
+      tab.split?.side === candidate.split?.side &&
+      tab.split?.active === candidate.split?.active &&
+      tab.split?.canUnsplit === candidate.split?.canUnsplit &&
       tab.container?.color === candidate.container?.color &&
       tab.container?.label === candidate.container?.label
     );

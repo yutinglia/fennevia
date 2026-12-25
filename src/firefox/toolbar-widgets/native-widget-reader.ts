@@ -354,6 +354,9 @@ export function createNativeWidgetReader(
     widgetId: string,
     node: NativeNode | null,
   ): string => {
+    // Firefox 162 paints VPN status over an always-off base image.
+    // Keep the shield glyph and leave connection and site state to Firefox.
+    if (widgetId === "ipprotection-button") return "";
     if (node) {
       const computed = readComputedBuiltinIconUrl(node);
       if (computed) {

@@ -59,6 +59,7 @@ export type UrlbarSuggestionResult = Readonly<{
   heuristic: boolean;
   icon: string | null;
   source: UrlbarSuggestionResultSource;
+  sponsored: boolean;
   title: string;
   token: string;
   type: UrlbarSuggestionResultType;
@@ -160,6 +161,7 @@ function copyResult(candidate: UrlbarSuggestionResult): UrlbarSuggestionResult {
     !resultSourceSet.has(candidate.source) ||
     !executionKindSet.has(candidate.execution) ||
     typeof candidate.heuristic !== "boolean" ||
+    typeof candidate.sponsored !== "boolean" ||
     !isBoundedString(candidate.title, maximumUrlbarSuggestionTitleLength) ||
     !isBoundedString(
       candidate.description,
@@ -180,6 +182,7 @@ function copyResult(candidate: UrlbarSuggestionResult): UrlbarSuggestionResult {
     heuristic: candidate.heuristic,
     icon: candidate.icon,
     source: candidate.source,
+    sponsored: candidate.sponsored,
     title: candidate.title,
     token: candidate.token,
     type: candidate.type,
