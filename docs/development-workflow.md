@@ -59,6 +59,28 @@ Windows job disables Cargo incremental compilation and debug symbols for
 the dev and test profiles. Assertions and overflow checks stay enabled.
 Local debugging and both publication preflights keep their existing settings.
 
+### CodeQL
+
+The [CodeQL workflow](../.github/workflows/codeql.yml) uses GitHub's
+advanced setup. On pull requests targeting `main` and pushes to `main`,
+it shares the Windows CI change selection. Known documentation and browser
+changes run the Actions and JavaScript/TypeScript analyses. All other changes
+also run Rust and C#. The native installer lives under `installer/`, while
+the C# launcher lives at [FenneviaSetup.cs](../scripts/gui/FenneviaSetup.cs).
+The Windows installer contract tests still run for browser packages.
+
+Missing history, unknown inputs and failed selection trigger all four
+analyses. A selection failure still fails the workflow. Weekly runs and
+**Run workflow** on the Actions page always scan all four languages. Check
+the jobs selected for that run before interpreting a missing language in
+GitHub's comparison with the base branch.
+
+Keep [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
+enabled. GitHub's default setup blocks uploads from a custom CodeQL workflow.
+Update the two `github/codeql-action` pins together and verify all four
+uploads after a change. The action runs only on GitHub's runners and adds
+no code to the package.
+
 ## Firefox work
 
 Reuse the existing surface and bridge contracts. Keep native handles in the

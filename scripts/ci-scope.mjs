@@ -2,6 +2,14 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
+const browserPackageFiles = new Set([
+  "package-manifest.json",
+  "profile/chrome/fennevia/chrome.manifest",
+  "profile/chrome/fennevia/content/shell/THIRD_PARTY_NOTICES.txt",
+  "program/defaults/pref/fennevia.js",
+  "program/fennevia.cfg",
+]);
+
 // Only known inputs qualify for reduced checks. Release documents, tooling,
 // installer changes, dependency inventories and unknown paths use every gate.
 /** @param {string[]} files */
@@ -16,13 +24,17 @@ export function checkScope(files) {
       /^(?:docs|plans)\/.+\.md$/u.test(file)
     )
       continue;
+    // A new native source or build input can appear under a browser path.
     if (
-      !/^(?:src\/|profile\/chrome\/fennevia\/|program\/|package-manifest\.json$|tests\/.+\.mjs$)/u.test(
-        file,
-      )
-    )
-      return "full";
-    scope = "browser";
+      browserPackageFiles.has(file) ||
+      /^src\/.+\.(?:css|m?js|svelte|ts)$/u.test(file) ||
+      /^profile\/chrome\/fennevia\/content\/.+\.(?:css|m?js)$/u.test(file) ||
+      /^tests\/.+\.mjs$/u.test(file)
+    ) {
+      scope = "browser";
+      continue;
+    }
+    return "full";
   }
   return scope;
 }
@@ -37,7 +49,8 @@ function changedFiles(base) {
     ["diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--"],
     { encoding: "utf8" },
   );
-  return diff.status === 0 ? diff.stdout.split("\0").filter(Boolean) : [];
+  if (diff.error || diff.status !== 0) return [];
+  return diff.stdout.split("\0").filter(Boolean);
 }
 
 if (import.meta.main) {
