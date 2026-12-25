@@ -55,6 +55,7 @@
     type DropGeometry,
   } from "./tab-drag-geometry";
   import { createTabFocus } from "./tab-focus";
+  import { createTabPreviewControls } from "./tab-preview";
   import { createTabDragAutoScroller } from "./tab-drag-autoscroll";
   import TabGroupHeader from "./TabGroupHeader.svelte";
 
@@ -82,23 +83,42 @@
   const t = (key: MessageKey, vars?: MessageVars): string =>
     translate(props.localeId, key, vars);
 
-  let currentTabs: BrowserTabsState = $state(createBrowserTabsState([]));
+  let currentTabs: BrowserTabsState = $state.raw(createBrowserTabsState([]));
   let rovingTabId: string | null = $state(null);
-  let highlightedTabIds: readonly string[] = $state.raw([]);
+  let highlightedTabIds: ReadonlySet<string> = $state.raw(new Set());
   let draggingTabId: string | null = $state(null);
+  let draggingGroup = $state(false);
+  let previewTabId = $state<string | null>(null);
+  const previewControls = createTabPreviewControls({
+    get tabs() {
+      return props.tabs;
+    },
+    onFatalError: (error) => props.onFatalError(error),
+    setPreviewTabId: (id) => {
+      previewTabId = id;
+    },
+  });
   let sourceDragId: string | null = $state(null);
   let sourceDragOrigin: TabDragScreenPoint | null = null;
   let externalDrag = $state<TabDragSnapshot | null>(null);
   let pendingPointerAction: TabPointerAction | null = null;
-  const dragIds = $derived(getTabDragIds(currentTabs.tabs, draggingTabId));
+  const dragIds = $derived(
+    !draggingGroup && draggingTabId
+      ? getTabDragIds(currentTabs.tabs, draggingTabId)
+      : null,
+  );
   const draggingIndex = $derived(
     draggingTabId
       ? currentTabs.tabs.findIndex((tab) => tab.id === draggingTabId)
       : -1,
   );
-  const dragCount = $derived(externalDrag?.count ?? dragIds.size);
+  const dragCount = $derived(externalDrag?.count ?? dragIds?.size ?? 0);
   let dragTargetIndex: number | null = $state(null);
   let groupTargetId = $state<string | undefined>();
+  let createCandidate = $state<string | undefined>();
+  let createTarget = $state<string | undefined>();
+  let creationDelay: number | null = null;
+  let creationTimer: DelayedTimer | undefined;
   let draggedTabSize: number | null = $state(null);
   let draggedTabTranslateY: number | null = $state(null);
   let dropPreview: TabDropPreview = $state(null);
@@ -118,6 +138,7 @@
     pointer: number;
   }> | null = null;
   const dragGeometry = createTabDragGeometry(() => ({
+    draggingGroup,
     horizontal: props.orientation === "row",
     tabs: currentTabs.tabs,
     pinned: pinnedTabListElement,
@@ -125,11 +146,16 @@
   }));
 
   let tabLabels = $derived(createTabStripLabels(props.localeId));
-  let tabEntries = $derived(
-    currentTabs.tabs.map((tab, index) => Object.freeze({ index, tab })),
+  const tabCount = $derived(currentTabs.tabs.length);
+  const selectedCount = $derived(countMultiSelectedTabs(currentTabs.tabs));
+  // Keep the original immutable row references when a sibling changes.
+  const pinnedTabEntries = $derived(
+    currentTabs.tabs.filter((tab) => tab.pinned),
   );
-  let pinnedTabEntries = $derived(tabEntries.filter(({ tab }) => tab.pinned));
-  let regularTabEntries = $derived(tabEntries.filter(({ tab }) => !tab.pinned));
+  const pinnedCount = $derived(pinnedTabEntries.length);
+  const regularTabEntries = $derived(
+    currentTabs.tabs.filter((tab) => !tab.pinned),
+  );
   let externalPreviewTransform = $derived.by(() => {
     if (!externalDrag || dragTargetIndex === null || dropMarkerTop === null) {
       return undefined;
@@ -147,12 +173,13 @@
     props.orientation === "row" ? event.clientX : event.clientY;
 
   const dragShift = (tab: TabSnapshot, index: number) => {
+    if (draggingGroup || createCandidate) return null;
     if (externalDrag) {
       return tab.pinned === externalDrag.pinned
         ? resolveExternalTabDragShift(currentTabs.tabs, dragTargetIndex, index)
         : null;
     }
-    return draggingTabId
+    return draggingTabId && dragIds
       ? resolveTabDragShift(
           currentTabs.tabs,
           draggingTabId,
@@ -168,9 +195,7 @@
     group.label.trim() || t("tab.groupUnnamed");
 
   const tabName = (tab: TabSnapshot, index: number) => {
-    const parts = [
-      getTabAccessibleName(tab, index, currentTabs.tabs.length, tabLabels),
-    ];
+    const parts = [getTabAccessibleName(tab, index, tabCount, tabLabels)];
     if (tab.group)
       parts.push(t("tab.groupLabel", { label: groupLabel(tab.group) }));
     if (tab.split) {
@@ -227,10 +252,20 @@
       untrack(() => rovingTabId),
     );
     return props.tabs.subscribe((nextState) => {
+      if (
+        previewTabId &&
+        nextState.tabs.find((tab) => tab.selected)?.id !==
+          currentTabs.tabs.find((tab) => tab.selected)?.id
+      ) {
+        previewControls.stop();
+      }
       const openedTabIds = findOpenedTabIds(currentTabs.tabs, nextState.tabs);
-      const sourceTabLeftWindow =
+      // Removing a group heading can swallow dragend even if its representative
+      // tab stays open. Recheck the transfer to release every previewing window.
+      const sourceDragInvalid =
         sourceDragId !== null &&
-        isDraggedTabMissing(nextState.tabs, draggingTabId);
+        ((draggingGroup && inspectActiveDrag()?.id !== sourceDragId) ||
+          isDraggedTabMissing(nextState.tabs, draggingTabId));
       // Only move real keyboard focus when its row disappears into a group.
       // A disclosure button or a control outside the strip retains focus.
       const focusHidden =
@@ -241,11 +276,12 @@
         hasTabFocus(rovingTabId);
       currentTabs = nextState;
       rovingTabId = resolveRovingTabId(nextState.tabs, rovingTabId);
-      if (sourceTabLeftWindow) {
+      if (sourceDragInvalid) {
         clearTabDrag();
         reportAsyncError(tick().then(releaseSurfaceFocus));
       } else if (
         sourceDragId &&
+        !draggingGroup &&
         nextState.tabs.some(
           (tab) => tab.id === draggingTabId && !isTabVisible(tab),
         )
@@ -272,7 +308,8 @@
 
   async function revealOpenedTabs(tabIds: readonly string[]) {
     cancelHighlight();
-    highlightedTabIds = tabIds;
+    const opened = new Set(tabIds);
+    highlightedTabIds = opened;
     try {
       props.shell.revealProgrammatically(
         props.edge,
@@ -285,15 +322,14 @@
     }
     await tick();
     // A newer batch may have arrived before this render finished.
-    if (destroyed || highlightedTabIds !== tabIds) return;
+    if (destroyed || highlightedTabIds !== opened) return;
     const preferredTabId =
-      tabIds.find((tabId) =>
-        currentTabs.tabs.some((tab) => tab.id === tabId && tab.selected),
-      ) ?? tabIds.at(-1);
+      currentTabs.tabs.find((tab) => tab.selected && opened.has(tab.id))?.id ??
+      tabIds.at(-1);
     scrollTab(preferredTabId);
     const view = tabStripElement?.ownerDocument.defaultView;
     if (!view) {
-      highlightedTabIds = [];
+      highlightedTabIds = new Set();
       return;
     }
     const timer: DelayedTimer = { id: 0, view };
@@ -302,7 +338,7 @@
         return;
       }
       highlightTimer = undefined;
-      highlightedTabIds = [];
+      highlightedTabIds = new Set();
     }, newTabHighlightDurationMs);
     highlightTimer = timer;
   }
@@ -695,6 +731,8 @@
     pendingPinnedPartitionDragId = null;
     draggedTabSize = null;
     draggingTabId = null;
+    draggingGroup = false;
+    creationDelay = null;
     sourceDragId = null;
     sourceDragOrigin = null;
     externalDrag = null;
@@ -774,7 +812,11 @@
     }
   };
 
-  const handleTabDragStart = (event: DragEvent, tabId: string) => {
+  const handleTabDragStart = (
+    event: DragEvent,
+    tabId: string,
+    wholeGroup = false,
+  ) => {
     const transfer = event.dataTransfer;
     if (!transfer) {
       event.preventDefault();
@@ -783,7 +825,7 @@
 
     let dragId: string | null = null;
     try {
-      const startedDragId = props.tabs.beginDrag(tabId);
+      const startedDragId = props.tabs.beginDrag(tabId, wholeGroup);
       dragId = startedDragId;
       transfer.effectAllowed = "move";
       transfer.clearData();
@@ -791,11 +833,17 @@
       sourceDragId = startedDragId;
       sourceDragOrigin = readDragScreenPoint(event);
       draggingTabId = tabId;
+      draggingGroup = wholeGroup;
+      creationDelay = wholeGroup ? null : props.tabs.groupCreationDelay();
       externalDrag = null;
       clearDropTarget();
       const dragImage =
         event.currentTarget instanceof HTMLElement
-          ? event.currentTarget.closest<HTMLElement>("[data-fennevia-tab-item]")
+          ? wholeGroup
+            ? event.currentTarget
+            : event.currentTarget.closest<HTMLElement>(
+                "[data-fennevia-tab-item]",
+              )
           : null;
       if (dragImage instanceof HTMLElement) {
         const bounds = dragImage.getBoundingClientRect();
@@ -812,22 +860,23 @@
             pointer: primaryPointerCoordinate(event),
             tabId,
           });
-          reportAsyncError(
-            tick().then(() => {
-              if (
-                sourceDragId !== startedDragId ||
-                draggingTabId !== tabId ||
-                !list.isConnected
-              ) {
-                return;
-              }
-              dragGeometry.capture(list, startedDragId, {
-                pointer: primaryPointerCoordinate(event),
-                preservePointerOffset: true,
-                tabId,
-              });
-            }),
-          );
+          if (dragCount > 1 || wholeGroup)
+            reportAsyncError(
+              tick().then(() => {
+                if (
+                  sourceDragId !== startedDragId ||
+                  draggingTabId !== tabId ||
+                  !list.isConnected
+                ) {
+                  return;
+                }
+                dragGeometry.capture(list, startedDragId, {
+                  pointer: primaryPointerCoordinate(event),
+                  preservePointerOffset: true,
+                  tabId,
+                });
+              }),
+            );
         }
       }
       setDragHold(true);
@@ -850,7 +899,26 @@
     }
   };
 
+  // Firefox's creation preference controls the dwell. A quick drop on the
+  // same row still sorts. Never arm a different target without a fresh dwell.
+  const trackCreation = (id?: string) => {
+    if (id === createCandidate) return;
+    if (creationTimer) creationTimer.view.clearTimeout(creationTimer.id);
+    creationTimer = undefined;
+    createTarget = createCandidate = undefined;
+    const view = tabStripElement?.ownerDocument.defaultView;
+    if (!id || !view || creationDelay === null || !sourceDragId) return;
+    createCandidate = id;
+    const timer = view.setTimeout(() => {
+      creationTimer = undefined;
+      if (!destroyed && createCandidate === id && sourceDragId)
+        createTarget = id;
+    }, creationDelay);
+    creationTimer = { view, id: timer };
+  };
+
   const updateDropPreview = (result: DropGeometry | null) => {
+    trackCreation(result?.createTargetId);
     dragTargetIndex = result?.targetIndex ?? null;
     groupTargetId = result?.groupTargetId;
     draggedTabTranslateY = result?.translation ?? null;
@@ -897,10 +965,11 @@
       return false;
     }
     if (externalDrag?.id !== drag.id) {
+      previewControls.stop();
       clearDropTarget();
       dragGeometry.clear();
+      externalDrag = drag;
     }
-    externalDrag = drag;
     setDragHold(true);
     return true;
   };
@@ -1035,7 +1104,12 @@
       draggingTabId,
       primaryPointerCoordinate(event),
     );
-    const destination = target?.groupTargetId ?? target?.targetIndex ?? null;
+    const create =
+      createTarget && target?.createTargetId === createTarget
+        ? createTarget
+        : undefined;
+    const destination =
+      create ?? target?.groupTargetId ?? target?.targetIndex ?? null;
     if (destination === null) {
       clearDropTarget();
       if (drag.source === "same-window") {
@@ -1046,8 +1120,9 @@
       return;
     }
     try {
-      const result =
-        typeof destination === "string"
+      const result = create
+        ? props.tabs.dropInGroup(create, "create")
+        : typeof destination === "string"
           ? props.tabs.dropInGroup(destination)
           : props.tabs.dropDrag(destination);
       finishOwnedTabDrag();
@@ -1099,6 +1174,7 @@
     });
     const stopDragScroll = () => {
       dragScroller?.stop();
+      trackCreation();
       scrollPreview = null;
     };
     const isInsideProjectFrame = (event: DragEvent): boolean =>
@@ -1277,7 +1353,7 @@
     destroyed = true;
     cancelDelayedFocus();
     cancelHighlight();
-    highlightedTabIds = [];
+    highlightedTabIds = new Set();
     reorderAnnouncement = "";
     try {
       if (sourceDragId) endSourceDrag(undefined, true);
@@ -1300,6 +1376,7 @@
 
 <div
   {@attach fromAction(manageTabDragWindow)}
+  {@attach previewControls.attach}
   bind:this={tabStripElement}
   class={[
     "fennevia-tab-strip",
@@ -1333,9 +1410,19 @@
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
       {const audioAction = $derived(getTabAudioAction(tab))}
-      {const isDraggedTab = $derived(dragIds.has(tab.id))}
-      {const isDragHandle = $derived(tab.id === draggingTabId)}
+      {const isDraggedTab = $derived(dragIds?.has(tab.id) === true)}
+      {const isDragHandle = $derived(
+        !draggingGroup && tab.id === draggingTabId,
+      )}
       {const isCollapsedMember = $derived(isDraggedTab && !isDragHandle)}
+      <!-- Skip DOM updates on rows whose position and target stay unchanged. -->
+      {const shift = $derived(dragShift(tab, index))}
+      {const grouping = $derived(createTarget === tab.id)}
+      {const dropPosition = $derived(
+        !createTarget && dropPreview?.index === index
+          ? dropPreview.position
+          : undefined,
+      )}
       <div
         class="fennevia-tab-strip__item"
         data-fennevia-attention={tab.attention === true}
@@ -1350,12 +1437,11 @@
           ? true
           : undefined}
         data-fennevia-dragging={isDraggedTab}
-        data-fennevia-drag-shift={dragShift(tab, index)}
-        data-fennevia-drop-preview={dropPreview?.index === index
-          ? dropPreview.position
-          : undefined}
+        data-fennevia-drag-shift={shift}
+        data-fennevia-create-group={grouping || undefined}
+        data-fennevia-drop-preview={dropPosition}
         data-fennevia-group-color={tab.group?.color}
-        data-fennevia-just-opened={highlightedTabIds.includes(tab.id)}
+        data-fennevia-just-opened={highlightedTabIds.has(tab.id)}
         data-fennevia-loading={tab.loading}
         data-fennevia-picture-in-picture={tab.pictureInPicture === true}
         data-fennevia-multiselected={tab.multiselected === true}
@@ -1383,6 +1469,7 @@
         {/if}
         <button
           {@attach fromAction(registerTabButton, () => tab.id)}
+          {@attach fromAction(previewControls.registerTabButton, () => tab.id)}
           aria-busy={tab.loading}
           aria-keyshortcuts={props.orientation === "row"
             ? "Control+Shift+ArrowLeft Control+Shift+ArrowRight Control+Shift+Home Control+Shift+End"
@@ -1399,7 +1486,9 @@
           onpointerdown={(event) => handleTabPointerDown(event, tab)}
           role="tab"
           tabindex={rovingTabId === tab.id ? 0 : -1}
-          title={getDisplayTabTitle(tab, tabLabels)}
+          title={previewTabId === tab.id
+            ? undefined
+            : getDisplayTabTitle(tab, tabLabels)}
           type="button"
         >
           <span class="fennevia-tab-strip__visual" aria-hidden="true">
@@ -1511,9 +1600,7 @@
             "close",
             tab,
             tabLabels,
-            tab.multiselected === true
-              ? countMultiSelectedTabs(currentTabs.tabs)
-              : 1,
+            tab.multiselected === true ? selectedCount : 1,
           )}
           class="fennevia-control fennevia-tab-strip__action"
           data-fennevia-action="close-tab"
@@ -1534,7 +1621,9 @@
     {/snippet}
 
     {#snippet renderEntry(tab: TabSnapshot, index: number)}
-      {const count = $derived(tabGroupSizeAtStart(currentTabs.tabs, index))}
+      {const count = $derived(
+        tab.group ? tabGroupSizeAtStart(currentTabs.tabs, index) : 0,
+      )}
       {#if tab.group && count}
         <TabGroupHeader
           {count}
@@ -1546,6 +1635,7 @@
           label={groupLabel(tab.group)}
           localeId={props.localeId}
           onEdit={(event) => editGroup(event, tab.id)}
+          onDragStart={(event) => handleTabDragStart(event, tab.id, true)}
           onSelect={(id, event) =>
             selectTab(id, pointerInteractionFromMouseEvent(event))}
           onToggle={(event) => changeOrganization(event, tab, "toggleGroup")}
@@ -1577,8 +1667,8 @@
           data-fennevia-tab-partition="pinned"
           role="presentation"
         >
-          {#each pinnedTabEntries as entry (entry.tab.id)}
-            {@render renderEntry(entry.tab, entry.index)}
+          {#each pinnedTabEntries as tab, index (tab.id)}
+            {@render renderEntry(tab, index)}
           {/each}
           {#if externalDrag?.pinned === true && dragTargetIndex !== null}
             <span
@@ -1602,8 +1692,8 @@
       data-fennevia-tab-partition="regular"
       role="presentation"
     >
-      {#each regularTabEntries as entry (entry.tab.id)}
-        {@render renderEntry(entry.tab, entry.index)}
+      {#each regularTabEntries as tab, index (tab.id)}
+        {@render renderEntry(tab, pinnedCount + index)}
       {/each}
       {#if externalDrag?.pinned === false && dragTargetIndex !== null}
         <span
@@ -1631,7 +1721,7 @@
       </span>
     {/if}
 
-    {#if dropMarkerTop !== null}
+    {#if dropMarkerTop !== null && !createTarget}
       <span
         aria-hidden="true"
         class="fennevia-tab-strip__drop-indicator"

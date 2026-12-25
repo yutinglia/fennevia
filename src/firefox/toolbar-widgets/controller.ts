@@ -91,11 +91,13 @@ export type FirefoxToolbarWidgetsBridgeController = Readonly<{
 }>;
 
 export function createFirefoxToolbarWidgetsBridge({
+  activateSidebar,
   boundary,
   frame,
   onFatalError,
   window,
 }: Readonly<{
+  activateSidebar?: (activate: () => void) => Promise<void>;
   boundary: FirefoxBridgeBoundary;
   frame: unknown;
   onFatalError?: (error: unknown) => void;
@@ -187,6 +189,7 @@ export function createFirefoxToolbarWidgetsBridge({
   };
 
   const popupActions = createToolbarWidgetPopupActions({
+    activateSidebar,
     boundary,
     getWindowOrNull: () => nativeWindow,
     isDisposed: () => disposed,

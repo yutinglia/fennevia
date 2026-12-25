@@ -6,6 +6,7 @@ const DRAG_ID_PATTERN = /^tab-transfer-[A-Za-z0-9-]{8,128}$/u;
 
 export type FirefoxTabDragTransfer = Readonly<{
   id: string;
+  operation?: "move-group";
   isActive: () => boolean;
   movingTabs: readonly NativeTab[];
   pinned: boolean;
@@ -143,6 +144,8 @@ export function createFirefoxTabDragCoordinator({
           candidate.sourceWindowKind !== "private") ||
         typeof candidate.pinned !== "boolean" ||
         typeof candidate.isActive !== "function" ||
+        (candidate.operation !== undefined &&
+          candidate.operation !== "move-group") ||
         !candidate.tab ||
         typeof candidate.tab !== "object" ||
         (candidate.movingTabs !== undefined &&
@@ -212,7 +215,12 @@ export function createFirefoxTabDragCoordinator({
       const local = transfer.sourceContextId === target.contextId;
       if (!local && onEnd) previewListeners.set(target.contextId, onEnd);
       return Object.freeze({
-        count: transfer.movingTabs.length,
+        // Across windows a group is one draggable unit. Its membership
+        // stays in the native transfer until Firefox accepts the drop.
+        count:
+          !local && transfer.operation === "move-group"
+            ? 1
+            : transfer.movingTabs.length,
         id: transfer.id,
         pinned: transfer.pinned,
         source: local ? "same-window" : "other-window",

@@ -571,6 +571,7 @@ function createFixture() {
     navBar,
     navTarget,
     sidebarBox,
+    sidebarContainer,
     sidebarMain,
     toolbox,
     window,
@@ -834,6 +835,99 @@ test("intentional native access popups and an open unsupported sidebar hold the 
   assert.equal(controller.snapshot().revealed, false);
 
   controller.dispose();
+});
+
+test("only an explicitly opened horizontal hide-on-close launcher reveals native UI without a sidebar panel", async () => {
+  const { window, frame, document, sidebarContainer, sidebarBox } =
+    createFixture();
+  const launcher = {
+    sidebarVerticalTabsEnabled: false,
+    sidebarRevampVisibility: "hide-on-close",
+    launcherVisible: true,
+  };
+  window.SidebarController = launcher;
+  const controller = createNativeUiController({
+    window,
+    frame,
+    onError: assert.fail,
+  });
+  try {
+    document.documentElement.setAttribute("data-fennevia-active", "");
+    assert.equal(sidebarBox.hidden, true);
+    assert.equal(controller.snapshot().revealed, false);
+    // Firefox can retain launcherVisible after switching back from
+    // vertical tabs, and even restore that value at the next startup.
+    sidebarContainer.removeAttribute("hidden");
+    assert.equal(controller.snapshot().revealed, false);
+    await controller.activateSidebar(() => assert.fail("already open"));
+    assert.equal(controller.snapshot().revealed, true);
+    await controller.activateSidebar(() => {
+      launcher.launcherVisible = false;
+      sidebarContainer.setAttribute("hidden", "true");
+    });
+    assert.equal(controller.snapshot().revealed, false);
+    launcher.waitUntilStable = async () => {
+      launcher.launcherVisible = true;
+      sidebarContainer.removeAttribute("hidden");
+    };
+    await controller.activateSidebar(() => {});
+    assert.equal(controller.snapshot().revealed, true);
+    sidebarContainer.setAttribute("hidden", "true");
+    assert.equal(controller.snapshot().revealed, false);
+
+    for (const [reason, state] of [
+      ["vertical tabs", { ...launcher, sidebarVerticalTabsEnabled: true }],
+      [
+        "permanent launcher",
+        { ...launcher, sidebarRevampVisibility: "always-show" },
+      ],
+      [
+        "hidden launcher",
+        {
+          ...launcher,
+          launcherVisible: false,
+          waitUntilStable: async () => {},
+        },
+      ],
+      ["missing controller", undefined],
+    ]) {
+      window.SidebarController = state;
+      sidebarContainer.removeAttribute("hidden");
+      let called = false;
+      await controller.activateSidebar(() => {
+        called = true;
+      });
+      assert.equal(called, true, reason);
+      assert.equal(controller.snapshot().revealed, false, reason);
+      sidebarContainer.setAttribute("hidden", "true");
+    }
+  } finally {
+    controller.dispose();
+  }
+});
+
+test("a pending sidebar transition cannot reveal native UI after disposal", async () => {
+  const { window, frame, sidebarContainer } = createFixture();
+  const pending = Promise.withResolvers();
+  window.SidebarController = {
+    sidebarVerticalTabsEnabled: false,
+    sidebarRevampVisibility: "hide-on-close",
+    launcherVisible: false,
+    waitUntilStable: () => pending.promise,
+  };
+  const controller = createNativeUiController({
+    window,
+    frame,
+    onError: assert.fail,
+  });
+  const opening = controller.activateSidebar(() => {
+    window.SidebarController.launcherVisible = true;
+    sidebarContainer.removeAttribute("hidden");
+  });
+  controller.dispose();
+  pending.resolve();
+  await opening;
+  assert.equal(controller.snapshot().revealed, false);
 });
 
 test("only the live group creation panel is repositioned before popupshown", async () => {
@@ -1573,6 +1667,7 @@ test("stable native structure drift fails open while window teardown does not", 
     "data-fennevia-active",
     "",
   );
+  driftFixture.window.dispatch("unload", { target: { nodeType: 9 } });
   driftFixture.sidebarMain.remove();
   await delay(20);
   assert.equal(driftErrors.length, 1);

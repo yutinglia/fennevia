@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { FirefoxBridgeBoundary } from "../bridge-boundary.ts";
 import type { FirefoxTabDragTransfer } from "./drag-coordinator.ts";
+import { adoptGroup } from "./group-transfer.ts";
 import { splitFor } from "./organization.ts";
 import {
   asNativeTab,
@@ -27,6 +28,9 @@ export function adoptDraggedTabs(
   targetDocument: unknown,
   tabIndex: number,
 ): NativeTab {
+  if (transfer.operation === "move-group") {
+    return adoptGroup(boundary, transfer, target, targetDocument, tabIndex);
+  }
   const stale = () =>
     createTabsError(
       boundary,

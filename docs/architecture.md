@@ -1,17 +1,28 @@
 # Architecture
 
-## Firefox page and tab actions (ADR-102)
+## Firefox page and tab actions (ADR-102–104)
 
 The centered editor reuses navigation for Enter, Urlbar coverage for
 current-page actions and the existing provider projection for sponsored
-labels. Browser tools owns the native Back/Forward menu handoff. The tabs
-bridge maps native groups and split pairs to window-local handles. Its
+labels. Browser tools opens the selected tab's Back/Forward history menu.
+The History widget uses Firefox's separate `PanelUI-history` view. Firefox
+populates it and restores recently closed tabs and windows.
+The sidebar and Firefox View buttons invoke native commands directly.
+They skip the popup wait so Escape can dismiss the edge immediately.
+
+The tabs bridge maps native groups and split pairs to window-local handles. Its
 ordered snapshot keeps folded members so drag and keyboard destinations
 still refer to Firefox's tab order. Only the strip decides which rows to
 render. Folded previews reuse the same bounded titles. The group heading
-passes its own button to Firefox as a temporary editor anchor. SessionStore
-owns all restoration. See [the decision](architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
-and [native owners](firefox-internals-map.md#address-navigation-and-tab-handoffs).
+passes its own button to Firefox as a temporary editor anchor.
+
+For an individual tab, trusted mouse entry or visible keyboard focus can
+request Firefox's preview in a normal window. Firefox controls the delay
+and contents. The bridge keeps the panel beside the current button until
+dismissal. Private windows and disabled previews retain text tooltips.
+Fennevia never reads preview images or creates a thumbnail cache.
+See [ADR-104](architecture-decisions.md#adr-104-delegate-previews-and-group-moves-to-firefox)
+and the [Firefox dependencies](firefox-internals-map.md#address-navigation-and-tab-handoffs).
 
 ## Managed local WebExtensions (ADR-098, released in 0.20)
 
@@ -295,17 +306,25 @@ properties such as `gBrowser` are rejected. Future public bridge contracts must
 contain ordinary snapshots/events/actions only and remain separate from the
 privileged implementation.
 
-Issue #10 adds `src/firefox/tabs.ts` to the same generated private ESM. One
-controller per boundary reads `gBrowser.openTabs`, keeps native tabs in that
-boundary's opaque registry, and reconciles immutable snapshots after the
-minimal open/close/select/move/pin/unpin/attribute event set. The public object
-contains only primitive snapshots and explicit actions; `WindowShell.sys.mjs`
-passes that object, never the controller or native window, to the frontend.
+`src/firefox/tabs.ts` exposes one controller per window. It reads
+`gBrowser.openTabs`, keeps native references in the window's registry and
+publishes immutable snapshots. Ordinary opens and attribute changes can
+update one row after checking order and selection. Group, split and
+selection changes trigger a full reconciliation. During a synchronous
+multi-tab move the controller waits for the final order before publishing
+the results of intermediate `TabMove` events.
 
-`src/app/tab-state.ts` is a second, unprivileged copy boundary. It validates and
-copies exact snapshot fields into a Svelte-independent reactive adapter, drops
-unknown properties, owns frontend subscriptions, and releases the public bridge
-on unmount. Issue #11 renders that ordinary state as one accessible project-owned
+Firefox owns session restoration. An optional `SSWindowStateBusy` signal
+on the owning window lets the bridge combine a burst of tab events into
+one reconciliation at the next microtask. It reads no session data and
+resumes ordinary event handling without waiting for a completion signal.
+Disposal makes queued work inert.
+
+`src/app/tab-state.ts` validates and copies only approved fields. A
+per-adapter `WeakMap` reuses validated copies when a row and its nested
+records are frozen. Mutable inputs are checked again. The adapter owns
+frontend subscriptions and releases the public bridge on unmount.
+Issue #11 renders that ordinary state as one accessible project-owned
 tab strip. Issue #60 extends the same strip with audio/container/attention
 indicators, middle-click close, middle-click/accel New Tab insertion after the
 current tab, drag and keyboard reorder, and Firefox-owned
@@ -347,16 +366,22 @@ mapping moves intervening rows one slot to expose the landing gap while a
 before/after marker remains at that gap; hit testing uses the pre-transform row
 geometry with scroll compensation so the preview does not feed back into its
 own thresholds. Every terminal path clears the transforms, marker, captured
-geometry, and shared left pointer hold. The existing
-`Ctrl+Shift+ArrowUp/Down` path is exposed through `aria-keyshortcuts`, and one
+geometry, and the configured edge's pointer hold. The existing
+orientation-aware reorder shortcuts are exposed through `aria-keyshortcuts`, and one
 text-only polite output announces successful pointer or keyboard moves.
-ADR-063 extends the terminal drag path without putting an identifier in the OS
-payload: a single ephemeral privileged coordinator retains the active native
-tab, while `DataTransfer` carries only a fixed custom-type marker. Same-window
-drops use `moveTabTo` for sorting and the native group's `addTabs` for a
-single eligible drop on a highlighted heading. At drop time, a same-kind
-target adopts each ordinary tab or whole split once with `adoptTab` or
-`adoptSplitView`. A target window capture listener handles content
+ADR-063 uses one privileged coordinator for the active transfer.
+`DataTransfer` carries only a fixed custom-type marker. Same-window sorting
+uses `moveTabTo`. A group heading can accept a local tab or eligible
+multi-selection through `addTabs`. Holding one ordinary tab over another
+until Firefox's configured delay expires arms group creation on drop.
+Firefox chooses the group color and opens its editor. A quick drop sorts.
+
+Dragging the heading itself moves the complete group. The bridge checks
+its contiguous members before calling `moveTabsBefore` or `moveTabsAfter`.
+Across windows of the same privacy kind, Firefox adopts the group with
+`adoptTabGroup`, preserving split pairs. An ordinary transfer instead
+adopts each tab or whole split once with `adoptTab` or `adoptSplitView`.
+A target window capture listener handles content
 drops before Firefox forwards them to the remote page and previews that append
 position with one fixed-label, packaged-icon tab-shaped row over a real layout
 slot. List drops move the same generic preview to the resolved insertion point;
@@ -369,10 +394,10 @@ transfer. It releases those listeners on completion or target disposal.
 The existing tab subscription delivers the matching opaque drag ID so
 the strip can release its hold and remove the transparent receiver and
 preview. The window that accepted the drop handles its own cleanup.
-An otherwise unconsumed drag delegates to Firefox's `replaceTabWithWindow`.
-ADR-081 first
-requires its valid `dragend` screen point to be at least 16 CSS pixels from
-source `dragstart`; otherwise the existing terminal bridge call is cancelled.
+A missed heading drop cancels the group move. For an eligible unconsumed
+tab drag, Firefox owns detachment through `replaceTabWithWindow` or
+`replaceTabsWithWindow`. ADR-081 first requires a valid `dragend` screen
+point at least 16 CSS pixels from the source `dragstart`.
 That delta is intent evidence only and does not delay the original event route
 or infer a DOM/window target. Composable-layout drag handlers ignore events
 targeted at child widgets, so they cannot cancel a tab's bubbling `dragstart`
@@ -387,15 +412,15 @@ ID and performs the same local cleanup without ending the transfer ahead of the
 target; after the DOM update it releases focus/keyboard holds only when focus
 has actually left that surface.
 ADR-071 keeps multi-select in `gBrowser` and captures the same-pinned native
-set at drag start. ADR-072 makes single and group same-window drops share the
+set at drag start. ADR-072 makes single-tab and multi-selection sorts share the
 same pre-removal insertion-boundary conversion, then compares the complete
 post-move native identity order before consuming the transfer. Non-finite list
 or row geometry cancels the owned target. The first and last 32 CSS pixels of
 the scrollable list are magnetic boundary targets, capped at half the list
 height, while the surrounding owned strip gap and New Tab region clamp to the
-nearest list end. This changes hit testing only: it adds no permanent space,
-payload data, privileged frontend state, edge trigger, or timer, and the
-keyboard reorder path remains available.
+nearest list end. The strip tests group targets against their original
+geometry before snapping. A change of target cancels the pending creation
+timer. Keyboard reordering remains available.
 ADR-073 supersedes ADR-041 only for its single flat scroller. The one owned
 ARIA tablist now presents native-order pinned rows in a conditional labelled,
 height-capped section above a divider, while regular rows fill an independent
@@ -405,7 +430,9 @@ drag hit testing; final moves still use the same opaque-ID bridge and pinned
 boundary rules. The New Tab control remains outside both scrollers. No native
 tab DOM, Firefox scrollbox, bridge field, edge owner, hide timer, or z-index
 system is added.
-Current source and runtime evidence is in
+See the [Firefox 162 group checks](research/firefox-162-tab-groups.md)
+and the [tab performance record](research/firefox-162-tab-performance.md).
+Earlier source and runtime evidence is in
 `docs/research/firefox-153-tabs-bridge.md`,
 `docs/research/firefox-153-tab-strip.md`,
 `docs/research/firefox-153-tab-strip-parity.md`,
@@ -914,8 +941,8 @@ Issue #8 validated the original single Svelte 5 root. Issue #31 keeps the same
 fixed tree-fragment IIFE and one-shot API but mounts four independent roots in
 the ordered edge targets. Issue #13 adds one final address-overlay target/root
 inside the same frame. The privileged runtime supplies ordinary window kind,
-the five owned targets, and narrow lifecycle/data contracts; components receive
-no Firefox handle, `Services`, browsing value, or Firefox-owned DOM node. One
+the five owned targets, and narrow lifecycle/data contracts. Components receive
+only approved browsing fields and no native objects or Firefox-owned nodes. One
 shared framework-independent controller coordinates edge visibility, while
 each root retains independent component ownership. Mount, health, official
 unmount, and fresh-state remount are explicit frontend API operations.
@@ -1021,13 +1048,13 @@ ordinary empty chrome retain the existing drag path. No scroll observer,
 pointer forwarding, hidden scrollbar, or second window-drag controller is
 introduced.
 
-Issue #37 extends that same popup with Firefox-derived permission state and one
-native Urlbar handoff button. The 2026-08-26 presentation places Trust,
-permissions, and native Urlbar access in one compact three-control utility
-strip. Full state remains in accessible names and titles, and active/blocked
-permission indicators remain conditional. Non-actionable applicable-item
-labels are not rendered; bookmark, zoom, translation, extension, and every
-other native action remain available through the complete Urlbar handoff.
+The address popup keeps Trust, permissions and native Urlbar access
+together. Full state remains in accessible names and titles, and sharing
+and blocked-permission indicators remain conditional. ADR-102 adds
+available Firefox commands for bookmarks, tab search, copying the current
+link with tracking parameters stripped and opening a split. Zoom,
+translations and extension actions remain available through the native
+Urlbar handoff.
 ADR-061 adds one bounded-scroll ARIA listbox controlled by the existing input.
 Arrow keys, Home/End, Page Up/Down, Enter, pointer hover, left click, and middle
 click operate only opaque current-query tokens. One polite status output
@@ -1230,14 +1257,25 @@ recovery; ADR-038 collapses every native caption copy at rest and shows
 project-owned window controls on the right of the visible top row. No caption
 node is moved or replaced.
 
-Native focus, an open native sidebar, and explicit Urlbar or original-toolbar
-handoffs set temporary reveal. Fennevia-initiated
+Native focus, an open native sidebar panel, and explicit Urlbar or
+original-toolbar handoffs set temporary reveal. In Firefox's horizontal
+`hide-on-close` mode the sidebar button can show just the launcher.
+`NativeUi.sys.mjs` keeps the same reveal active for an explicit widget
+request while Firefox reports the launcher visible and its container
+is unhidden. An always-present vertical tab strip or a launcher restored
+by Firefox cannot hold the toolbar open on its own. See the
+[sidebar checks](firefox-internals-map.md#sidebar).
+
+Fennevia-initiated
 Trust/permission/Downloads/extensions/application-menu panels that are
 token-listed or re-anchored to a project host do not reveal the navbar.
 ADR-056 extends that placement policy to every non-excluded non-security popup first opened
 against the hidden toolbox: after `popupshown`, NativeUi yields one event-loop
 turn to a more specific feature bridge, then moves the Firefox-owned popup to a
-fixed non-interactive proxy anchor in the project frame. Missing or ineffective
+fixed non-interactive proxy anchor in the project frame. The
+[new-group editor](architecture-decisions.md#adr-103-keep-group-editing-and-split-transfers-in-firefox)
+alone uses this proxy during opening, before Firefox can cancel creation
+because the native tab strip is hidden. Missing or ineffective
 `moveToAnchor()` retains the complete native reveal; a thrown move suspends
 hiding before fail-open. ADR-057 excludes `#notification-popup` from that
 post-open movement. Without eagerly materializing Firefox's lazy owner,

@@ -14,6 +14,7 @@
     group,
     label,
     localeId,
+    onDragStart,
     onEdit,
     onSelect,
     onToggle,
@@ -26,6 +27,7 @@
     group: NonNullable<TabSnapshot["group"]>;
     label: string;
     localeId: FenneviaLocale;
+    onDragStart: (event: DragEvent) => void;
     onEdit: (event: MouseEvent) => void;
     onSelect: (id: string, event: MouseEvent) => void;
     onToggle: (event: MouseEvent) => void;
@@ -111,6 +113,8 @@
         data-fennevia-group-color={group.color}
         data-fennevia-group-drop-target={dropTarget || undefined}
         data-fennevia-tab-group=""
+        draggable={group.canMove === true}
+        ondragstart={group.canMove ? onDragStart : undefined}
         onclick={onToggle}
         oncontextmenucapture={group.canEdit === true && !dragActive
           ? onEdit

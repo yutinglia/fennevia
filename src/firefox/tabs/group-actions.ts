@@ -11,6 +11,7 @@ import {
   isOwnedElement,
   isNativeEventTarget,
   isNativeRecord,
+  tabPopupPosition,
   type NativeRecord,
   type NativeTab,
 } from "./support.ts";
@@ -69,49 +70,6 @@ function groupMember(
   return Array.isArray(members) && members.includes(tab);
 }
 
-function hostPosition(window: NativeRecord, host: unknown) {
-  const frame = getDocumentElementById(window, "fennevia-shell-frame-host");
-  if (
-    !isOwnedElement(host, window.document, "button") ||
-    host.disabled === true ||
-    !isFunction(host.matches) ||
-    !host.matches(
-      'button[data-fennevia-tab-group][data-fennevia-action="toggle-tab-group"]',
-    ) ||
-    !isNativeRecord(frame) ||
-    typeof frame.namespaceURI !== "string" ||
-    host.namespaceURI !== frame.namespaceURI ||
-    !isFunction(frame.contains) ||
-    !frame.contains(host) ||
-    !isFunction(host.getBoundingClientRect) ||
-    !isFunction(host.closest)
-  )
-    return null;
-  const rect = host.getBoundingClientRect();
-  if (
-    !isNativeRecord(rect) ||
-    typeof rect.width !== "number" ||
-    !(rect.width > 0) ||
-    typeof rect.height !== "number" ||
-    !(rect.height > 0)
-  )
-    return null;
-  const edge = host.closest("[data-fennevia-surface-root]");
-  if (!isNativeRecord(edge) || !isFunction(edge.getAttribute)) return null;
-  switch (edge.getAttribute("data-fennevia-edge")) {
-    case "top":
-      return "after_start";
-    case "bottom":
-      return "before_start";
-    case "left":
-      return "end_before";
-    case "right":
-      return "start_before";
-    default:
-      return null;
-  }
-}
-
 export function createTabGroupActions({
   boundary,
   onError,
@@ -156,7 +114,7 @@ export function createTabGroupActions({
     try {
       if (!groupMember(window, tab, group)) throw failure(symbol);
       symbol = "tabs.groupEditor.host";
-      const position = hostPosition(window, host);
+      const position = tabPopupPosition(window, host, "group");
       if (!position) throw failure(symbol);
       symbol = "window.gBrowser.tabGroupMenu.panel";
       const editor = editorFor(window);
@@ -215,7 +173,8 @@ export function createTabGroupActions({
       // The panel is anonymous. Re-anchor while it is showing so NativeUi
       // recognizes the project host without an ID token or a native DOM edit.
       symbol = "window.gBrowser.tabGroupMenu.panel.moveToAnchor";
-      if (hostPosition(window, host) !== position) throw failure(symbol);
+      if (tabPopupPosition(window, host, "group") !== position)
+        throw failure(symbol);
       Reflect.apply(editor.move, panel, [host, position, 0, 0]);
       if (dismiss !== cancel || !ownsEditor() || panel.anchorNode !== host)
         throw failure(symbol);

@@ -82,6 +82,7 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
     document: unknown,
     selected: unknown,
     canEditGroups: () => boolean,
+    canMove: boolean,
   ) {
     let editorAvailable: boolean | undefined;
     const open = new Set(tabs);
@@ -119,6 +120,7 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
           color: group.color,
           collapsed: group.collapsed,
           canAdd: isFunction(group.addTabs),
+          ...(canMove && canToggle ? { canMove: true as const } : {}),
           canEdit: canToggle && editorAvailable,
           canToggle,
           visible,
@@ -161,44 +163,6 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
       );
     }
     return group;
-  }
-
-  function addToGroup(tab: NativeTab, group: NativeRecord) {
-    // Firefox 162 tabgroup.mjs addTabs also accepts foreign and pinned tabs.
-    // This gesture is only for one ordinary tab in the current window.
-    if (
-      !isFunction(group.addTabs) ||
-      tab.ownerDocument !== group.ownerDocument ||
-      tab.group === group ||
-      tab.splitview ||
-      tab.hasAttribute("pinned") ||
-      tab.hasAttribute("multiselected")
-    ) {
-      throw createTabsError(
-        boundary,
-        "FENNEVIA_FIREFOX_TAB_GROUP_STALE",
-        "firefox-tabs-drag",
-        "MozTabbrowserTab.group",
-      );
-    }
-    try {
-      group.addTabs([tab]);
-      if (tab.group === group) return;
-    } catch (cause) {
-      throw createTabsError(
-        boundary,
-        "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
-        "firefox-tabs-drag",
-        "MozTabbrowserTabGroup.addTabs",
-        cause,
-      );
-    }
-    throw createTabsError(
-      boundary,
-      "FENNEVIA_FIREFOX_TAB_GROUP_REJECTED",
-      "firefox-tabs-drag",
-      "MozTabbrowserTabGroup.addTabs",
-    );
   }
 
   function toggleGroup(
@@ -287,7 +251,6 @@ export function createTabOrganization(boundary: FirefoxBridgeBoundary) {
   return {
     project,
     currentGroup,
-    addToGroup,
     toggleGroup,
     unsplit,
     dispose() {

@@ -687,6 +687,7 @@ function createNativeWindow({
   ]);
 
   const unusedWidgetIds = [
+    "history-panelmenu",
     "print-button",
     "save-page-button",
     "find-button",
@@ -2189,6 +2190,57 @@ test("the VPN entry keeps native labels and actions without implying a connectio
   }
 });
 
+test("History can be placed on every edge and delegates to Firefox's own view", async () => {
+  const native = createNativeWindow();
+  const ui = native.window.CustomizableUI;
+  const id = "history-panelmenu";
+  ui.getWidget(id).viewId = "PanelUI-history";
+  native.removeAreaWidget(id);
+  native.targets.delete(id);
+  const pair = createController(native);
+  const widgets = pair.controller.toolbarWidgets;
+  const host = native.addHost();
+  const trigger = { button: 0, stopPropagation() {}, type: "click" };
+  const holds = [];
+  widgets.subscribePopup(({ open }) => holds.push(open));
+  try {
+    for (const zone of ["top", "left", "right", "bottom"]) {
+      const entry = widgets
+        .snapshot()
+        .palette.find((item) => item.icon === "history");
+      assert.equal(entry.label, "History");
+      await widgets.edit({
+        type: "add-node",
+        token: entry.token,
+        revision: pair.controller.snapshot().revision,
+        zone,
+        parentPath: [],
+        index: 0,
+      });
+      const widget = widgets.snapshot().layout[zone][0].widget;
+      assert.equal(widget.disabled, false);
+      assert.equal(await widgets.invoke(widget.handle, host, trigger), true);
+      assert.deepEqual(
+        native.calls.findLast(([name]) => name === "showSubView"),
+        ["showSubView", "PanelUI-history", host, trigger],
+      );
+      assert.equal(await widgets.invoke(widget.handle, host, trigger), true);
+      assert.deepEqual(holds.splice(0), [true, false]);
+      await widgets.edit({
+        type: "reset-layout",
+        revision: pair.controller.snapshot().revision,
+      });
+      assert.equal(ui.getPlacementOfWidget(id), null);
+    }
+    assert.equal(
+      native.calls.some(([name]) => name === "doCommand"),
+      false,
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("built-in invoke re-anchors node panels and settles without one", async () => {
   const native = createNativeWindow();
   const pair = createLegacyNavbarController(native);
@@ -2215,9 +2267,11 @@ test("built-in invoke re-anchors node panels and settles without one", async () 
     const sidebar = topWidgets(snapshot).find(
       (widget) => widget.label === "Sidebar",
     );
-    const pending = pair.controller.toolbarWidgets.invoke(sidebar.handle, host);
-    native.runTimers();
-    assert.equal(await pending, false);
+    // A sidebar has no popup. Escape must work before any timer fires.
+    assert.equal(
+      await pair.controller.toolbarWidgets.invoke(sidebar.handle, host),
+      false,
+    );
     assert.ok(
       native.calls.some(
         ([name, id]) => name === "doCommand" && id === "sidebar-button",

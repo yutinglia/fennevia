@@ -740,6 +740,7 @@ export function createNativeUiController({ window, frame, onError }) {
   let handoffFrame;
   let handoffTimer;
   let handoffPending = false;
+  let launcherHeld = false;
   let focusHeld = false;
   let userInteracted = false;
   let customizationTransition = root.hasAttribute("customizing");
@@ -1072,9 +1073,15 @@ export function createNativeUiController({ window, frame, onError }) {
       (container) => isDescendantOrSelf(container, candidate),
     );
 
-  const isNativeSidebarOpen = () =>
+  const sidebarPanelOpen = () =>
     !sidebarBox.hasAttribute("hidden") ||
     sidebarBox.hasAttribute("sidebar-panel-open");
+  const horizontalLauncher = (sidebar) =>
+    sidebar?.sidebarVerticalTabsEnabled === false &&
+    sidebar.sidebarRevampVisibility === "hide-on-close" &&
+    sidebar.launcherVisible === true &&
+    !targets.sidebarContainer.hasAttribute("hidden");
+  const isNativeSidebarOpen = () => sidebarPanelOpen() || launcherHeld;
 
   const isNativeFocusHeld = () => {
     const focusedCandidates = [
@@ -1241,6 +1248,9 @@ export function createNativeUiController({ window, frame, onError }) {
       return false;
     }
     clearHideTimer();
+    if (launcherHeld && !horizontalLauncher(window.SidebarController)) {
+      launcherHeld = false;
+    }
     const revealed = shouldReveal();
     root.toggleAttribute(REVEALED_ATTRIBUTE, revealed);
     return revealed;
@@ -1432,7 +1442,10 @@ export function createNativeUiController({ window, frame, onError }) {
     focusHeld = false;
     scheduleHide();
   };
-  const onWindowUnload = () => {
+  const onWindowUnload = (event) => {
+    // Unloading a child document (for example Firefox View) must not
+    // disable structural and visibility checks for the browser window.
+    if (event.target !== window && event.target !== document) return;
     windowTearingDown = true;
     clearHideTimer();
     clearStructuralVerificationTimer();
@@ -1452,6 +1465,7 @@ export function createNativeUiController({ window, frame, onError }) {
     if (event.key !== "Escape" || !root.hasAttribute(REVEALED_ATTRIBUTE)) {
       return;
     }
+    launcherHeld = false;
     clearEscapeTimer();
     escapeTimer = window.setTimeout(() => {
       escapeTimer = undefined;
@@ -1697,7 +1711,7 @@ export function createNativeUiController({ window, frame, onError }) {
     register(document, "focusin", onFocusIn);
     register(document, "focusout", onFocusOut);
     register(window, "blur", onWindowBlur);
-    register(window, "unload", onWindowUnload);
+    register(window, "unload", onWindowUnload, { capture: false });
     register(window, "keydown", onKeyDown);
     register(document, "mousedown", markUserInteracted);
     for (const type of [
@@ -1994,6 +2008,32 @@ export function createNativeUiController({ window, frame, onError }) {
 
     setChromeBackground,
     setCompactWindow,
+
+    async activateSidebar(activate) {
+      if (disposed || failed) return;
+      const sidebar = window.SidebarController;
+      // Firefox may remember an open launcher across startup or a switch
+      // from vertical tabs. Only an explicit request may reveal it here.
+      if (
+        horizontalLauncher(sidebar) &&
+        !sidebarPanelOpen() &&
+        !root.hasAttribute(REVEALED_ATTRIBUTE)
+      ) {
+        launcherHeld = true;
+        reconcile();
+        return;
+      }
+      const opening =
+        sidebar?.launcherVisible === false &&
+        sidebar.sidebarVerticalTabsEnabled === false &&
+        sidebar.sidebarRevampVisibility === "hide-on-close";
+      activate();
+      if (!opening || typeof sidebar.waitUntilStable !== "function") return;
+      await sidebar.waitUntilStable();
+      if (disposed || failed || window.SidebarController !== sidebar) return;
+      launcherHeld = horizontalLauncher(sidebar);
+      reconcile();
+    },
 
     revealForToolbar() {
       return revealForNativeHandoff({

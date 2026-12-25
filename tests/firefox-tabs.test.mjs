@@ -872,6 +872,34 @@ test("native rejection of group or split changes preserves the existing snapshot
   }
 });
 
+test("one native restore burst publishes one ordered snapshot and cannot outlive disposal", async () => {
+  const native = createNativeWindow();
+  Object.assign(native.window, createEventTarget(), { queueMicrotask });
+  const pair = createController(native);
+  const events = [];
+  try {
+    pair.controller.tabs.subscribe((event) => events.push(event));
+    native.window.dispatch("SSWindowStateBusy", native.window);
+    for (let i = 0; i < 20; i++)
+      native.gBrowser.addTrustedTab("about:blank", { inBackground: true });
+    assert.equal(events.length, 0);
+    await Promise.resolve();
+    assert.equal(events.length, 1);
+    assert.equal(events[0].tabs.length, 22);
+    native.window.dispatch("SSWindowStateBusy", {});
+    native.gBrowser.addTrustedTab("about:blank", { inBackground: true });
+    assert.equal(events.length, 2);
+    native.window.dispatch("SSWindowStateBusy", native.window);
+    native.gBrowser.addTrustedTab("about:blank", { inBackground: true });
+    pair.controller.dispose();
+    await Promise.resolve();
+    assert.equal(events.length, 2);
+    assert.equal(native.window.listenerCount(), 0);
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("native events synchronize title, favicon fallback, loading, selection, pinning, and order", () => {
   const native = createNativeWindow();
   const pair = createController(native);
@@ -918,6 +946,88 @@ test("native events synchronize title, favicon fallback, loading, selection, pin
         (event) => event.type === "snapshot" && Object.isFrozen(event.tabs),
       ),
     );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("plain opens and attribute changes read only the affected row and keep other snapshots stable", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const [first, second] = tabs.snapshot();
+    const original = native.tabs[0].getAttribute;
+    let unrelatedReads = 0;
+    native.tabs[0].getAttribute = function (name) {
+      unrelatedReads++;
+      return original.call(this, name);
+    };
+    const revisions = [];
+    tabs.subscribe((event) => revisions.push(event.revision));
+    native.gBrowser.updateAttribute(native.tabs[1], "busy", "true");
+    const changed = tabs.snapshot();
+    assert.strictEqual(changed[0], first);
+    assert.notStrictEqual(changed[1], second);
+    assert.equal(changed[1].loading, true);
+    native.gBrowser.updateAttribute(native.tabs[1], "busy", "true");
+    assert.strictEqual(tabs.snapshot(), changed);
+    for (let i = 0; i < 20; i++)
+      native.gBrowser.addTrustedTab("about:newtab", { inBackground: true });
+    assert.equal(unrelatedReads, 0);
+    assert.equal(revisions.length, 21);
+    assert.equal(tabs.snapshot().length, 22);
+    assert.strictEqual(tabs.snapshot()[1], changed[1]);
+    assert.ok(Object.isFrozen(tabs.snapshot()));
+    assert.ok(tabs.snapshot().every(Object.isFrozen));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("closing and reordering reuse unchanged rows at their new indices", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const last = native.gBrowser.addTrustedTab("about:newtab", {
+      inBackground: true,
+    });
+    const [first, second, third] = tabs.snapshot();
+    native.gBrowser.moveNativeTab(last, 1);
+    assert.strictEqual(tabs.snapshot()[2], second);
+    assert.strictEqual(tabs.snapshot()[1], third);
+    native.gBrowser.removeTab(last, { animate: false });
+    assert.strictEqual(tabs.snapshot()[0], first);
+    assert.strictEqual(tabs.snapshot()[1], second);
+    assert.equal(tabs.snapshot().length, 2);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("an attribute event falls back to full reconciliation on reorder, selection or split changes", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const tabs = pair.controller.tabs;
+  try {
+    const [first, second] = tabs.snapshot();
+    native.tabs.reverse();
+    native.gBrowser.updateAttribute(native.tabs[1], "busy", "true");
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.id),
+      [second.id, first.id],
+    );
+    native.tabs[0].setAttribute("multiselected", "true");
+    native.gBrowser.updateAttribute(native.tabs[1], "multiselected", "true");
+    assert.ok(tabs.snapshot().every((tab) => tab.multiselected));
+    const { split } = organizeTabs(native);
+    native.gBrowser.updateAttribute(native.tabs[1], "attention", "true");
+    assert.ok(tabs.snapshot().every((tab) => tab.split && tab.group));
+    split.unsplitTabs();
+    for (const tab of native.tabs) tab.group = null;
+    native.gBrowser.updateAttribute(native.tabs[1], "attention", undefined);
+    assert.ok(tabs.snapshot().every((tab) => !tab.split && !tab.group));
   } finally {
     disposePair(pair);
   }

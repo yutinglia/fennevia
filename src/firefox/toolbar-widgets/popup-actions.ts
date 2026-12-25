@@ -52,6 +52,7 @@ export type ToolbarWidgetPopupActions = Readonly<{
 }>;
 
 export function createToolbarWidgetPopupActions({
+  activateSidebar,
   boundary,
   getWindowOrNull,
   isDisposed,
@@ -61,6 +62,7 @@ export function createToolbarWidgetPopupActions({
   requireProjectHost,
   requireWindow,
 }: Readonly<{
+  activateSidebar?: (activate: () => void) => Promise<void>;
   boundary: FirefoxBridgeBoundary;
   getWindowOrNull: () => NativeRecord | null;
   isDisposed: () => boolean;
@@ -812,11 +814,21 @@ export function createToolbarWidgetPopupActions({
         );
       }
 
-      const settled = waitForNodePanel(handle, resolvedHost, node);
+      // These commands toggle a sidebar or select a tab. Neither opens a
+      // panel, so waiting for popupshown would block immediate Escape.
+      const direct =
+        widgetId === "sidebar-button" || widgetId === "firefox-view-button";
+      const settled = direct
+        ? false
+        : waitForNodePanel(handle, resolvedHost, node);
       try {
-        activateNode(node);
+        if (widgetId === "sidebar-button" && activateSidebar) {
+          await activateSidebar(() => activateNode(node));
+        } else {
+          activateNode(node);
+        }
       } catch (error) {
-        clearPendingNodeInvoke(false);
+        if (!direct) clearPendingNodeInvoke(false);
         if (isFirefoxBridgeError(error)) {
           throw error;
         }

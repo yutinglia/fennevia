@@ -1417,6 +1417,7 @@ const mountProductionShell = ({
       // Toolbar widget mirroring is an optional capability (ADR-044): a
       // creation failure must not block shell activation or native fallback.
       toolbarWidgetsBridge = createFirefoxToolbarWidgetsBridge({
+        activateSidebar: nativeUi.activateSidebar,
         boundary: bridge,
         frame,
         onFatalError: requestFallback,

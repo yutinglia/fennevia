@@ -4624,3 +4624,29 @@ Resolve native split membership at the instant a same-kind destination
 accepts a drop. The destination receives its own handles after Firefox
 moves each pair. This preserves ADR-063's normal/private separation and
 fixed drag marker, without a second transfer registry or a session store.
+
+## ADR-104: Delegate previews and group moves to Firefox
+
+Accepted 2026-12-26. The owner approved the bounded measurements and
+native operations in [§§6–7](security-and-privacy.md#64-test-only-resource-evidence).
+This extends ADR-063 and supersedes ADR-103's single-tab heading limit.
+
+Use Firefox's preview panel only for a live normal-window tab while its
+project button owns hover or visible keyboard focus. Respect the browser
+settings and retain text as the fallback. History and Recently Closed
+Tabs use the existing Firefox widget. Fennevia needs neither an image
+cache nor a second history or session model.
+
+Accept a locally validated selection in the centre of a group heading.
+Dropping one eligible tab on another after Firefox's dwell delay requests
+the native creation editor. A heading drag moves a single native group
+to a boundary between units. Preserve native split pairs and use the
+existing drag coordinator. Resolve group ownership and membership again
+at drop. Other windows see only the generic placeholder. A missed drop
+or a dissolved group never detaches the representative tab.
+
+Reuse unchanged immutable tab rows. Coalesce synchronous move notifications
+within a selection move and restore notifications within one microtask.
+An absent ready event cannot leave the strip waiting. Keep the complete
+list for focus and drag geometry pending evidence for a more complex
+layout. See the [measurements and tradeoffs](research/firefox-162-tab-performance.md).

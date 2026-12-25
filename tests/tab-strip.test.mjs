@@ -734,11 +734,11 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /let pinnedTabEntries = \$derived\([\s\S]*?filter\(\(\{ tab \}\) => tab\.pinned\)/u,
+    /const pinnedTabEntries = \$derived\([\s\S]*?filter\(\(tab\) => tab\.pinned\)/u,
   );
   assert.match(
     tabSource,
-    /let regularTabEntries = \$derived\([\s\S]*?filter\(\(\{ tab \}\) => !tab\.pinned\)/u,
+    /const regularTabEntries = \$derived\([\s\S]*?filter\(\(tab\) => !tab\.pinned\)/u,
   );
   assert.match(
     tabSource,
@@ -750,11 +750,11 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /data-fennevia-tab-partition="pinned"[\s\S]*?\{#each pinnedTabEntries as entry \(entry\.tab\.id\)\}/u,
+    /data-fennevia-tab-partition="pinned"[\s\S]*?\{#each pinnedTabEntries as tab, index \(tab\.id\)\}/u,
   );
   assert.match(
     tabSource,
-    /data-fennevia-tab-partition-divider=""[\s\S]*?data-fennevia-tab-partition="regular"[\s\S]*?\{#each regularTabEntries as entry \(entry\.tab\.id\)\}/u,
+    /data-fennevia-tab-partition-divider=""[\s\S]*?data-fennevia-tab-partition="regular"[\s\S]*?\{#each regularTabEntries as tab, index \(tab\.id\)\}/u,
   );
   assert.match(source, /role="tab"/u);
   assert.match(
@@ -808,7 +808,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     source,
-    /data-fennevia-just-opened=\{highlightedTabIds\.includes\(tab\.id\)\}/u,
+    /data-fennevia-just-opened=\{highlightedTabIds\.has\(tab\.id\)\}/u,
   );
   assert.match(
     source,
@@ -989,7 +989,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(tabSource, /tab\.id === draggingTabId/u);
   assert.match(
     tabSource,
-    /data-fennevia-drag-shift=\{dragShift\(tab, index\)\}/u,
+    /const shift = \$derived\(dragShift\(tab, index\)\)[\s\S]*?data-fennevia-drag-shift=\{shift\}/u,
   );
   assert.match(
     tabSource,
@@ -1051,7 +1051,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.doesNotMatch(tabSource, /void tick\(\)\.then/u);
   assert.match(
     tabSource,
-    /props\.tabs\.subscribe[\s\S]*?sourceDragId !== null[\s\S]*?isDraggedTabMissing\(nextState\.tabs, draggingTabId\)[\s\S]*?if \(sourceTabLeftWindow\) \{\s*clearTabDrag\(\);\s*reportAsyncError\(tick\(\)\.then\(releaseSurfaceFocus\)\);/u,
+    /props\.tabs\.subscribe[\s\S]*?sourceDragId !== null[\s\S]*?isDraggedTabMissing\(nextState\.tabs, draggingTabId\)[\s\S]*?if \(sourceDragInvalid\) \{\s*clearTabDrag\(\);\s*reportAsyncError\(tick\(\)\.then\(releaseSurfaceFocus\)\);/u,
   );
   assert.match(source, /\{@attach fromAction\(manageTabDragWindow\)\}/u);
   assert.match(source, /holdExternalDrag\(drag\)/u);
