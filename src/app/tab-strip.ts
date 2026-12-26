@@ -519,35 +519,29 @@ export function resolveTabDropPreview(
   ) {
     return null;
   }
-  let markerIndex = targetIndex;
-  let position: "after" | "before" =
-    targetIndex < draggingIndex ? "before" : "after";
-  const marker = tabs[markerIndex];
-  if (marker && movingIds.has(marker.id)) {
-    let remainingAfter = markerIndex + 1;
-    while (
-      remainingAfter < tabs.length &&
-      movingIds.has(tabs[remainingAfter].id)
-    )
-      remainingAfter++;
-    if (remainingAfter < tabs.length) {
-      markerIndex = remainingAfter;
-      position = "before";
-    } else {
-      for (let index = markerIndex; index >= 0; index -= 1) {
-        const tab = tabs[index];
-        if (tab && !movingIds.has(tab.id)) {
-          markerIndex = index;
-          position = "after";
-          break;
-        }
-      }
-    }
+  const marker = tabs[targetIndex];
+  if (!marker || marker.pinned !== tabs[draggingIndex]?.pinned) return null;
+  if (!movingIds.has(marker.id)) {
+    return Object.freeze({
+      index: targetIndex,
+      position: targetIndex < draggingIndex ? "before" : "after",
+    });
   }
-  return Object.freeze({
-    index: markerIndex,
-    position,
-  });
+  // Collapsed drag members have no row. Anchor the marker to a stationary
+  // neighbour in the same independently scrolling partition.
+  const neighbor = (step: 1 | -1): TabDropPreview => {
+    for (let i = targetIndex + step; i >= 0 && i < tabs.length; i += step) {
+      const tab = tabs[i];
+      if (tab.pinned !== marker.pinned) break;
+      if (!movingIds.has(tab.id))
+        return Object.freeze({
+          index: i,
+          position: step === 1 ? "before" : "after",
+        });
+    }
+    return null;
+  };
+  return neighbor(1) ?? neighbor(-1);
 }
 
 export function resolveTabDragShift(

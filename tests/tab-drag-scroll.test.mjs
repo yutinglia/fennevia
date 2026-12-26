@@ -226,6 +226,30 @@ test("subpixel fine scrolling accumulates and clamps at the end", () => {
   f.scroller.stop();
 });
 
+test("repeated dragovers preserve fine scrolling at both edges", () => {
+  for (const hz of [60, 120]) {
+    for (const clientY of [30, 470]) {
+      const point = { clientX: 250, clientY };
+      const stationary = fixture();
+      const repeated = fixture();
+      stationary.update(point);
+      for (let i = 0; i <= hz; i++) {
+        repeated.update(point);
+        stationary.frame(1000 / hz);
+        repeated.frame(1000 / hz);
+      }
+      const distance = repeated.partition.scrollTop - 1000;
+      assert.equal(Math.sign(distance), clientY < 250 ? -1 : 1);
+      assert.equal(
+        repeated.partition.scrollTop,
+        stationary.partition.scrollTop,
+      );
+      stationary.scroller.stop();
+      repeated.scroller.stop();
+    }
+  }
+});
+
 test("horizontal drag and partition switching use separate positions and reset acceleration", () => {
   const f = fixture();
   f.update({ clientX: 499, clientY: 250 }, { horizontal: true });

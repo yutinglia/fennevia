@@ -86,11 +86,16 @@ export async function runTabDragScrollProbe(client) {
         for (let i = 0; i < 20; i++) send(partition, 'dragover', x, y);
         await wait(100);
         check(partition.scrollTop < 40, 'FENNEVIA_TAB_SCROLL_NATIVE_SPEED_STACKED');
-        const marker = () => root.querySelector('.fennevia-tab-strip__drop-indicator')?.getAttribute('style');
+        const marker = () => {
+          const rect = root.querySelector('.fennevia-tab-strip__drop-indicator')?.getBoundingClientRect();
+          check(rect && rect.left < x && rect.right > x && rect.top >= bounds.top && rect.top <= bounds.bottom + 1,
+            'FENNEVIA_TAB_SCROLL_MARKER_OUTSIDE_LIST');
+          return rect.top;
+        };
         const initialMarker = marker();
         const early = partition.scrollTop;
         await waitFor(() => partition.scrollTop - early > partition.clientHeight * 0.5, 'FENNEVIA_TAB_SCROLL_LONG_LIST_TOO_SLOW');
-        check(marker() !== initialMarker, 'FENNEVIA_TAB_SCROLL_MARKER_STALE');
+        await waitFor(() => marker() !== initialMarker, 'FENNEVIA_TAB_SCROLL_MARKER_STALE');
         check(pinned.scrollTop === pinnedPosition, 'FENNEVIA_TAB_SCROLL_PINNED_MOVED');
         send(partition, 'dragover', x, bounds.top + bounds.height / 2);
         await wait(40);

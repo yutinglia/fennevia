@@ -132,8 +132,6 @@ export function mountShellApp({
   }
 
   let disposed = false;
-  let environmentObserver: MutationObserver | undefined;
-  let listenersRegistered = false;
   let windowDragCandidate:
     | Readonly<{ edge: EdgeName | null; position: WindowDragPosition }>
     | undefined;
@@ -156,7 +154,7 @@ export function mountShellApp({
   };
   let tabContextMenuEdge: EdgeName | null = null;
   const components: MountedComponent[] = [];
-  const controllerSubscriptions: Array<() => boolean> = [];
+  const controllerSubscriptions: Array<() => void> = [];
   const scheduler = Object.freeze({
     clearTimeout(handle: unknown) {
       view.clearTimeout(handle as number);
@@ -379,28 +377,23 @@ export function mountShellApp({
     releaseWindowPointer();
   };
 
-  const removeDomListeners = (): void => {
-    if (!listenersRegistered) {
-      return;
-    }
-    listenersRegistered = false;
-    view.removeEventListener(WINDOW_DRAG_START_EVENT, beginWindowDrag);
-    view.removeEventListener("keydown", onKeyDown, KEYBOARD_LISTENER_OPTIONS);
-    view.removeEventListener("mouseup", releaseWindowDrag);
-    view.removeEventListener("pointerout", onPointerOut);
-    view.removeEventListener("pointercancel", cancelWindowDrag);
-    view.removeEventListener("pointerup", releaseWindowDrag);
-    view.removeEventListener("blur", releaseWindowInteraction);
-    frame.removeEventListener("focusin", surfaceFocus.onFrameFocusIn);
+  type ShellEvents = WindowEventMap & { [WINDOW_DRAG_START_EVENT]: Event };
+  const listen = <K extends keyof ShellEvents>(
+    target: EventTarget,
+    type: K,
+    handler: (event: ShellEvents[K]) => void,
+    options?: AddEventListenerOptions,
+  ): void => {
+    const listener = handler as EventListener;
+    // Registration may fail after attaching the listener.
+    controllerSubscriptions.push(() =>
+      target.removeEventListener(type, listener, options),
+    );
+    target.addEventListener(type, listener, options);
   };
 
   const disposeMountedState = (): unknown => {
     let firstError: unknown;
-    environmentObserver?.disconnect();
-    environmentObserver = undefined;
-    removeDomListeners();
-    clearCustomizeStyle(frame);
-    frame.removeAttribute(FRAME_READY_ATTRIBUTE);
     for (const unsubscribe of controllerSubscriptions.splice(0).reverse()) {
       try {
         unsubscribe();
@@ -408,6 +401,8 @@ export function mountShellApp({
         firstError ??= error;
       }
     }
+    clearCustomizeStyle(frame);
+    frame.removeAttribute(FRAME_READY_ATTRIBUTE);
     for (const mounted of components.splice(0).reverse()) {
       let unmountResult: Promise<void> | undefined;
       try {
@@ -674,14 +669,8 @@ export function mountShellApp({
           }
         };
         for (const query of mediaQueries) {
-          query.addEventListener("change", onMediaChange);
+          listen(query, "change", onMediaChange);
         }
-        controllerSubscriptions.push(() => {
-          for (const query of mediaQueries) {
-            query.removeEventListener("change", onMediaChange);
-          }
-          return true;
-        });
       }
     }
     for (const edge of edgeNames) {
@@ -767,26 +756,26 @@ export function mountShellApp({
     overlayTarget.setAttribute(MOUNT_STATUS_ATTRIBUTE, "mounted");
     flushSync();
 
-    environmentObserver = new MutationObserverConstructor(() => {
+    const environmentObserver = new MutationObserverConstructor(() => {
       try {
         syncEnvironment();
       } catch (error) {
         onFatalError(error);
       }
     });
+    controllerSubscriptions.push(() => environmentObserver.disconnect());
     environmentObserver.observe(frame, {
       attributes: true,
       attributeFilter: [FRAME_ENVIRONMENT_ATTRIBUTE],
     });
-    view.addEventListener(WINDOW_DRAG_START_EVENT, beginWindowDrag);
-    view.addEventListener("keydown", onKeyDown, KEYBOARD_LISTENER_OPTIONS);
-    view.addEventListener("mouseup", releaseWindowDrag);
-    view.addEventListener("pointerout", onPointerOut);
-    view.addEventListener("pointercancel", cancelWindowDrag);
-    view.addEventListener("pointerup", releaseWindowDrag);
-    view.addEventListener("blur", releaseWindowInteraction);
-    frame.addEventListener("focusin", surfaceFocus.onFrameFocusIn);
-    listenersRegistered = true;
+    listen(view, WINDOW_DRAG_START_EVENT, beginWindowDrag);
+    listen(view, "keydown", onKeyDown, KEYBOARD_LISTENER_OPTIONS);
+    listen(view, "mouseup", releaseWindowDrag);
+    listen(view, "pointerout", onPointerOut);
+    listen(view, "pointercancel", cancelWindowDrag);
+    listen(view, "pointerup", releaseWindowDrag);
+    listen(view, "blur", releaseWindowInteraction);
+    listen(frame, "focusin", surfaceFocus.onFrameFocusIn);
     frame.style.setProperty("--fennevia-edge-inset", `${edgeInsetCssPixels}px`);
     frame.setAttribute(FRAME_READY_ATTRIBUTE, "");
 

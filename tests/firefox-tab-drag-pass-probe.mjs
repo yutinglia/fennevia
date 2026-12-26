@@ -173,6 +173,23 @@ export async function runTabDragPassProbe(client, originalHandle) {
           check(gBrowser.openTabs.length === sourceCount && tabs.openTabs.length === 2 &&
             tabs.openTabs[0] === original && tabs.openTabs[1] === added && tabs.selectedTab === original,
             'FENNEVIA_TAB_PASS_UNEXPECTED_MOVE');
+          // Closing the source tab can remove the drag handle before either
+          // window sees dragend. The target must still accept the next click.
+          const closing = gBrowser.addTrustedTab('about:blank', { skipAnimation: true });
+          try {
+            await until(() => rows(window)?.length === sourceCount + 1, 'FENNEVIA_TAB_PASS_CLOSE_FIXTURE');
+            await reveal(window);
+            await begin(window, rows(window)[gBrowser.openTabs.indexOf(closing)]);
+            send(content, 'dragover', { x: 400, y: 300 });
+            await until(() => receiver(target), 'FENNEVIA_TAB_PASS_CLOSE_PREVIEW');
+            gBrowser.removeTab(closing, { animate: false, skipSessionStore: true });
+            source = transfer = null;
+            await until(() => cleared(window) && cleared(target), 'FENNEVIA_TAB_PASS_CLOSE_STUCK');
+          } finally {
+            if (gBrowser.openTabs.includes(closing)) {
+              gBrowser.removeTab(closing, { animate: false, skipSessionStore: true });
+            }
+          }
           await reveal(target);
           const [first, second] = rows(target);
           const { x, y } = point(second);
@@ -236,7 +253,7 @@ export async function runTabDragPassProbe(client, originalHandle) {
           group = tabs.addTabGroup([fixtures[1], fixtures[2]], { label: 'Fennevia test', color: 'blue' });
           await previewGroup(true);
           await previewGroup(false);
-          return { preview: true, cleared: true, selection: true, reordered: true,
+          return { preview: true, cleared: true, sourceClosed: true, selection: true, reordered: true,
             splitReordered: true, multiSplitCancelled: true, foldedGroupPreview: true, expandedGroupPreview: true };
         } finally {
           try {
@@ -259,6 +276,7 @@ export async function runTabDragPassProbe(client, originalHandle) {
     assert.deepEqual(evidence, {
       preview: true,
       cleared: true,
+      sourceClosed: true,
       selection: true,
       reordered: true,
       splitReordered: true,

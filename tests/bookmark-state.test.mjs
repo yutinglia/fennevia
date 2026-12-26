@@ -251,6 +251,97 @@ test("initial-page failure rejects readiness instead of health-gating stale UI",
   }
 });
 
+for (const phase of ["roots", "first page"]) {
+  test(`Places changes while loading ${phase} refresh the initial page once after startup`, async () => {
+    const native = createBridge();
+    const delayed = Promise.withResolvers();
+    const id = "root-toolbar";
+    const firstPage = await native.bridge.children(id);
+    let reads = 0;
+    const adapter = createBrowserBookmarksStateAdapter({
+      ...native.bridge,
+      children(parentId, options) {
+        if (++reads === 1) return delayed.promise;
+        return native.bridge.children(parentId, options);
+      },
+    });
+    try {
+      if (phase === "first page") await settle();
+      native.children.set(id, [bookmark("bookmark-new", "New")]);
+      native.dispatch([], "all");
+      native.dispatch(["root-menu"]);
+      await settle();
+      assert.equal(reads, 1);
+      delayed.resolve(firstPage);
+      await adapter.ready();
+      await settle();
+      assert.equal(reads, 2);
+      assert.equal(adapter.snapshot().phase, "ready");
+      assert.equal(adapter.snapshot().branches[id].items[0].id, "bookmark-new");
+    } finally {
+      adapter.dispose();
+    }
+  });
+}
+
+test("disposing during startup cancels a queued Places refresh", async () => {
+  const native = createBridge();
+  const delayed = Promise.withResolvers();
+  const adapter = createBrowserBookmarksStateAdapter({
+    ...native.bridge,
+    children: () => delayed.promise,
+  });
+  const ready = adapter.ready();
+  await settle();
+  native.dispatch([], "all");
+  adapter.dispose();
+  delayed.resolve(await native.bridge.children("root-toolbar"));
+  await ready;
+  await settle();
+  assert.equal(adapter.status().phase, "disposed");
+  assert.equal(adapter.status().branchCount, 0);
+  assert.equal(native.calls.filter(([action]) => action === "roots").length, 1);
+});
+
+for (const phase of ["stale", "error"]) {
+  test(`parent page in ${phase} state discards expanded descendants and ignores their late replies`, async () => {
+    const native = createBridge();
+    const root = "root-toolbar";
+    const child = "folder-child";
+    native.children.set("folder-news", [folder(child, "Child")]);
+    native.children.set(child, [bookmark("bookmark-late", "Late")]);
+    const delayed = Promise.withResolvers();
+    const adapter = createBrowserBookmarksStateAdapter({
+      ...native.bridge,
+      children(parentId, options) {
+        if (parentId === child) return delayed.promise;
+        if (phase === "error" && !native.children.has(parentId))
+          throw new Error("injected read failure");
+        return native.bridge.children(parentId, options);
+      },
+    });
+    try {
+      await adapter.ready();
+      await adapter.toggleFolder("folder-news");
+      const pendingChild = adapter.toggleFolder(child);
+      assert.equal(adapter.status().expandedFolderCount, 2);
+      native.children.delete(root);
+      assert.equal(await adapter.retry(root), false);
+      assert.equal(adapter.snapshot().branches[root].phase, phase);
+      assert.deepEqual(adapter.snapshot().expandedFolderIds, []);
+      assert.deepEqual(Object.keys(adapter.snapshot().branches), [root]);
+      native.children.set(root, []);
+      assert.equal(await adapter.retry(root), true);
+      const current = adapter.snapshot();
+      delayed.resolve(await native.bridge.children(child));
+      await pendingChild;
+      assert.equal(adapter.snapshot(), current);
+    } finally {
+      adapter.dispose();
+    }
+  });
+}
+
 test("folders load lazily, flatten with depth, and discard descendants on collapse", async () => {
   const native = createBridge();
   const adapter = createBrowserBookmarksStateAdapter(native.bridge);

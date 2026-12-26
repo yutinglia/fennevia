@@ -731,12 +731,16 @@ test("the component uses semantic sibling controls and property-safe rendering o
     readShellStyles(projectRoot),
   ]);
   const tabHelpers = await Promise.all(
-    ["tab-focus.ts", "tab-drag-geometry.ts", "tab-drag-autoscroll.ts"].map(
-      (file) =>
-        readFile(
-          new URL(`../src/shell/features/tabs/${file}`, import.meta.url),
-          "utf8",
-        ),
+    [
+      "tab-focus.ts",
+      "tab-drag-geometry.ts",
+      "tab-drag-autoscroll.ts",
+      "tab-drag-window.ts",
+    ].map((file) =>
+      readFile(
+        new URL(`../src/shell/features/tabs/${file}`, import.meta.url),
+        "utf8",
+      ),
     ),
   );
   const source = [frameSource, tabSource, navigationSource, ...tabHelpers].join(
@@ -787,11 +791,10 @@ test("the component uses semantic sibling controls and property-safe rendering o
     source,
     /\{@attach fromAction\(setFaviconSource, \(\) => tab\.faviconUrl\)\}/u,
   );
-  assert.match(source, /node\.hidden = true;[\s\S]*?node\.src = nextSource/u);
-  assert.match(source, /node\.onload = \(\) => \{\s*node\.hidden = false;/u);
-  assert.match(source, /node\.src = nextSource/u);
-  assert.match(source, /node\.onload = null/u);
-  assert.match(source, /node\.onerror = null/u);
+  assert.match(
+    tabSource,
+    /import \{ setFaviconSource \} from "\.\.\/\.\.\/runtime\/favicon"/u,
+  );
   assert.doesNotMatch(source, /src=\{tab\.faviconUrl\}|onerror=\{/u);
   assert.match(source, /onfocusin=\{handleRootFocusIn\}/u);
   assert.match(source, /timer\.view\.clearTimeout\(timer\.id\)/u);
@@ -943,7 +946,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(source, /transfer\.setDragImage/u);
   assert.match(tabSource, /transfer\.clearData\(\)/u);
   assert.match(tabSource, /transfer\.setData\(TAB_DRAG_MIME_TYPE, "1"\)/u);
-  assert.doesNotMatch(tabSource, /setData\("text\/plain"|getData\(/u);
+  assert.doesNotMatch(source, /setData\("text\/plain"|getData\(/u);
   assert.match(tabSource, /props\.tabs\.beginDrag/u);
   assert.match(tabSource, /props\.tabs\.inspectDrag/u);
   assert.match(tabSource, /props\.tabs\.dropDrag/u);
@@ -955,10 +958,6 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(
     tabSource,
     /const readDragScreenPoint[\s\S]*?Number\.isFinite\(event\.screenX\)[\s\S]*?Number\.isFinite\(event\.screenY\)/u,
-  );
-  assert.doesNotMatch(
-    tabSource,
-    /handleWindowDrop[\s\S]*?isInsideProjectFrame\(event\)[\s\S]*?ownedDragId = sourceDragId[\s\S]*?tick\(\)\.then[\s\S]*?sourceDragId === ownedDragId[\s\S]*?endSourceDrag\(undefined, true\)/u,
   );
   assert.match(
     composableLayoutSource,
@@ -1023,7 +1022,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   assert.match(source, /style:transform/u);
   assert.match(source, /resolveTabDragShift/u);
   assert.match(source, /resolveExternalTabDragShift/u);
-  assert.match(source, /data-fennevia-drop-preview/u);
+  assert.equal(tabSource.match(/data-fennevia-drop-preview=/gu)?.length, 1);
   assert.match(
     tabSource,
     /\{#if externalDrag\?\.pinned === true && dragTargetIndex !== null\}[\s\S]*?data-fennevia-external-drop-slot="pinned"[\s\S]*?\{\/if\}/u,
@@ -1064,7 +1063,7 @@ test("the component uses semantic sibling controls and property-safe rendering o
   );
   assert.match(
     tabSource,
-    /const updateTabDropAtPointer = \(event: DragEvent, list: HTMLElement\) => \{[\s\S]*?setDragHold\(true\);[\s\S]*?holdExternalDrag\(drag\);/u,
+    /const updateTabDropAtPointer = [\s\S]*?if \(!holdExternalDrag\(drag\)\) setDragHold\(true\);/u,
   );
   assert.match(source, /data-fennevia-tab-drop-zone=""/u);
   assert.match(source, /ondragover=\{handleTabDropZoneDragOver\}/u);
@@ -1075,32 +1074,13 @@ test("the component uses semantic sibling controls and property-safe rendering o
     /props\.tabs\.subscribe[\s\S]*?sourceDragId !== null[\s\S]*?isDraggedTabMissing\(nextState\.tabs, draggingTabId\)[\s\S]*?if \(sourceDragInvalid\) \{\s*clearTabDrag\(\);\s*reportAsyncError\(tick\(\)\.then\(releaseSurfaceFocus\)\);/u,
   );
   assert.match(source, /\{@attach fromAction\(manageTabDragWindow\)\}/u);
-  assert.match(source, /holdExternalDrag\(drag\)/u);
-  assert.match(source, /const previewExternalDragAtEnd/u);
-  assert.match(
-    tabSource,
-    /handleWindowDragEnter[\s\S]*?!isInsideProjectFrame\(event\)[\s\S]*?previewExternalDragAtEnd\(drag\)/u,
-  );
-  assert.match(
-    tabSource,
-    /handleWindowDragOver[\s\S]*?isInsideProjectFrame\(event\)[\s\S]*?isInsideTabDropZone\(event\)[\s\S]*?setDragHold\(true\)[\s\S]*?clearDropTarget\(\)[\s\S]*?previewExternalDragAtEnd\(drag\)/u,
-  );
-  assert.match(
-    tabSource,
-    /handleWindowDragLeave = \(event: DragEvent\)[\s\S]*?event\.relatedTarget !== null[\s\S]*?clearTabDrag\(\)/u,
-  );
+  assert.match(tabSource, /attachTabDragWindow\(node,/u);
+  assert.match(tabSource, /holdExternalDrag\(drag\)/u);
+  assert.match(tabSource, /previewExternalDragAtEnd\(drag\)/u);
   assert.doesNotMatch(source, /targetWindowDragDepth/u);
-  assert.match(source, /view\.addEventListener\("dragenter"[\s\S]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragenter"[\s\S]*true\)/u);
-  assert.match(source, /view\.addEventListener\("dragleave"[\s\S]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragleave"[\s\S]*true\)/u);
   assert.match(source, /dataTransfer[\s\S]*mozUserCancelled/u);
-  assert.match(source, /view\.addEventListener\("dragend"[\s\S]*true\)/u);
-  assert.match(source, /view\.removeEventListener\("dragend"[\s\S]*true\)/u);
   assert.match(source, /#fennevia-shell-frame-host/u);
   assert.match(source, /class="fennevia-tab-strip__drop-indicator"/u);
-  assert.match(source, /style:inset-block-start/u);
-  assert.match(source, /style:inset-inline-start/u);
   assert.match(source, /"translateX" : "translateY"/u);
   assert.match(tabSource, /style:--fennevia-tab-drag-size=\{draggedTabSize/u);
   assert.match(

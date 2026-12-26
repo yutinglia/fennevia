@@ -19,6 +19,7 @@
     type FenneviaLocale,
   } from "../app/locale-state";
   import FirefoxIcon from "./FirefoxIcon.svelte";
+  import { setFaviconSource } from "./runtime/favicon";
 
   type Props = Readonly<{
     bookmarks: BrowserBookmarksStateAdapter;
@@ -317,31 +318,6 @@
     if (event.button === 1) {
       event.preventDefault();
     }
-  };
-
-  const setFaviconSource = (node: HTMLImageElement, source?: string) => {
-    const assign = (nextSource?: string): void => {
-      node.hidden = true;
-      node.removeAttribute("src");
-      if (nextSource) node.src = nextSource;
-    };
-    node.onload = () => {
-      node.hidden = false;
-    };
-    node.onerror = () => {
-      node.hidden = true;
-      node.removeAttribute("src");
-    };
-    assign(source);
-    return {
-      destroy() {
-        node.onload = null;
-        node.onerror = null;
-        node.hidden = true;
-        node.removeAttribute("src");
-      },
-      update: assign,
-    };
   };
 
   const handleBookmarkContextMenu = (

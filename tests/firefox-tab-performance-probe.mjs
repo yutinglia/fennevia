@@ -109,12 +109,19 @@ export async function runTabPerformanceProbe(client, count) {
         }));
         const updates = [];
         const frames = [];
+        const cycles = [];
+        let dragStartMs;
         try {
+          const dragStart = now();
           send(source, "dragstart", origin);
           await until(receiver, "DRAG_START");
+          dragStartMs = round(now() - dragStart);
           const bounds = strip.getBoundingClientRect();
           const x = bounds.left + bounds.width / 2;
           for (let i = 0; i < 20; i++) {
+            // Hit testing can flush layout left by the previous update.
+            // Keep the original measurements and time that work too.
+            const cycleStart = now();
             check(now() < deadline && healthy(), "DRAG_BUDGET");
             const y = bounds.top + bounds.height * (i % 2 ? 0.65 : 0.35);
             const target = document.elementFromPoint(x, y);
@@ -124,7 +131,9 @@ export async function runTabPerformanceProbe(client, count) {
             updates.push(now() - before);
             check(accepted, "DRAG_UNHANDLED");
             await frame();
-            frames.push(now() - before);
+            const end = now();
+            frames.push(end - before);
+            cycles.push(end - cycleStart);
           }
         } finally {
           send(source, "dragend", origin);
@@ -139,8 +148,10 @@ export async function runTabPerformanceProbe(client, count) {
           firstSwitchMs: round(switches[0]),
           warmSwitchMedianMs: round(median(switches.slice(1))),
           dragSamples: frames.length,
+          dragStartMs,
           dragDispatchMedianMs: round(median(updates)),
           dragFrameMedianMs: round(median(frames)),
+          dragCycleMedianMs: round(median(cycles)),
           dragFrameMaxMs: round(Math.max(...frames)),
           dragFramesOver33Ms: frames.filter(ms => ms > 33).length,
         };
@@ -166,8 +177,10 @@ export async function runTabPerformanceProbe(client, count) {
     "warmClickMedianMs",
     "firstSwitchMs",
     "warmSwitchMedianMs",
+    "dragStartMs",
     "dragDispatchMedianMs",
     "dragFrameMedianMs",
+    "dragCycleMedianMs",
     "dragFrameMaxMs",
     "dragFramesOver33Ms",
     "closeMs",

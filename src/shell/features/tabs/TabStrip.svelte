@@ -43,13 +43,14 @@
     resolveExternalTabDragShift,
     resolveTabDragShift,
     tabGroupSizeAtStart,
-    type TabDropPreview,
     type TabDragScreenPoint,
     type TabPointerAction,
   } from "../../../app/tab-strip";
   import FirefoxIcon, { type FirefoxIconName } from "../../FirefoxIcon.svelte";
   import { createTabStripLabels } from "../../locale-ui";
+  import { setFaviconSource } from "../../runtime/favicon";
   import { isPointInsideElement } from "../../runtime/pointer-geometry";
+  import { attachTabDragWindow, hasTabDragMarker } from "./tab-drag-window";
   import {
     createTabDragGeometry,
     type DropGeometry,
@@ -121,7 +122,7 @@
   let creationTimer: DelayedTimer | undefined;
   let draggedTabSize: number | null = $state(null);
   let draggedTabTranslateY: number | null = $state(null);
-  let dropPreview: TabDropPreview = $state(null);
+  let dropPosition = $state<DropGeometry["position"]>(null);
   let dropMarkerTop: number | null = $state(null);
   let pendingPinnedPartitionDragId: string | null = null;
   let reorderAnnouncement = $state("");
@@ -158,34 +159,36 @@
       ? currentTabs.tabs.filter((tab) => !tab.pinned)
       : currentTabs.tabs,
   );
-  let externalPreviewTransform = $derived.by(() => {
+  const dragAxis = $derived(
+    props.orientation === "row" ? "translateX" : "translateY",
+  );
+  const externalPreviewTransform = $derived.by(() => {
     if (!externalDrag || dragTargetIndex === null || dropMarkerTop === null) {
       return undefined;
     }
-    const partitionEnd = externalDrag.pinned
-      ? pinnedTabEntries.length
-      : currentTabs.tabs.length;
-    const transform = props.orientation === "row" ? "translateX" : "translateY";
-    return dragTargetIndex === partitionEnd && partitionEnd > 0
-      ? `${transform}(calc(${dropMarkerTop}px + var(--fennevia-space-1)))`
-      : `${transform}(${dropMarkerTop}px)`;
+    return dropPosition === "after"
+      ? `${dragAxis}(calc(${dropMarkerTop}px + var(--fennevia-space-1)))`
+      : `${dragAxis}(${dropMarkerTop}px)`;
   });
 
   const primaryPointerCoordinate = (event: DragEvent): number =>
     props.orientation === "row" ? event.clientX : event.clientY;
 
+  const shiftTarget = $derived(
+    draggingGroup || createCandidate ? null : dragTargetIndex,
+  );
   const dragShift = (tab: TabSnapshot, index: number) => {
-    if (draggingGroup || createCandidate) return null;
+    if (shiftTarget === null) return null;
     if (externalDrag) {
       return tab.pinned === externalDrag.pinned
-        ? resolveExternalTabDragShift(currentTabs.tabs, dragTargetIndex, index)
+        ? resolveExternalTabDragShift(currentTabs.tabs, shiftTarget, index)
         : null;
     }
     return draggingTabId && dragIds
       ? resolveTabDragShift(
           currentTabs.tabs,
           draggingTabId,
-          dragTargetIndex,
+          shiftTarget,
           index,
           dragIds,
           draggingIndex,
@@ -743,11 +746,6 @@
     blurOwnedSurfaceControl();
   }
 
-  const hasTabDragMarker = (transfer: DragEvent["dataTransfer"]): boolean =>
-    Boolean(
-      transfer && Array.from(transfer.types).includes(TAB_DRAG_MIME_TYPE),
-    );
-
   const inspectActiveDrag = (): TabDragSnapshot | null => {
     try {
       return props.tabs.inspectDrag();
@@ -918,7 +916,7 @@
     dragTargetIndex = result?.targetIndex ?? null;
     groupTargetId = result?.groupTargetId;
     draggedTabTranslateY = result?.translation ?? null;
-    dropPreview = result?.preview ?? null;
+    dropPosition = result?.position ?? null;
     dropMarkerTop = result?.marker ?? null;
   };
 
@@ -1029,8 +1027,7 @@
     event.preventDefault();
     event.stopPropagation();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    setDragHold(true);
-    holdExternalDrag(drag);
+    if (!holdExternalDrag(drag)) setDragHold(true);
     const partition = drag.pinned
       ? pinnedTabListElement
       : regularTabListElement;
@@ -1153,15 +1150,6 @@
   };
 
   const manageTabDragWindow = (node: HTMLElement) => {
-    const view = node.ownerDocument.defaultView;
-    if (!view) {
-      return {};
-    }
-    // The source can finish after passing through this window without a
-    // matching drop, dragleave or dragend on the target.
-    const unsubscribeDragEnd = props.tabs.subscribeDragEnd((id) => {
-      if (externalDrag?.id === id) clearTabDrag();
-    });
     dragScroller = createTabDragAutoScroller({
       root: node,
       isActive: (dragId) => inspectActiveDrag()?.id === dragId,
@@ -1173,158 +1161,46 @@
       trackCreation();
       scrollPreview = null;
     };
-    const isInsideProjectFrame = (event: DragEvent): boolean =>
-      event
-        .composedPath()
-        .some(
-          (target) =>
-            target instanceof Element &&
-            (target.id === "fennevia-shell-frame-host" ||
-              target.closest("#fennevia-shell-frame-host") !== null),
-        );
-    const isInsideTabDropZone = (event: DragEvent): boolean =>
-      event
-        .composedPath()
-        .some(
-          (target) =>
-            target instanceof Element &&
-            target.closest("[data-fennevia-tab-drop-zone]") !== null,
-        );
-
-    const handleWindowDragEnter = (event: DragEvent) => {
-      if (!hasTabDragMarker(event.dataTransfer)) {
-        return;
-      }
-      const drag = inspectActiveDrag();
-      if (!drag || !holdExternalDrag(drag)) {
-        return;
-      }
-      if (!isInsideProjectFrame(event)) {
-        stopDragScroll();
-        previewExternalDragAtEnd(drag);
-      }
-    };
-
-    const handleWindowDragOver = (event: DragEvent) => {
-      if (!hasTabDragMarker(event.dataTransfer)) {
-        return;
-      }
-      const drag = inspectActiveDrag();
-      if (!drag) {
-        return;
-      }
-      holdExternalDrag(drag);
-      if (isInsideProjectFrame(event)) {
-        if (isInsideTabDropZone(event)) {
-          setDragHold(true);
-        } else {
+    const detach = attachTabDragWindow(node, {
+      tabs: props.tabs,
+      inspectActiveDrag,
+      stopDragScroll,
+      onScroll: refreshScrolledDropPreview,
+      onPreview(drag, mode) {
+        holdExternalDrag(drag);
+        if (mode === "append") previewExternalDragAtEnd(drag);
+        else if (mode === "clear") clearDropTarget();
+      },
+      onDrop(drag) {
+        if (drag.source === "same-window") {
           clearDropTarget();
+          return;
         }
-        return;
-      }
-      stopDragScroll();
-      if (drag.source === "same-window") {
-        clearDropTarget();
-      } else {
-        previewExternalDragAtEnd(drag);
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.dataTransfer) {
-        event.dataTransfer.dropEffect = "move";
-      }
-    };
-
-    const handleWindowDragLeave = (event: DragEvent) => {
-      if (event.relatedTarget === null) stopDragScroll();
-      if (!externalDrag || event.relatedTarget !== null) {
-        return;
-      }
-      clearTabDrag();
-    };
-
-    const handleWindowDrop = (event: DragEvent) => {
-      if (
-        isInsideProjectFrame(event) ||
-        !hasTabDragMarker(event.dataTransfer)
-      ) {
-        return;
-      }
-      const drag = inspectActiveDrag();
-      if (!drag) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      if (drag.source === "same-window") {
-        clearDropTarget();
-        return;
-      }
-      try {
-        const result = props.tabs.dropDrag(
-          drag.pinned ? pinnedTabEntries.length : currentTabs.tabs.length,
-        );
-        clearTabDrag();
-        announceTabMove(result.tabId, result.index);
-      } catch (error) {
-        clearTabDrag();
-        props.onFatalError(error);
-      }
-    };
-
-    const handleWindowDragEnd = (event: DragEvent) => {
-      if (sourceDragId) {
-        endSourceDrag(event);
-      } else if (externalDrag) {
-        clearTabDrag();
-      }
-    };
-
-    view.addEventListener("dragenter", handleWindowDragEnter, true);
-    view.addEventListener("dragover", handleWindowDragOver, true);
-    view.addEventListener("dragleave", handleWindowDragLeave, true);
-    view.addEventListener("drop", handleWindowDrop, true);
-    view.addEventListener("dragend", handleWindowDragEnd, true);
-    view.addEventListener("blur", stopDragScroll);
-    node.addEventListener("scroll", refreshScrolledDropPreview, true);
+        try {
+          const result = props.tabs.dropDrag(
+            drag.pinned ? pinnedTabEntries.length : currentTabs.tabs.length,
+          );
+          clearTabDrag();
+          announceTabMove(result.tabId, result.index);
+        } catch (error) {
+          clearTabDrag();
+          props.onFatalError(error);
+        }
+      },
+      onExit(id) {
+        if (externalDrag && (id === undefined || id === externalDrag.id))
+          clearTabDrag();
+      },
+      onDragEnd(event) {
+        if (sourceDragId) endSourceDrag(event);
+        else if (externalDrag) clearTabDrag();
+      },
+    });
     return {
       destroy() {
-        unsubscribeDragEnd();
-        stopDragScroll();
+        detach();
         dragScroller = undefined;
-        view.removeEventListener("dragenter", handleWindowDragEnter, true);
-        view.removeEventListener("dragover", handleWindowDragOver, true);
-        view.removeEventListener("dragleave", handleWindowDragLeave, true);
-        view.removeEventListener("drop", handleWindowDrop, true);
-        view.removeEventListener("dragend", handleWindowDragEnd, true);
-        view.removeEventListener("blur", stopDragScroll);
-        node.removeEventListener("scroll", refreshScrolledDropPreview, true);
       },
-    };
-  };
-
-  const setFaviconSource = (node: HTMLImageElement, source?: string) => {
-    const assign = (nextSource?: string) => {
-      node.hidden = true;
-      node.removeAttribute("src");
-      if (nextSource) node.src = nextSource;
-    };
-    node.onload = () => {
-      node.hidden = false;
-    };
-    node.onerror = () => {
-      node.hidden = true;
-      node.removeAttribute("src");
-    };
-    assign(source);
-    return {
-      destroy() {
-        node.onload = null;
-        node.onerror = null;
-        node.hidden = true;
-        node.removeAttribute("src");
-      },
-      update: assign,
     };
   };
 
@@ -1416,11 +1292,6 @@
       <!-- Skip DOM updates on rows whose position and target stay unchanged. -->
       {const shift = $derived(dragShift(tab, index))}
       {const grouping = $derived(createTarget === tab.id)}
-      {const dropPosition = $derived(
-        !createTarget && dropPreview?.index === index
-          ? dropPreview.position
-          : undefined,
-      )}
       <div
         class="fennevia-tab-strip__item"
         data-fennevia-attention={tab.attention === true}
@@ -1437,7 +1308,6 @@
         data-fennevia-dragging={isDraggedTab}
         data-fennevia-drag-shift={shift}
         data-fennevia-create-group={grouping || undefined}
-        data-fennevia-drop-preview={dropPosition}
         data-fennevia-group-color={tab.group?.color}
         data-fennevia-just-opened={justOpened}
         data-fennevia-loading={tab.loading}
@@ -1455,7 +1325,7 @@
         onmousedown={preventMiddleAutoscroll}
         role="presentation"
         style:transform={isDragHandle && draggedTabTranslateY !== null
-          ? `${props.orientation === "row" ? "translateX" : "translateY"}(${draggedTabTranslateY}px)`
+          ? `${dragAxis}(${draggedTabTranslateY}px)`
           : undefined}
       >
         {#if tab.container}
@@ -1723,13 +1593,8 @@
       <span
         aria-hidden="true"
         class="fennevia-tab-strip__drop-indicator"
-        data-fennevia-drop-preview={dropPreview?.position ?? "before"}
-        style:inset-block-start={props.orientation === "column"
-          ? `${dropMarkerTop}px`
-          : undefined}
-        style:inset-inline-start={props.orientation === "row"
-          ? `${dropMarkerTop}px`
-          : undefined}
+        data-fennevia-drop-preview={dropPosition ?? "before"}
+        style:transform={`${dragAxis}(${dropMarkerTop}px)`}
       ></span>
     {/if}
   </div>

@@ -365,7 +365,10 @@ the order is unchanged and cleanup leaves one tab and no drag receiver.
 
 Compare `tabPerformanceEvidence` on the same machine and Firefox build.
 It separates initial list time, first and warm switches, synchronous drag
-dispatch and time through the next animation frame. `firstClickMs` and
+dispatch and time through the next animation frame. `dragStartMs` runs
+from synthetic drag start until the receiver appears. `dragCycleMedianMs`
+also includes the pre-dispatch hit test for each update, which may flush
+layout from the previous update. `firstClickMs` and
 `warmClickMedianMs` measure the synchronous part of the corresponding
 switch. The switch times include this work. `closeMs` measures the bulk
 close through the frame with one remaining row. The timings include
@@ -763,7 +766,10 @@ Validate:
   rows retain fine control; several screens of overflow allow gradual outer-
   edge acceleration. Moving inward stops immediately, reversing resets dwell,
   and approaching either end slows the fast range. Verify 60/120 Hz, short
-  viewports, horizontal Tabs, and pinned/regular isolation. While the pointer
+  viewports, horizontal Tabs, and pinned/regular isolation. Repeated pointer
+  updates in the slow band must keep scrolling even below one pixel per
+  frame. Check a partition made entirely of collapsed group headings and
+  the last pinned insertion point with multiple selected tabs. While the pointer
   is stationary, both the moving row and insertion indicator follow scrolling;
   the eventual native order matches the visible drop target. Drop, cancel,
   target/window exit, blur, and disposal remove every transient scroll-owner
@@ -900,6 +906,9 @@ Validate:
 - a new drag in another window does not use same-context recovery to cancel a
   genuinely active source transfer;
 - normal/private cross-window inspection and adoption rejection;
+- close the source tab during a cross-window preview without `dragend`.
+  The receiver must disappear and the target must accept selection and a new
+  drag. Repeat with a successful drop to check that adoption completes once;
 - capture-phase source `dragend`, source-snapshot disappearance after adoption,
   null-related-target true target-window leave, target drop, setup failure,
   component disposal, and window disposal release local drag state and the left
@@ -2109,7 +2118,9 @@ Production activation requires all of the following health checks.
 - attached parsed project CSS;
 - edge reveal controller;
 - initialized bookmarks state and a successful first bounded page, regardless
-  of whether its singleton widget is currently placed;
+  of whether its singleton widget is currently placed. A change during that
+  read must queue a refresh without invalidating the first result. Stale or
+  failed refreshes must release orphaned descendants;
 - a ready PUBLIC/PRIVATE Downloads list view regardless of Downloads-status
   placement;
 - a valid Urlbar-coverage snapshot, one owner-state observer, and native
@@ -2311,7 +2322,10 @@ Maintain controlled tests for:
 - changed host insertion point;
 - partial frame/edge host attach;
 - missing top, left, right, bottom, or address-overlay target;
-- frontend registration/mount/unmount failure;
+- frontend registration/mount/unmount failure. The [mount tests](../tests/mount-shell.test.mjs)
+  and [frame host tests](../tests/shell-hosts.test.mjs) inject failures during
+  setup. Check that listeners and observers detach and later cleanup failures
+  leave the original setup error intact;
 - missing/invalid frame CSS;
 - edge-controller construction/hold/timer/corner/disposal failure;
 - health false and timeout;

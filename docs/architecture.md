@@ -213,7 +213,9 @@ Window unload removes the record, aborts pending initialization, and runs every
 registered cleanup exactly once. A late asynchronous result is immediately
 disposed and cannot transition the closed window back to managed state. Host
 attachment failure removes every partial project node before propagating to the
-bootstrap fail-open boundary. Runtime stop removes the global observers,
+bootstrap fail-open boundary. The frame observer and shell mount also undo
+earlier registrations if a later listener or observer fails to attach.
+Runtime stop removes the global observers,
 disposes every host/record, and is safe when called again. Shutdown behavior
 does not depend on garbage collection.
 
@@ -384,8 +386,11 @@ its contiguous members before calling `moveTabsBefore` or `moveTabsAfter`.
 Across windows of the same privacy kind, Firefox adopts the group with
 `adoptTabGroup`, preserving split pairs. An ordinary transfer instead
 adopts each tab or whole split once with `adoptTab` or `adoptSplitView`.
-A target window capture listener handles content
-drops before Firefox forwards them to the remote page and previews that append
+The [window drag listener](../src/shell/features/tabs/tab-drag-window.ts)
+leaves in-strip `dragover` to the local handler. The bridge checks the
+source tab's membership during inspection and validates the complete native
+list again at drop. Window capture handles content drops before Firefox
+forwards them to the remote page and previews that append
 position with one fixed-label, packaged-icon tab-shaped row over a real layout
 slot. List drops move the same generic preview to the resolved insertion point;
 no source title, URL, or favicon is copied into the target window. A null
@@ -394,6 +399,9 @@ non-null internal transitions preserve the shared hold. A window passed
 over during a drag may receive no terminal event. The coordinator keeps
 one completion listener per same-kind target that inspected the active
 transfer. It releases those listeners on completion or target disposal.
+If the source tab closes without `dragend`, the coordinator cancels its
+active transfer. Adoption and detachment consume the transfer before the
+native call, so a synchronous source close cannot cancel the accepted move.
 The existing tab subscription delivers the matching opaque drag ID so
 the strip can release its hold and remove the transparent receiver and
 preview. The window that accepted the drop handles its own cleanup.
@@ -429,8 +437,11 @@ ARIA tablist now presents native-order pinned rows in a conditional labelled,
 height-capped section above a divider, while regular rows fill an independent
 scroller below. Pin/unpin moves the same keyed row between those partitions and
 focus follows it. Each partition compensates its own scroll position during
-drag hit testing; final moves still use the same opaque-ID bridge and pinned
-boundary rules. The New Tab control remains outside both scrollers. No native
+drag hit testing. A single insertion line follows a stationary row in the
+target partition. The scroller retains fractional motion across same-direction
+pointer updates and can measure group headings when all members are collapsed.
+Final moves use the same opaque-ID bridge and pinned boundary rules.
+The New Tab control remains outside both scrollers. No native
 tab DOM, Firefox scrollbox, bridge field, edge owner, hide timer, or z-index
 system is added.
 See the [Firefox 162 group checks](research/firefox-162-tab-groups.md)
@@ -500,10 +511,14 @@ event, current/new-tab open actions, and one fixed Manage Bookmarks action.
 The bridge never calls the unimplemented `Bookmarks.fetchTree()`. A child page
 uses one parent lookup plus at most 32 indexed `Bookmarks.fetch()` calls; the
 application retains only one page per loaded branch, caps depth at 8 and open
-folders at 20, and drops descendant pages on collapse. Observer bursts are
+folders at 20, and drops descendant pages on collapse or when a stale or
+failed page removes their parent. Observer bursts are
 bounded and coalesced, refresh only already-loaded affected parents, and use no
-polling or process-global tree mirror. Initial roots and the first page must
-finish before health succeeds.
+polling or process-global tree mirror. Changes received while reading the
+initial roots and first page wait for those reads to succeed. An initial
+read failure still fails health. The tab and bookmark panels share a
+[favicon action](../src/shell/runtime/favicon.ts) that leaves unchanged
+sources alone and clears callbacks on disposal.
 
 Opening resolves the opaque ID back to a current bookmark record, rejects
 stale/foreign/folder and `javascript:`, `data:`, `vbscript:`, or `place:`

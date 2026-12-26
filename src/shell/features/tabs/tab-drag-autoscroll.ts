@@ -130,10 +130,10 @@ export function createTabDragAutoScroller(
         cancelFrame();
         return;
       }
-      const { velocity } = resolveTabDragScroll(
-        metrics,
-        fastSince === null ? 0 : now - fastSince,
-      );
+      const velocity =
+        fastSince === null
+          ? edge.velocity
+          : resolveTabDragScroll(metrics, now - fastSince).velocity;
       // Time-based motion is consistent at 60/120 Hz; a stalled frame cannot
       // jump across a screen. Fractional distance survives low-speed frames.
       const elapsed =
@@ -187,12 +187,9 @@ export function createTabDragAutoScroller(
         cancelFrame();
         return;
       }
-      // Entering the precision area or reversing direction resets acceleration
-      // immediately, without waiting for another animation frame.
-      if (!edge.fast || edge.direction !== direction) {
-        fastSince = null;
-        remainder = 0;
-      }
+      // Repeated dragovers in the precision band must keep subpixel motion.
+      if (!edge.fast || edge.direction !== direction) fastSince = null;
+      if (edge.direction !== direction) remainder = 0;
       direction = edge.direction;
       if (frame === null) frame = view.requestAnimationFrame(run);
     },

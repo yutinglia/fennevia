@@ -48,7 +48,8 @@ export function createBrowserBookmarksStateAdapter(
   let disposed = false;
   let state = createState({ phase: "loading", revision: 0 });
   let nextRevision = 0;
-  let refreshScheduled = false;
+  let refreshState: "initial" | "idle" | "queued" = "initial";
+  let refreshAll = false;
   const listeners = new Set<(state: BrowserBookmarksState) => void>();
   const pendingRefreshIds = new Set<string>();
 
@@ -147,6 +148,7 @@ export function createBrowserBookmarksStateAdapter(
       branches: { ...state.branches, [parentId]: loadingBranch },
     });
 
+    let next: BookmarkBranchSnapshot;
     try {
       const result = await currentBridge.children(parentId, {
         limit: bookmarkPageSize,
@@ -159,56 +161,27 @@ export function createBrowserBookmarksStateAdapter(
         if (result.parentId !== parentId) {
           throw createStateError("FENNEVIA_BOOKMARK_STATE_PAGE_INVALID");
         }
-        publish({
-          branches: {
-            ...state.branches,
-            [parentId]: createBranch({
-              depth,
-              offset,
-              parentId,
-              phase: "stale",
-            }),
-          },
+        next = createBranch({ depth, offset, parentId, phase: "stale" });
+      } else {
+        next = createBranch({
+          ...copyPage(result, parentId),
+          depth,
+          phase: "ready",
         });
-        return false;
       }
-
-      const page = copyPage(result, parentId);
-      const branches = { ...state.branches };
-      const expanded = new Set(state.expandedFolderIds);
-      reconcileRemovedChildren(previous, page.items, branches, expanded);
-      branches[parentId] = createBranch({
-        depth,
-        items: page.items,
-        offset: page.offset,
-        parentId,
-        phase: "ready",
-        totalCount: page.totalCount,
-        truncated: page.truncated,
-      });
-      publish({
-        branches,
-        expandedFolderIds: Object.freeze([...expanded]),
-      });
-      return true;
-    } catch (error) {
+    } catch {
       if (disposed || state.branches[parentId] !== loadingBranch) {
         return false;
       }
-      publish({
-        branches: {
-          ...state.branches,
-          [parentId]: createBranch({
-            depth,
-            offset,
-            parentId,
-            phase: "error",
-          }),
-        },
-      });
-      void error;
-      return false;
+      next = createBranch({ depth, offset, parentId, phase: "error" });
     }
+    // A stale or failed page also removes the previous page's descendants.
+    const branches = { ...state.branches };
+    const expanded = new Set(state.expandedFolderIds);
+    reconcileRemovedChildren(previous, next.items, branches, expanded);
+    branches[parentId] = next;
+    publish({ branches, expandedFolderIds: [...expanded] });
+    return next.phase === "ready";
   };
 
   const reloadRoots = async (): Promise<readonly BookmarkNodeSnapshot[]> => {
@@ -226,10 +199,12 @@ export function createBrowserBookmarksStateAdapter(
   };
 
   const refreshPendingBranches = async (): Promise<void> => {
-    refreshScheduled = false;
-    if (disposed) {
-      pendingRefreshIds.clear();
-      return;
+    if (disposed) return;
+    refreshState = "idle";
+    if (refreshAll) {
+      refreshAll = false;
+      for (const root of state.roots) pendingRefreshIds.add(root.id);
+      for (const id of Object.keys(state.branches)) pendingRefreshIds.add(id);
     }
     const parentIds = Array.from(pendingRefreshIds);
     pendingRefreshIds.clear();
@@ -255,6 +230,17 @@ export function createBrowserBookmarksStateAdapter(
     }
   };
 
+  // Changes can arrive before roots resolve or during the first page read.
+  // Coalesce them until that read settles so they cannot replace its branch.
+  const scheduleRefresh = (): void => {
+    if (refreshState !== "idle" || (!refreshAll && !pendingRefreshIds.size))
+      return;
+    refreshState = "queued";
+    queueTask(() => {
+      void refreshPendingBranches();
+    });
+  };
+
   const queueRefresh = (event: BookmarkTreeEvent): void => {
     if (
       event?.type !== "changed" ||
@@ -268,23 +254,11 @@ export function createBrowserBookmarksStateAdapter(
     ) {
       throw createStateError("FENNEVIA_BOOKMARK_STATE_EVENT_INVALID");
     }
-    if (event.scope === "all") {
-      for (const root of state.roots) {
-        pendingRefreshIds.add(root.id);
-      }
-      for (const parentId of Object.keys(state.branches)) {
-        pendingRefreshIds.add(parentId);
-      }
-    }
+    if (event.scope === "all") refreshAll = true;
     for (const parentId of event.parentIds) {
       pendingRefreshIds.add(requireOpaqueId(parentId));
     }
-    if (!refreshScheduled) {
-      refreshScheduled = true;
-      queueTask(() => {
-        void refreshPendingBranches();
-      });
-    }
+    scheduleRefresh();
   };
 
   const unsubscribeBridge = bridge.subscribe((event) => {
@@ -304,6 +278,10 @@ export function createBrowserBookmarksStateAdapter(
           return true;
         }
         throw createStateError("FENNEVIA_BOOKMARK_STATE_INITIAL_PAGE_FAILED");
+      }
+      if (!disposed) {
+        refreshState = "idle";
+        scheduleRefresh();
       }
       return true;
     } catch (error) {
@@ -342,7 +320,6 @@ export function createBrowserBookmarksStateAdapter(
       }
       disposed = true;
       activeBridge = null;
-      refreshScheduled = false;
       pendingRefreshIds.clear();
       listeners.clear();
       unsubscribeBridge();
