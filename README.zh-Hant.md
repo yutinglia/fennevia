@@ -12,7 +12,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 > Fennevia 仍處於**預發行階段**。它會執行高權限程式碼，並依賴 Firefox 不保證穩定的內部介面。自動化驗證以 Firefox **162** 為主，**153**、**154**、**157** 與 **159** 則保留歷史紀錄。較新的 Firefox 可能會讓介面故障。若你在較新版本上確認安裝，**不保證**所有功能都能正常運作。請使用專用 Firefox 設定檔，並保留下載的發行壓縮檔，以便之後停用或移除。
 > Fennevia 跟隨目前最新的原版 Firefox **Release** channel；不打算長期維護所有歷史 Firefox 版本，也不以 ESR、Beta 或 Nightly 為目標。
 
-[Fennevia 0.23.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1) 在 `Ctrl+L` 彈出面板加入 Firefox 的頁面操作與分頁搜尋。你可以預覽收合的群組、用 Firefox 編輯群組、將分頁拖入群組，或跨視窗移動整組分割分頁。[0.23 新操作](#023-新操作)也包括開啟網址和分頁排序的快捷鍵。詳見[發行驗證與限制](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
+[Fennevia 0.24.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.24.0-beta.1) 加入 [Firefox 原生分頁預覽與群組拖曳新操作](#024-分頁新操作)。你可以將一個分頁拖到另一個分頁上建立群組、一次加入多個分頁，或在同類型視窗之間移動整個群組。還原大量分頁時，分頁清單會更快顯示。用方向鍵切換分頁時，焦點也會留在分頁列上。詳見[發行驗證與限制](docs/research/firefox-162-0.24.0-beta.1-release-validation.md)及[自用預發行版檢查清單](docs/testing-and-recovery.md#personal-prereleases)。
 
 ## Fennevia 會改變甚麼
 
@@ -24,7 +24,7 @@ Fennevia 是一個為**原版 Firefox**製作、實驗性且以網頁內容為�
 [Tauri 安裝器](installer/README.md) 可掃描、保存 Firefox／Profile 位置、預覽變更，
 並透過原生交易執行安裝、更新、修復、停用、啟用及移除，包含 rollback 與獨立 UAC worker。
 發行套件內附固定版離線 WebView2；PowerShell 主控台保留獨立備援，也可讀寫相同的
-明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，詳見[驗證紀錄](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)。
+明確保存位置。UAC、乾淨機器與無障礙人工發行檢查仍未執行，詳見[驗證紀錄](docs/research/firefox-162-0.24.0-beta.1-release-validation.md)。
 
 在靜止狀態下，Firefox 主要只顯示目前網頁。把滑鼠移到視窗邊緣，或使用鍵盤，即可顯示：
 
@@ -90,26 +90,26 @@ Fennevia 不會讓每個 widget 直接存取 Firefox 的高權限內部物件。
 
 ## Windows x64 預發行版
 
-**[`v0.23.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1)** 的自動化檢查與尚未驗證的項目詳見[發行驗證紀錄](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)。
+**[`v0.24.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.24.0-beta.1)** 的自動化檢查與尚未驗證的項目詳見[發行驗證紀錄](docs/research/firefox-162-0.24.0-beta.1-release-validation.md)。
 
-| 要求             | 已測試值                                               |
+| 要求             | 發行目標                                               |
 | ---------------- | ------------------------------------------------------ |
 | 作業系統         | Windows x64                                            |
 | Firefox          | 原版 Firefox 162.0.2，Release channel                  |
 | Firefox Build ID | `20261218144139`                                     |
-| 套件             | `fennevia-0.23.0-beta.1-windows.zip`                   |
+| 套件             | `fennevia-0.24.0-beta.1-windows.zip`                   |
 
 Firefox 153.0.4、154.0、154.0.1、157.0 與 159.0.1 保留歷史驗證紀錄；此次套件沒有重跑這些版本的完整矩陣。
 
 安裝、更新、修復及重新啟用需要 Firefox 153 或更新版本。安裝程式會提示 153、154、157、159 與 162 有測試紀錄。較新版本可能讓介面故障。Firefox 更新後仍可使用停用及移除功能進行復原。此版本不支援 Linux、macOS、Firefox ESR、Beta 及 Nightly。
 
-Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目標。上表列出本次自動化驗證使用的版本。未來 Firefox 穩定版更新後，可能需要新版 Fennevia。
+Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目標。上表列出本次自動化驗證的目標版本。未來 Firefox 穩定版更新後，可能需要新版 Fennevia。
 
 安裝預先建置的發行版**不需要** Bun 或其他開發工具，也不需要自行編譯 Firefox。
 
 ## 目前進度
 
-[目前專案狀態（英文）](docs/current-status.md)整理了最近的驗證結果、已知限制和優先事項。Firefox 162 的驗證涵蓋[頁面操作與導覽（英文）](docs/research/firefox-162-native-workflows.md)以及[分頁群組和分割檢視（英文）](docs/research/firefox-162-tab-groups.md)。
+[目前專案狀態（英文）](docs/current-status.md)整理了最近的驗證結果、已知限制和優先事項。Firefox 162 的驗證涵蓋[頁面操作與導覽（英文）](docs/research/firefox-162-native-workflows.md)、[分頁群組和分割檢視（英文）](docs/research/firefox-162-tab-groups.md)以及[分頁預覽、群組拖曳與效能（英文）](docs/research/firefox-162-tab-performance.md)。
 
 ## 安裝
 
@@ -127,20 +127,20 @@ Fennevia 會以開發當下最新的原版 Firefox stable release 為主要目�
 
 請下載同一版本的 ZIP 和校驗檔。
 
-- [`fennevia-0.23.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip)
-- [`fennevia-0.23.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip.sha256)
+- [`fennevia-0.24.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.24.0-beta.1/fennevia-0.24.0-beta.1-windows.zip)
+- [`fennevia-0.24.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.24.0-beta.1/fennevia-0.24.0-beta.1-windows.zip.sha256)
 
 解壓縮前，在下載目錄開啟 PowerShell 並執行：
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.23.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.23.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.24.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.24.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
 若 SHA-256 校驗值不相符，請不要繼續。
 
-**從 0.22 升級時**，請保留舊 ZIP 以便復原，並將新 ZIP 解壓縮至另一個空資料夾。關閉所有 Firefox 程序後，以一般使用者身分開啟新版 `FenneviaSetup.exe`，選取原本的 Firefox 和設定檔，預覽 **Update（更新）** 的變更後再確認。
+**從 0.23 升級時**，請保留舊 ZIP 以便復原，並將新 ZIP 解壓縮至另一個空資料夾。關閉所有 Firefox 程序後，以一般使用者身分開啟新版 `FenneviaSetup.exe`，選取原本的 Firefox 和設定檔，預覽 **Update（更新）** 的變更後再確認。
 
 ### 3. 預覽安裝變更
 
@@ -163,7 +163,7 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
   -ProfileMode Registered -WhatIf
 ```
 
-README 的指令使用 PowerShell 7（`pwsh`）。套件亦已使用 Windows PowerShell 5.1 驗證；發行檔內的 `INSTALL.md` 包含完整的更新、復原及移除說明。
+README 的指令使用 PowerShell 7（`pwsh`）。套件指令碼也支援 Windows PowerShell 5.1。發行檔內的 `INSTALL.md` 包含完整的更新、復原及移除說明。
 
 ### 4. 正式安裝
 
@@ -190,19 +190,17 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
 
 若 Firefox 仍在執行，但自訂介面無法正常使用，請按 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F12</kbd>，啟用內建的 Firefox 原生介面復原功能。若快捷鍵也失效，請關閉 Firefox，並使用同一個發行套件執行 `Disable`。不要手動刪除 Firefox 程式或設定檔內不確定用途的檔案。
 
-### 0.23 新操作
+### 網址列、導覽與分頁
 
 - **網址列**　按 `Ctrl+L` 輸入文字，不選取任何建議。在 Firefox 預設設定下，從非空白分頁按 `Alt+Enter` 會在新分頁開啟並切換過去，`Alt+Shift+Enter` 會在背景分頁開啟，`Shift+Enter` 則開啟新視窗。`Ctrl+Enter` 由 Firefox 依偏好設定處理。Firefox 標為贊助的建議會顯示「贊助內容」，切換至已開啟分頁的結果除外。
 - **目前頁面與分頁**　彈出面板會列出目前視窗可用的 Firefox 指令。你可以新增或編輯已載入頁面的書籤，或選擇「複製移除追蹤參數的連結」（需 Firefox 162 以上）。兩者均使用目前頁面的網址，不受輸入框草稿影響。移除哪些參數由 Firefox 決定。「搜尋分頁」會開啟 Firefox 原生分頁搜尋。
 - **分頁群組**　在分頁上按右鍵，透過 Firefox 選單建立群組。點選群組標題的箭頭即可收合或展開。在標題上按右鍵，或聚焦標題後按 `Shift+F10`，即可開啟 Firefox 原生編輯器，更名、換色、解散群組或使用該視窗提供的其他操作。
-- **預覽與整理**　將滑鼠移到收合標題旁的預覽按鈕，或聚焦按鈕後按 `Enter`，就能選取清單中的分頁。按 `Esc` 可返回預覽按鈕。將同視窗中一個未釘選、未分割的一般分頁拖到群組標題中央，等標題亮起再放開，即可加入群組。拖到標題兩端則是排序。多選時請使用 Firefox 的分頁右鍵選單。
+- **預覽收合的群組**　將滑鼠移到收合標題旁的預覽按鈕，或聚焦按鈕後按 `Enter`，就能選取清單中的分頁。按 `Esc` 可返回預覽按鈕。將同視窗中一個未釘選、未分割的一般分頁拖到群組標題中央，等標題亮起再放開，即可加入群組。拖到標題兩端則是排序。
 - **分割檢視**　Firefox 啟用分割檢視時，可在可見、未釘選且尚未分割的分頁開啟彈出面板，選擇「新增分割檢視」。點選任一側的分頁可切換窗格，右鍵選單可交換左右，選擇「結束分割檢視」可解除配對。將任一側拖到同類型的另一個視窗，配對會一起移動。一般視窗和私人視窗之間不互通。
 - **分頁排序**　焦點在分頁上時，按 `Ctrl+空白鍵` 切換選取狀態，或按 `Shift+方向鍵` 沿分頁列選取範圍。`Ctrl+Shift+方向鍵` 可移動一格。`Ctrl+Shift+Home` 和 `Ctrl+Shift+End` 可移到釘選區或一般分頁區的開頭或結尾，並保留同區已選分頁的相對順序。多選時只要選到分割檢視的一側，即使從另一個已選分頁開始拖曳，預覽也會包含整組分割分頁。
 - **歷程與 VPN**　以滑鼠右鍵點選可用的「上一頁」或「下一頁」，即可開啟 Firefox 的目前分頁歷程選單。若 Firefox 提供 VPN 元件，盾牌圖示本身不代表連線狀態。請開啟 Firefox VPN 面板確認。
 
-### 原始碼版的分頁預覽與群組拖曳
-
-以下分頁操作需使用目前的原始碼建置，已發布的 `0.23.0-beta.1` ZIP 尚未包含這些變更。
+### 0.24 分頁新操作
 
 - **預覽分頁**　在一般視窗中，將滑鼠移到背景分頁上，或用鍵盤讓該分頁顯示焦點框。按 `Esc` 可關閉預覽。只有在 `browser.tabs.hoverPreview.enabled` 與 `browser.tabs.hoverPreview.showThumbnails` 都啟用時，Fennevia 才會使用 Firefox 原生預覽。是否能顯示縮圖由 Firefox 決定。私人視窗保留文字標題。
 - **拖曳建立群組**　若 Firefox 允許以拖曳方式建立群組，將分頁拖到同一視窗中另一個分頁的中央。兩個分頁都必須未釘選、未加入群組，也未使用分割檢視。等目標分頁亮起再放開，即可開啟群組編輯器。等待時間由 Firefox 設定，提早放開可能會改變分頁順序。

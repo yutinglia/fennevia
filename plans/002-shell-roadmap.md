@@ -12,9 +12,10 @@ collision system, glass token set, or window-global coordination layer.
 
 ## Current status
 
-The [0.23.0-beta.1 Windows x64 prerelease](../docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
-was checked on Firefox 162.0.2 (BuildID `20261218144139`). The isolated
-restart rehearsal verified that Firefox restores a grouped split pair
+The [0.24.0-beta.1 Windows x64 prerelease](../docs/research/firefox-162-0.24.0-beta.1-release-validation.md)
+was checked on Firefox 162.0.2 (BuildID `20261218144139`). The earlier
+[0.23 restart rehearsal](../docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+verified that Firefox restores a grouped split pair
 and keeps both background tabs pending until activation.
 
 [ADR-102](../docs/architecture-decisions.md#adr-102-firefox-owned-page-and-tab-actions)
@@ -26,8 +27,8 @@ native group editing and cross-window split moves.
 adds native single-tab previews, group creation by dragging, multi-tab
 heading drops, whole-group moves and batching for large tab lists.
 The History, Firefox View and sidebar widgets retain their Firefox
-owners. The [source checkout checks](../docs/research/firefox-162-tab-performance.md)
-are separate from the 0.23 package evidence.
+owners. The [0.24 tab checks](../docs/research/firefox-162-tab-performance.md)
+cover these workflows and focus recovery after asynchronous switches.
 A separate group manager and dragging history items to the strip remain deferred.
 
 [Fennevia 0.22.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1)
@@ -57,8 +58,8 @@ remain intact.
 
 Validation baseline:
 
-- Windows x64 prerelease `0.23.0-beta.1` and earlier prerelease
-  `0.22.0-beta.1`;
+- Windows x64 prerelease `0.24.0-beta.1` and earlier prerelease
+  `0.23.0-beta.1`;
 - Firefox 162.0.2 BuildID 20261218144139 automated validation, with historical
   Firefox 159.0.1 BuildID 20261102144711,
   Firefox 157.0 BuildID 20260924084938,

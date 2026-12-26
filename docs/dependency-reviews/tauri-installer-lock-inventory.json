@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "target": "x86_64-pc-windows-msvc",
   "reviewStatus": "windows-distribution-reviewed-see-2026-12-toolchain",
-  "cargoLockSha256": "b103ba0c6298f4eb66a386b6ba2c4e9599ef90a8baad6542d4bce7739ffd4781",
+  "cargoLockSha256": "12024f3f33a1be11fc888f5e3dcd2e1303422249586d94d774da7bbc792be1d0",
   "crates": [
     {
       "name": "adler2",
