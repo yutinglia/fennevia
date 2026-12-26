@@ -103,24 +103,20 @@ settings.
 
 ### CodeQL
 
-The [CodeQL workflow](../.github/workflows/codeql.yml) uses GitHub's
-advanced setup. On pull requests targeting `main` and pushes to `main`,
-the [selector](../scripts/ci-scope.mjs) reports Windows scope and Rust
-analysis separately. Actions and JavaScript/TypeScript always run. Only an
-explicit `rust_codeql=false` from a successful selection omits Rust.
+The [CodeQL workflow](../.github/workflows/codeql.yml) scans Actions,
+JavaScript/TypeScript and Rust in parallel on three occasions.
 
-Documentation, browser changes, installer UI sources and the listed frontend
-tools and reports can skip Rust analysis. An installer UI or Bun lock change
-still requires full Windows CI. Any native input in the same diff restores
-Rust analysis, including Cargo metadata, Tauri configuration, build scripts,
-vendored Rust and embedded fixtures. Extend the frontend list only after
-checking how Rust consumes a file. Restore C# analysis if C# returns.
+- Every Saturday at 11:14 UTC (19:14 Taipei) on the default branch.
+- On demand with **Run workflow** or `gh workflow run codeql.yml --ref main`.
+  Replace `main` with a branch name to check a change before merging.
+- During Release, including a manual rehearsal, on the commit resolved
+  from the requested annotated tag. The scan runs alongside Windows
+  release verification. Publication depends on both jobs succeeding.
 
-Missing history, unknown inputs and failed selection trigger all three
-analyses. A selection failure still fails the workflow. Weekly runs and
-**Run workflow** on the Actions page always scan all three languages. Check
-the jobs selected for that run before interpreting a missing language in
-GitHub's comparison with the base branch.
+Pull requests and ordinary pushes do not trigger CodeQL. Findings can
+therefore surface after a merge. The weekly run updates the default
+branch results. The [release gate](security-controls.md#14-required-verification-commands)
+checks the current scan's SARIF files independently of prior results.
 
 Keep [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
 enabled. GitHub's default setup blocks uploads from a custom CodeQL workflow.
@@ -159,8 +155,8 @@ the passing PR check or a successful manual Windows run. Use an annotated
 `v<VERSION>` tag on the intended merged commit. The canonical version is
 `package.json`. Use a numbered alpha, beta or rc for a prerelease.
 
-The [release workflow](../.github/workflows/release.yml) checks the exact tag,
-rebuilds independently, verifies the extracted inventory and checks both
+The [release workflow](../.github/workflows/release.yml) pins the tag's
+commit for CodeQL and both independent builds. It verifies the extracted inventory and checks both
 asset digests before and after publication. Manual dispatch defaults to
 rehearsal. Do not move tags, reuse failed drafts or replace published assets.
 For a corrected public package use a new version. See the

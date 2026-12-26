@@ -521,8 +521,12 @@ both archive builds and extracted inventories. Keep the GUI's elevated-startup
 guard enabled. Use an unelevated host when testing the GUI.
 
 The output directory must be empty and the Git tree must be clean. The tag must
-be an annotated tag resolving to `HEAD`. The tag-triggered GitHub workflow
-repeats this preflight, creates a draft with only the ZIP and checksum, compares
+be an annotated tag resolving to `HEAD`. GitHub checks the tag's commit with
+[CodeQL](development-workflow.md#codeql) in parallel with the first Windows
+preflight. A failed scan or blocking finding stops publication before a draft
+is created. A local preflight alone does not run CodeQL. After both checks
+pass, the publication job repeats the preflight on that same commit,
+creates a draft with only the ZIP and checksum, compares
 GitHub's reported `sha256:` digests, then publishes and downloads the assets for
 one final comparison. Draft discovery tolerates only a bounded release-list
 visibility delay and still fails on duplicate matches or unexpected assets. A
