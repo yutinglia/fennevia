@@ -289,6 +289,14 @@
   outline-offset: -2px;
 }
 
+/* An ungrouped destination has no group colour yet. Keep its outline
+   outside the row so the dragged tab cannot cover the whole cue. */
+#fennevia-shell-frame-host
+  .fennevia-tab-strip__item[data-fennevia-create-group="true"] {
+  --fennevia-tab-group-color: var(--fennevia-focus-color);
+  outline-offset: 0;
+}
+
 #fennevia-shell-frame-host .fennevia-tab-strip__group-member,
 #fennevia-shell-frame-host .fennevia-tab-strip__group-preview-trigger {
   display: flex;

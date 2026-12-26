@@ -996,6 +996,135 @@ function countLabelReads(tab) {
   return () => reads;
 }
 
+for (const update of [
+  "selection only",
+  "previous label",
+  "foreground label",
+  "background label",
+]) {
+  test(`plain shell selection publishes one complete snapshot with ${update}`, () => {
+    const native = createNativeWindow();
+    const background = native.gBrowser.addTrustedTab("about:blank", {
+      inBackground: true,
+    });
+    const pair = createController(native);
+    const { tabs } = pair.controller;
+    const { tabContainer } = native;
+    const notify = ({ target, detail }) => {
+      for (const tab of [detail.previousTab, target])
+        tabContainer.dispatch("TabAttrModified", tab, {
+          changed: ["selected"],
+        });
+      if (update === "previous label")
+        native.gBrowser.updateAttribute(
+          detail.previousTab,
+          "label",
+          "Previous",
+        );
+      if (update === "foreground label")
+        native.gBrowser.updateAttribute(target, "label", "Foreground");
+      if (update === "background label")
+        native.gBrowser.updateAttribute(background, "label", "Background");
+    };
+    tabContainer.addEventListener("TabSelect", notify);
+    try {
+      const [first, second, other] = tabs.snapshot();
+      const reads = countLabelReads(background);
+      const events = [];
+      tabs.subscribe((event) => events.push(event));
+      tabs.select(second.id);
+      const result = tabs.snapshot();
+      assert.equal(events.length, 1);
+      assert.strictEqual(events[0].tabs, result);
+      assert.deepEqual(
+        result.map((tab) => tab.selected),
+        [false, true, false],
+      );
+      assert.equal(
+        result[0].title,
+        update === "previous label" ? "Previous" : first.title,
+      );
+      assert.equal(
+        result[1].title,
+        update === "foreground label" ? "Foreground" : second.title,
+      );
+      if (update === "background label") {
+        assert.equal(result[2].title, "Background");
+      } else {
+        assert.equal(reads(), 0);
+        assert.strictEqual(result[2], other);
+      }
+    } finally {
+      tabContainer.removeEventListener("TabSelect", notify);
+      disposePair(pair);
+    }
+  });
+}
+
+test("selected attributes after a native switch read just their target unless selection changes", () => {
+  const native = createNativeWindow();
+  native.gBrowser.addTrustedTab("about:blank", { inBackground: true });
+  const pair = createController(native);
+  const { tabs } = pair.controller;
+  const [old, current, other] = native.tabs;
+  const notify = (tab, changed = ["selected"]) =>
+    native.tabContainer.dispatch("TabAttrModified", tab, { changed });
+  try {
+    const reads = native.tabs.map(countLabelReads);
+    const counts = () => reads.map((read) => read());
+    native.gBrowser.selectedTab = current;
+    const switched = tabs.snapshot();
+    assert.deepEqual(counts(), [1, 1, 0]);
+    notify(old);
+    assert.deepEqual(counts(), [2, 1, 0]);
+    notify(current);
+    assert.deepEqual(counts(), [2, 2, 0]);
+    assert.strictEqual(tabs.snapshot(), switched);
+
+    current.setAttribute("label", "Changed");
+    notify(current, ["selected", "label"]);
+    assert.equal(tabs.snapshot()[1].title, "Changed");
+    // A selection notification can be the first sign of a new active tab.
+    Object.defineProperty(native.gBrowser, "selectedTab", { value: other });
+    notify(current);
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.selected),
+      [false, false, true],
+    );
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("native TabSelect refreshes all rows when previousTab is missing or stale", () => {
+  const native = createNativeWindow();
+  const background = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  const pair = createController(native);
+  const [first, second] = native.tabs;
+  try {
+    for (const [selected, detail, title] of [
+      [second, {}, "Missing"],
+      [first, { previousTab: background }, "Stale"],
+    ]) {
+      background.setAttribute("label", title);
+      Object.defineProperty(native.gBrowser, "selectedTab", {
+        value: selected,
+      });
+      native.tabContainer.dispatch("TabSelect", selected, detail);
+      const rows = pair.controller.tabs.snapshot();
+      assert.equal(rows[2].title, title);
+      assert.deepEqual(
+        rows.map((row) => row.selected),
+        native.tabs.map((tab) => tab === selected),
+      );
+    }
+  } finally {
+    disposePair(pair);
+  }
+});
+
 test("a synchronous native selection burst reads background labels only once", () => {
   const native = createNativeWindow();
   const background = native.gBrowser.addTrustedTab("about:blank", {
@@ -1032,6 +1161,115 @@ test("a synchronous native selection burst reads background labels only once", (
   } finally {
     tabContainer.removeEventListener("TabSelect", notifySelection);
     disposePair(pair);
+  }
+});
+
+test("a delayed TabMultiSelect confirms a plain switch without projecting the same rows twice", async () => {
+  const native = createNativeWindow();
+  const background = native.gBrowser.addTrustedTab("about:blank", {
+    inBackground: true,
+  });
+  const pair = createController(native);
+  const { tabs } = pair.controller;
+  const { tabContainer } = native;
+  try {
+    const events = [];
+    tabs.subscribe((event) => events.push(event));
+    const reads = countLabelReads(background);
+    tabs.select(tabs.snapshot()[1].id);
+    native.gBrowser.updateAttribute(background, "label", "Updated");
+    const switched = tabs.snapshot();
+    const before = reads();
+    // Firefox 162 finishes selection after the selectedTab setter returns.
+    await Promise.resolve();
+    tabContainer.dispatch("TabMultiSelect", tabContainer);
+    assert.equal(reads(), before);
+    assert.strictEqual(tabs.snapshot(), switched);
+    assert.equal(tabs.snapshot()[2].title, "Updated");
+    assert.equal(events.length, 2);
+
+    background.setAttribute("multiselected", "true");
+    native.gBrowser.finishMultiSelectChange();
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => !!tab.multiselected),
+      [false, true, true],
+    );
+    for (const tab of native.tabs) tab.removeAttribute("multiselected");
+    tabContainer.dispatch("TabMultiSelect", tabContainer);
+    assert.ok(tabs.snapshot().every((tab) => !tab.multiselected));
+    assert.equal(events.length, 4);
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("TabMultiSelect falls back for changed native order, selection, groups and split panes", () => {
+  const native = createNativeWindow();
+  const pair = createController(native);
+  const { tabs } = pair.controller;
+  const notify = () =>
+    native.tabContainer.dispatch("TabMultiSelect", native.tabContainer);
+  try {
+    const [first, second] = tabs.snapshot();
+    native.tabs.reverse();
+    native.tabs[0].setAttribute("label", "Moved");
+    notify();
+    assert.deepEqual(
+      tabs.snapshot().map((tab) => tab.id),
+      [second.id, first.id],
+    );
+    assert.equal(tabs.snapshot()[0].title, "Moved");
+    Object.defineProperty(native.gBrowser, "selectedTab", {
+      value: native.tabs[0],
+    });
+    notify();
+    assert.equal(tabs.snapshot()[0].selected, true);
+    native.tabs[0].setAttribute("pinned", "true");
+    notify();
+    assert.equal(tabs.snapshot()[0].pinned, true);
+    native.tabs[0].removeAttribute("pinned");
+    notify();
+
+    const { group } = organizeTabs(native);
+    for (const tab of native.tabs) tab.group = null;
+    notify();
+    assert.equal(tabs.snapshot()[0].split.active, true);
+    for (const tab of native.tabs) tab.splitview = null;
+    notify();
+    assert.ok(tabs.snapshot().every((tab) => !tab.split));
+    for (const tab of native.tabs) tab.group = group;
+    group.collapsed = true;
+    notify();
+    assert.equal(tabs.snapshot()[1].group.visible, false);
+    for (const tab of native.tabs) tab.group = null;
+    notify();
+    assert.ok(tabs.snapshot().every((tab) => !tab.group && !tab.split));
+  } finally {
+    disposePair(pair);
+  }
+});
+
+test("TabMultiSelect still rejects malformed or duplicate native tabs", () => {
+  for (const code of [
+    "FENNEVIA_FIREFOX_TAB_SHAPE_INVALID",
+    "FENNEVIA_FIREFOX_TAB_ORDER_INVALID",
+  ]) {
+    const native = createNativeWindow();
+    const errors = [];
+    const pair = createController(native, errors);
+    try {
+      if (code === "FENNEVIA_FIREFOX_TAB_SHAPE_INVALID")
+        native.tabs[1].hasAttribute = undefined;
+      else native.tabs[1] = native.tabs[0];
+      native.tabContainer.dispatch("TabMultiSelect", native.tabContainer);
+      assert.equal(pair.controller.snapshot().failed, true);
+      assert.deepEqual(
+        errors.map((error) => error.fenneviaCode),
+        [code],
+      );
+    } finally {
+      disposePair(pair);
+    }
   }
 });
 

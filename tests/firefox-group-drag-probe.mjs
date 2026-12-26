@@ -128,6 +128,10 @@ export async function runGroupDragProbe(client, originalHandle) {
                 await wait(60);
                 send(hit, "dragover", over);
               }
+              const cue = source.getComputedStyle(item);
+              check(cue.visibility === "visible" && cue.outlineStyle === "solid" &&
+                parseFloat(cue.outlineWidth) > 0 && parseFloat(cue.outlineOffset) >= 0 &&
+                !root(source).querySelector(".fennevia-tab-strip__drop-indicator"), "CREATE_CUE");
               check(!header(source) && editor.panel.state === "closed", "CREATE_BEFORE_DROP");
             } else if (edge === "join") {
               await until(() => header(source)?.getAttribute("data-fennevia-group-drop-target") === "true",

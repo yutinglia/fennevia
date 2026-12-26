@@ -235,3 +235,105 @@ One separate lifecycle run per build reached active UI in 1,828 and
 8.43 ms. Five window cycles changed Firefox's reported memory by about
 15.3 and 16.5 MiB. Both runs ended the cycles with the same process
 count they started with. Longer sessions would be needed to assess retention.
+
+## Tab selection, layout and paint
+
+Compare `20dc9d2` with the selection changes using the same copied
+Firefox 162.0.2 build and the [extended harness](../testing-and-recovery.md#synthetic-tab-performance)
+for both. Each of four rounds alternated package order and reversed
+the size order from the previous round. Verify all 16 installed files
+after each package change. The 24 runs used new Firefox processes with
+synthetic blank tabs. Times are milliseconds, taking the median within
+each run first and then across the four runs. This first series covers shell
+selection, the delayed multi-selection notification and trailing
+attribute notifications. At this stage a native selection still read
+all background rows on the initial `TabSelect` event. A low-memory
+preflight paused one round between processes. No timed run was discarded.
+
+### Switching with normal frame scheduling
+
+Warm click ends when the synthetic button click returns. Warm switch
+includes that click and ends on the first frame with native selection
+and the corresponding accessible state. Native switch uses Firefox's
+selected-tab setter directly for six changes. Both routes include
+Fennevia. Subtracting them cannot isolate the shell's cost.
+
+| Tabs | Build | First switch | Warm click | Warm switch | Native switch | Drag cycle | Peak MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | Base | 58.83 | 12.34 | 33.37 | 20.92 | 22.00 | 811.00 |
+| 100 | Updated | 57.13 | 13.77 | 33.52 | 22.16 | 22.04 | 808.40 |
+| 500 | Base | 70.49 | 16.91 | 50.14 | 34.46 | 26.98 | 860.10 |
+| 500 | Updated | 69.29 | 16.45 | 50.83 | 39.85 | 24.35 | 869.00 |
+| 1,000 | Base | 100.15 | 29.44 | 71.22 | 58.67 | 31.02 | 1011.85 |
+| 1,000 | Updated | 94.93 | 26.67 | 71.96 | 54.92 | 29.19 | 1020.70 |
+
+### Separate layout and paint samples
+
+After the drag check, switch six times between the two warm tabs.
+Click includes listener setup and synchronous dispatch. Update covers
+the following microtask and selection checks. Layout times a single
+bounding box read including any style or layout work still pending.
+Paint runs from before the click through the first eligible window
+[paint notification](../firefox-internals-map.md#event-batching).
+It includes the earlier work, focus handling, scheduling and other
+window updates. It cannot tell when specific pixels reached a display.
+Do not add the medians or compare this forced-layout path with the
+normal frame timings above.
+
+| Tabs | Build | Click | Update | Layout | Click to paint notification |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 100 | Base | 8.87 | 2.57 | 1.80 | 50.53 |
+| 100 | Updated | 8.91 | 2.07 | 1.43 | 49.65 |
+| 500 | Base | 18.04 | 8.37 | 2.43 | 69.08 |
+| 500 | Updated | 14.40 | 5.92 | 2.50 | 61.41 |
+| 1,000 | Base | 30.04 | 13.74 | 4.46 | 94.19 |
+| 1,000 | Updated | 26.79 | 10.32 | 3.72 | 87.48 |
+
+The UI update interval and the click-to-paint notification were shorter
+in every paired 500- and 1,000-tab run. Median warm switch times with
+normal frame scheduling differed by less than a millisecond. The small
+synchronous layout read cannot account for the whole delay. An exploratory
+change to clip overflow on each row and button showed no clear benefit,
+so the existing scrolling and clipping behavior is retained.
+
+The native switch median at 500 tabs rose from 34.46 to 39.85 ms.
+A test counting background label reads confirmed that a native
+`TabSelect` still rebuilt the whole snapshot. The final change checks
+the previous and current native identities and reuses the two-row update
+for that case too. Missing or inconsistent identities trigger a full
+refresh. A separate test covers simultaneous changes to a third tab.
+
+### Reusing rows for native `TabSelect`
+
+Repeat the larger sizes after extending the two-row update to native
+selection. Four more paired rounds used the original base for 16 runs.
+Available memory fluctuated, so process launches waited for headroom.
+Compare builds within this series. All measured runs passed the health,
+pending count, order, selection, keyboard focus and cleanup checks.
+
+| Tabs | Build | Warm switch | Native switch | Update | Layout | Click to paint notification |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 500 | Base | 50.77 | 35.72 | 8.00 | 2.17 | 71.55 |
+| 500 | Updated | 51.02 | 36.61 | 6.35 | 2.54 | 86.52 |
+| 1,000 | Base | 75.09 | 62.52 | 12.74 | 3.02 | 94.51 |
+| 1,000 | Updated | 72.45 | 55.70 | 11.71 | 4.08 | 98.00 |
+
+The 1,000-tab native switch was faster in all four pairs. Its median
+fell by 6.82 ms, about 11%. At 500 tabs the difference was under
+1 ms in the other direction. The 1,000-tab warm shell switch improved
+by 2.64 ms. At 500 tabs its median was nearly unchanged. Synchronous
+warm click time increased from 16.27 to 19.16 ms at 500 tabs and from
+27.88 to 30.19 ms at 1,000.
+
+Paint notifications took longer in this series, especially at 500 tabs.
+That differs from the first series, even though the extra native switch
+test runs after paint sampling. Background load and frame scheduling
+varied. These observations establish neither a general rendering speedup
+nor the cause of the slower samples.
+
+The deterministic gain is avoiding unrelated row reads. The
+[bridge tests](../../tests/firefox-tabs.test.mjs) count them and cover
+redirected selection, malformed events, multi-selection, stale order
+and concurrent label updates. Retain the complete accessible list and
+native scrolling. Investigate the interval between DOM updates and
+paint under controlled load before changing the rendering model.

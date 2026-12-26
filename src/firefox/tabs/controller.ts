@@ -413,7 +413,46 @@ export function createFirefoxTabsBridge({
   const preview = createTabPreview({ boundary, onError });
   disposers.push(groupActions.dispose, preview.dispose);
   let movingBatch = false;
-  let selecting = false;
+  type PendingSelection = { from: unknown; to: NativeTab; plain: boolean };
+  let selecting: PendingSelection | undefined;
+
+  // A plain switch changes only two rows. Firefox may later confirm the
+  // same selection with TabMultiSelect. Check the complete order in both
+  // cases, leaving group visibility and split panes to the full projection.
+  const updatePlainSelection = (
+    nativeTabs: readonly NativeTab[],
+    selected: unknown,
+    previous: unknown,
+  ): readonly TabSnapshot[] | undefined => {
+    if (nativeTabs.length !== currentTabs.length) return;
+    let from = -1;
+    let to = -1;
+    for (let index = 0; index < nativeTabs.length; index++) {
+      const tab = nativeTabs[index];
+      const row = currentTabs[index];
+      if (
+        row.group ||
+        row.split ||
+        tab.group ||
+        tab.splitview ||
+        row.id !== registry.register(tab) ||
+        row.selected !== (tab === previous) ||
+        row.pinned !== hasAttribute(tab, "pinned") ||
+        Boolean(row.multiselected) !== isTabMultiselected(tab)
+      )
+        return;
+      if (row.selected) from = index;
+      if (tab === selected) to = index;
+    }
+    if (from < 0 || to < 0) return;
+    if (from === to) return currentTabs;
+    const next = currentTabs.slice();
+    next[from] = createSnapshot(nativeTabs[from], selected, {});
+    next[to] = createSnapshot(nativeTabs[to], selected, {});
+    activeTabs.set(next[from].id, next[from]);
+    activeTabs.set(next[to].id, next[to]);
+    return next;
+  };
 
   // Closing a plain background tab usually leaves the other rows intact.
   // Prove that exactly the event target left before releasing its handle.
@@ -449,14 +488,28 @@ export function createFirefoxTabsBridge({
     return next;
   };
 
-  // Single-row events still check native order and selection. Fall back to
-  // full projection when Firefox is also changing membership or selection.
-  const updateSingleTab = (
+  // Reuse unchanged rows only after checking order and selection.
+  const updateForEvent = (
     nativeTabs: readonly NativeTab[],
     selected: unknown,
     event: unknown,
   ): readonly TabSnapshot[] | undefined => {
     if (!isNativeRecord(event)) return;
+    if (
+      event.type === "TabMultiSelect" &&
+      event.target === requireGBrowser().tabContainer
+    )
+      return updatePlainSelection(nativeTabs, selected, selected);
+    if (
+      event.type === "TabSelect" &&
+      event.target === selected &&
+      isNativeRecord(event.detail)
+    )
+      return updatePlainSelection(
+        nativeTabs,
+        selected,
+        event.detail.previousTab,
+      );
     if (event.type === "TabClose")
       return removeBackgroundTab(nativeTabs, selected, event.target);
     const opened = event.type === "TabOpen";
@@ -467,10 +520,7 @@ export function createFirefoxTabsBridge({
       if (
         !Array.isArray(changed) ||
         !changed.every(
-          (name) =>
-            SNAPSHOT_ATTRIBUTES.has(name) &&
-            name !== "selected" &&
-            name !== "multiselected",
+          (name) => SNAPSHOT_ATTRIBUTES.has(name) && name !== "multiselected",
         )
       )
         return;
@@ -534,12 +584,18 @@ export function createFirefoxTabsBridge({
     return nextTabs;
   };
 
-  const reconcile = (notify: boolean, event?: unknown): boolean => {
+  const reconcile = (
+    notify: boolean,
+    event?: unknown,
+    change?: PendingSelection,
+  ): boolean => {
     const browser = requireGBrowser();
     const nativeTabs = readOpenTabs();
     const selected = browser.selectedTab;
     const nextTabs =
-      updateSingleTab(nativeTabs, selected, event) ??
+      (change?.plain && change.to === selected
+        ? updatePlainSelection(nativeTabs, selected, change.from)
+        : updateForEvent(nativeTabs, selected, event)) ??
       updateAllTabs(nativeTabs, selected);
     if (nextTabs === currentTabs) return false;
     currentTabs = Object.freeze(nextTabs);
@@ -1472,20 +1528,22 @@ export function createFirefoxTabsBridge({
     select(tabId: string): void {
       const tab = requireOwnedTab(tabId);
       const browser = requireGBrowser();
-      if (browser.selectedTab === tab) return;
+      const from = browser.selectedTab;
+      if (from === tab) return;
       // Firefox emits TabSelect and both selected attribute changes before
       // it finishes updating multi-selection. Publish the final state once.
       let accepted: boolean;
-      selecting = true;
+      const change = { from, to: tab, plain: true };
+      selecting = change;
       try {
         accepted =
           Reflect.set(browser, "selectedTab", tab) &&
           browser.selectedTab === tab;
       } finally {
-        selecting = false;
+        selecting = undefined;
       }
       // A native listener can redirect selection to a different tab.
-      reconcile(true);
+      reconcile(true, undefined, change);
       if (!accepted) {
         throw createTabsError(
           boundary,
@@ -1670,7 +1728,18 @@ export function createFirefoxTabsBridge({
             if (eventType === "TabSelect") preview.stop();
             if (eventType === "TabClose" && isNativeRecord(event))
               dragCoordinator.sourceTabClosed(contextId, event.target);
-            if (restoring || selecting) return;
+            if (restoring) return;
+            if (selecting) {
+              // Preserve unrelated synchronous changes from native listeners.
+              selecting.plain &&=
+                eventType === "TabMultiSelect" ||
+                ((eventType === "TabSelect" ||
+                  eventType === "TabAttrModified") &&
+                  isNativeRecord(event) &&
+                  (event.target === selecting.from ||
+                    event.target === selecting.to));
+              return;
+            }
             if (movingBatch && eventType === "TabMove") return;
             if (
               eventType === "TabAttrModified" &&

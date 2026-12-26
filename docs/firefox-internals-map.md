@@ -111,7 +111,10 @@ never detaches its representative tab (`Tabbrowser.sys.mjs`, 4485–4545,
 
 `src/firefox/tabs/controller.ts` checks native order
 and selection before reusing unchanged rows on an ordinary `TabOpen`,
-background `TabClose` or non-selection `TabAttrModified`. Firefox 162
+background `TabClose` or recognized `TabAttrModified`. A `selected`
+notification after native selection can update its target alone when
+the stored selection already matches. A `multiselected` attribute change
+still needs the complete projection. Firefox 162
 dispatches `TabClose` before teardown (`Tabbrowser.sys.mjs`, 6879–6892).
 Compare the surviving order to the current registry and release only the
 missing row whose native handle matches the event target. Pinned,
@@ -125,9 +128,25 @@ on `TabSelect` but defer tab-container reconciliation until the setter
 has returned and the selected tab has been checked. The guard clears
 in `finally`. Missing or delayed events cannot prevent a successful
 selection from publishing. A redirection publishes the actual selection
-before reporting rejection. Native selections outside this call and
-`TabMultiSelect` in a later microtask keep the usual event path
-(`Tabbrowser.sys.mjs`, 9150–9187).
+before reporting rejection. For native `TabSelect` events, verify the
+target against `selectedTab` and the event's `detail.previousTab`
+against the last projected selection (`Tabbrowser.sys.mjs`, 2120–2135).
+Missing or mismatched identities require the full projection.
+For a simple switch the bridge rereads the
+two affected rows after checking the full native list, order, previous
+selection, pinning and multi-selection. Changes outside those two rows,
+group or split membership and unexpected structure require the full
+projection. The same checks let the later `TabMultiSelect` on
+`gBrowser.tabContainer` confirm an unchanged snapshot without rereading
+background labels (`Tabbrowser.sys.mjs`, 9150–9187).
+
+The synthetic performance probe also times the first later
+`MozAfterPaint` with a transaction ID greater than the pre-click
+`window.windowUtils.lastTransactionId` and the destination marked selected.
+Firefox 162.0.2 build `20261218144139` uses this transaction boundary in
+`moz-src/browser/components/tabbrowser/AsyncTabSwitcher.sys.mjs`
+(459, 794, 1146, 1421). Only elapsed times leave the test. Neither API
+is required by the installed shell.
 
 During its own synchronous `moveTabTo` loop the controller skips intermediate
 `TabMove` notifications, clears that guard in `finally` and reconciles after
