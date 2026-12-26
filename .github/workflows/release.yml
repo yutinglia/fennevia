@@ -27,8 +27,46 @@ env:
   RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
 
 jobs:
+  source:
+    name: Resolve the annotated release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+      ref: ${{ steps.resolve.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+      - id: resolve
+        shell: bash
+        run: |
+          ref="refs/tags/$RELEASE_TAG"
+          git check-ref-format "$ref"
+          test "$(git cat-file -t "$ref")" = tag
+          commit=$(git rev-parse --verify "$ref^{commit}")
+          test "$commit" = "$(git rev-parse HEAD)"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$commit" = "$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  codeql:
+    needs: source
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+    with:
+      ref: ${{ needs.source.outputs.ref }}
+      commit: ${{ needs.source.outputs.commit }}
+
   verify:
     name: Rehearse exact release
+    needs: source
     runs-on: windows-latest
     timeout-minutes: 90
 
@@ -37,7 +75,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ needs.source.outputs.commit }}
           persist-credentials: false
 
       - name: Install pinned Bun
@@ -59,7 +97,7 @@ jobs:
   publish:
     name: Verify draft assets and publish
     if: github.event_name == 'push' || inputs.publish == true
-    needs: verify
+    needs: [source, verify, codeql]
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:
@@ -70,7 +108,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: ${{ env.RELEASE_TAG }}
+          ref: ${{ needs.source.outputs.commit }}
           persist-credentials: false
 
       - name: Install pinned Bun

@@ -809,6 +809,17 @@ remain mandatory. `bun run verify` enforces aggregate LCOV
 coverage floors (80% lines and 80% functions) on loaded `src/app` and
 `src/firefox` modules; do not add tests solely to raise those numbers.
 
+The owner approved weekly, manual and release-time [CodeQL scans](development-workflow.md#codeql)
+in place of scans on each PR and default-branch push. Release resolves
+the annotated tag once. All three language jobs must complete against
+that commit and pass the [SARIF check](../.github/scripts/check-codeql.ps1)
+before publication can start. Missing or invalid reports, unsuccessful
+analysis, error-level findings and security scores of 7.0 or higher block
+publication. Review other findings in GitHub. Known safety, privacy,
+recovery and package-integrity failures still block release regardless
+of severity. Only the scanner may write security events. Only the
+publication job may write repository contents.
+
 Static/build baseline:
 
 ```powershell

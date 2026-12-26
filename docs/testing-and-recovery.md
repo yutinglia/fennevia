@@ -511,10 +511,15 @@ uses the combined line and function counts in `coverage/lcov.info`.
 applying the aggregate thresholds.
 
 When changing [CI selection](development-workflow.md#windows-ci), run
-`bun test --no-install --no-env-file ./tests/ci-scope.test.mjs`. Check both
-the Windows scope and the Rust CodeQL decision for mixed changes.
-After merging, verify that the PR ran the Windows gate and the push to
-`main` did not schedule it again. The separate CodeQL push run is expected.
+`bun test --no-install --no-env-file ./tests/ci-scope.test.mjs ./tests/codeql-workflows.test.mjs`.
+Check Windows scope for mixed changes. The PR should run Windows CI alone.
+An ordinary push to `main` should schedule neither Windows CI nor CodeQL.
+
+Use `pwsh -NoProfile -File ./tests/release-workflow.Tests.ps1` to exercise
+the [CodeQL gate](development-workflow.md#codeql) with clean, blocking,
+missing and malformed reports. For a live check, manually dispatch **CodeQL**
+on the test branch and confirm that all three uploads reference the selected
+commit. This checks scanning without triggering release packaging.
 
 Each fixed-list PowerShell suite logs its engine, file name, status and
 `elapsedMs` under `event=powershell.suite`. Use that duration to compare

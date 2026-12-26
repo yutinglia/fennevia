@@ -36,10 +36,15 @@ Assert-True -Condition (@([regex]::Matches($workflow, 'release-preflight\.ps1'))
 Assert-True -Condition (@([regex]::Matches($workflow, '-RequireAnnotatedTag')).Count -eq 2) -Message "Both jobs must require an annotated tag resolving to the checked-out commit."
 
 $checkoutPin = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-Assert-True -Condition (@([regex]::Matches($workflow, [regex]::Escape($checkoutPin))).Count -eq 2) -Message "Both jobs must use the reviewed immutable checkout action pin."
-Assert-True -Condition (@([regex]::Matches($workflow, 'persist-credentials: false')).Count -eq 2) -Message "Neither checkout may persist Git credentials for the build."
+$codeqlWorkflow = './.github/workflows/codeql.yml'
+$actions = @([regex]::Matches($workflow, '\buses:\s+(\S+)') | ForEach-Object { $_.Groups[1].Value })
+Assert-True -Condition (@($actions -ceq $checkoutPin).Count -eq 3) -Message "Source resolution and both builds must use the reviewed immutable checkout action pin."
+Assert-True -Condition (@([regex]::Matches($workflow, 'persist-credentials: false')).Count -eq 3) -Message "None of the three checkouts may persist Git credentials."
 Assert-True -Condition ($workflow -notmatch '(?i)uses:\s+actions/(?:upload|download)-artifact@') -Message "Release bytes must be rebuilt in each job instead of crossing an unverified workflow-artifact boundary."
-Assert-True -Condition ($workflow -notmatch '(?i)uses:\s+[^\s]+@(?![0-9a-f]{40}\b)') -Message "Every release workflow action must be pinned to a complete commit SHA."
+Assert-True -Condition (@($actions -ceq $codeqlWorkflow).Count -eq 1) -Message "Release must call the local CodeQL workflow exactly once."
+foreach ($action in $actions) {
+    Assert-True -Condition ($action -ceq $codeqlWorkflow -or $action -match '^[^@]+@[0-9a-f]{40}$') -Message "Every release workflow action except the local CodeQL workflow must be pinned to a complete commit SHA."
+}
 
 $setupStep = 'run: .\.github\scripts\setup-bun.ps1'
 foreach ($job in ($workflow -split '(?m)^  publish:\r?$')) {
@@ -78,4 +83,54 @@ Assert-True -Condition ($workflow -notmatch '(?i)secrets\.') -Message "The relea
 Assert-True -Condition ($workflow.IndexOf('GH_TOKEN: ${{ github.token }}', [StringComparison]::Ordinal) -gt $workflow.LastIndexOf('release-preflight.ps1', [StringComparison]::Ordinal)) -Message "Only publication after preflight may receive the scoped ephemeral GitHub token."
 Assert-True -Condition ($workflow -match '(?m)^  cancel-in-progress: false$') -Message "A running release must not be cancelled into an ambiguous draft state."
 
+# The Ubuntu analysis job uses pwsh. The Windows PowerShell 5.1 pass
+# still checks the publication contract above.
+if ($PSVersionTable.PSVersion -ge [version]'7.1') {
+    $gate = Join-Path $repositoryRoot '.github/scripts/check-codeql.ps1'
+    $directory = Join-Path ([IO.Path]::GetTempPath()) ('fennevia-sarif-' + [guid]::NewGuid().ToString('N'))
+    $null = New-Item -ItemType Directory -Path $directory
+    $file = Join-Path $directory 'test.sarif'
+    function Assert-ScanDecision([string] $ExpectedFailure) {
+        $failure = ''
+        try { $null = & $gate -Directory $directory }
+        catch { $failure = $_.Exception.Message }
+        Assert-True ($failure -like $ExpectedFailure) "Unexpected CodeQL decision for '$ExpectedFailure'."
+    }
+    try {
+        Assert-ScanDecision 'Missing CodeQL*'
+        Set-Content -LiteralPath $file -Value '{'
+        Assert-ScanDecision 'Unreadable CodeQL*'
+        $rule = @{ id = 'example'; properties = @{ 'security-severity' = '6.9' } }
+        $run = @{
+            tool = @{ driver = @{ name = 'CodeQL' }; extensions = @(@{ rules = @($rule) }) }
+            results = @()
+        }
+        $report = @{ version = '2.1.0'; runs = @($run) }
+        function Test-ScanReport([string] $ExpectedFailure) {
+            $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $file
+            Assert-ScanDecision $ExpectedFailure
+        }
+        Test-ScanReport ''
+        $result = @{ ruleId = 'example'; level = 'warning' }
+        $run.results = @($result)
+        Test-ScanReport ''
+        $rule.properties.'security-severity' = '7.0'
+        Test-ScanReport 'CodeQL found blocking*'
+        $rule.properties.'security-severity' = 'invalid'
+        Test-ScanReport 'Invalid CodeQL severity*'
+        $run.tool = @{ driver = @{ name = 'CodeQL'; rules = @(@{ id = 'example'; defaultConfiguration = @{ level = 'error' } }) } }
+        $run.results = @(@{ ruleId = 'example' })
+        Test-ScanReport 'CodeQL found blocking*'
+        $run.results = @(@{ ruleId = 'unknown' })
+        Test-ScanReport 'CodeQL finding has no matching rule*'
+        $run.results = @()
+        $run.invocations = @(@{ executionSuccessful = $false })
+        Test-ScanReport 'CodeQL analysis failed*'
+        $run.Remove('results')
+        Test-ScanReport 'Incomplete CodeQL*'
+    } finally {
+        if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+        Remove-Item -LiteralPath $directory -Force
+    }
+}
 Write-Output "PASS: least-privilege annotated-tag release rehearsal, draft digest, and publication workflow tests."
