@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 import { tick } from "svelte";
 import { resolveRovingTabId } from "../../../app/tab-strip.ts";
-import type { TabSnapshot } from "../../../app/tab-state.ts";
+import type {
+  BrowserTabsStateAdapter,
+  TabSnapshot,
+} from "../../../app/tab-state.ts";
 
 const closeFocusRetryDelayMs = 200;
 
@@ -15,6 +18,8 @@ export function createTabFocus(
   }>,
 ) {
   const buttons = new Map<string, HTMLButtonElement>();
+  let pending: { tabId: string | null } | undefined;
+  let stopSwitch: (() => void) | undefined;
   let retry: { id: number; view: Window } | undefined;
   let disposed = false;
 
@@ -35,17 +40,24 @@ export function createTabFocus(
   }
 
   function scrollTab(tabId: string | undefined, focus = false) {
+    // A keyboard-opened tab also schedules a reveal in this render.
+    if (!focus && pending?.tabId === tabId) return;
     const button = tabId ? buttons.get(tabId) : undefined;
     if (!button?.isConnected) return;
     if (focus) button.focus({ preventScroll: true });
     button.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  async function focusTab(tabId: string | null) {
-    if (!tabId || disposed) return;
-    options.setRoving(tabId);
+  async function focusTab(tabId: string | null, afterFocus?: () => void) {
+    if (disposed) return;
+    const request = { tabId };
+    pending = request;
+    if (tabId) options.setRoving(tabId);
     await tick();
-    scrollTab(tabId, true);
+    if (pending !== request) return;
+    pending = undefined;
+    if (tabId) scrollTab(tabId, true);
+    afterFocus?.();
   }
 
   function hasTabFocus(tabId: string): boolean {
@@ -59,9 +71,35 @@ export function createTabFocus(
   }
 
   function cancelDelayedFocus() {
+    pending = undefined;
+    stopSwitch?.();
+    stopSwitch = undefined;
     const timer = retry;
     retry = undefined;
     if (timer) timer.view.clearTimeout(timer.id);
+  }
+
+  // Firefox can focus the newly visible page after Svelte has already
+  // focused its tab. Repair that one handoff without scrolling a second time.
+  function selectByKeyboard(
+    tabId: string,
+    select: BrowserTabsStateAdapter["select"],
+  ) {
+    let cancel: ReturnType<typeof select>;
+    cancel = select(tabId, () => {
+      if (!cancel || stopSwitch !== cancel) return;
+      stopSwitch = undefined;
+      const button = buttons.get(tabId);
+      if (
+        !button?.isConnected ||
+        !options.root()?.contains(button) ||
+        button.closest("[inert], [hidden]") ||
+        !options.tabs().some((tab) => tab.id === tabId && tab.selected)
+      )
+        return;
+      button.focus({ preventScroll: true });
+    });
+    stopSwitch = cancel || undefined;
   }
 
   function releaseSurfaceFocus() {
@@ -85,7 +123,8 @@ export function createTabFocus(
       if (retry !== timer) return;
       retry = undefined;
       options.reportAsyncError(
-        focusTab(resolveRovingTabId(options.tabs(), tabId)).then(
+        focusTab(
+          resolveRovingTabId(options.tabs(), tabId),
           releaseSurfaceFocus,
         ),
       );
@@ -102,6 +141,7 @@ export function createTabFocus(
   return {
     registerTabButton,
     hasTabFocus,
+    selectByKeyboard,
     focusTab,
     scrollTab,
     cancelDelayedFocus,

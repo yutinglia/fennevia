@@ -25,9 +25,9 @@ export async function runTabPerformanceProbe(client, count) {
       const now = () => window.performance.now();
       const deadline = now() + 80000;
       const frame = () => new Promise((resolve, reject) => {
-        const token = window.requestAnimationFrame(() => {
+        const token = window.requestAnimationFrame(stamp => {
           window.clearTimeout(timer);
-          resolve();
+          resolve(stamp);
         });
         const timer = window.setTimeout(() => {
           window.cancelAnimationFrame(token);
@@ -61,6 +61,7 @@ export async function runTabPerformanceProbe(client, count) {
         }
         await until(() => window.getComputedStyle(panel).opacity === "1", "REVEAL");
       };
+      const settle = () => new Promise(resolve => window.setTimeout(resolve, 230));
       const median = times => {
         const sorted = [...times].sort((a, b) => a - b);
         return (sorted[Math.floor((times.length - 1) / 2)] + sorted[Math.floor(times.length / 2)]) / 2;
@@ -146,39 +147,58 @@ export async function runTabPerformanceProbe(client, count) {
         await reveal();
         const [first, second] = rows();
         const buttons = [first, second];
-        const handlers = [], updatesToDom = [], layouts = [], paints = [];
-        for (const index of [1, 0, 1, 0, 1, 0]) {
-          await frame();
-          const button = buttons[index];
-          const previous = window.windowUtils.lastTransactionId;
-          let painted = false;
-          const onPaint = event => {
-            if (!painted && event.transactionId > previous &&
-                button.getAttribute("aria-selected") === "true") {
-              paints.push(now() - before);
-              painted = true;
+        // Preserve the rapid sequence with its synchronous layout read. Then
+        // separate clicks long enough for the row transitions to settle and
+        // measure the same selection without forcing layout in the probe.
+        const rapid = [], settled = [];
+        for (const samples of [rapid, settled]) {
+          for (const index of [1, 0, 1, 0, 1, 0]) {
+            const rest = samples === settled;
+            if (rest) await settle();
+            const prior = rest ? await frame() : undefined;
+            const stamp = await frame();
+            const entered = now();
+            if (rest) {
+              check(Services.focus.activeWindow === window && !panel.inert &&
+                window.getComputedStyle(panel).opacity === "1", "SETTLED_PANEL");
             }
-          };
-          const before = now();
-          window.addEventListener("MozAfterPaint", onPaint);
-          try {
-            button.click();
-            const clicked = now();
-            handlers.push(clicked - before);
-            await Promise.resolve();
-            check(gBrowser.selectedTab === tabs[index] &&
-              button.getAttribute("aria-selected") === "true" &&
-              button.tabIndex === 0 && buttons[1 - index].tabIndex === -1, "DOM_SELECTION");
-            const updated = now();
-            updatesToDom.push(updated - clicked);
-            const rect = button.getBoundingClientRect();
-            layouts.push(now() - updated);
-            check(rect.width > 0 && rect.height > 0, "ROW_LAYOUT");
-            await until(() => painted, "PAINT");
-          } finally {
-            window.removeEventListener("MozAfterPaint", onPaint);
+            const button = buttons[index];
+            const previous = window.windowUtils.lastTransactionId;
+            let painted;
+            const onPaint = event => {
+              if (painted === undefined && event.transactionId > previous &&
+                  button.getAttribute("aria-selected") === "true") painted = now();
+            };
+            const before = now();
+            window.addEventListener("MozAfterPaint", onPaint);
+            try {
+              button.click();
+              const clicked = now();
+              await Promise.resolve();
+              check(gBrowser.selectedTab === tabs[index] &&
+                button.getAttribute("aria-selected") === "true" &&
+                button.tabIndex === 0 && buttons[1 - index].tabIndex === -1, "DOM_SELECTION");
+              const updated = now();
+              if (!rest) {
+                const rect = button.getBoundingClientRect();
+                check(rect.width > 0 && rect.height > 0, "ROW_LAYOUT");
+              }
+              const measured = now();
+              await frame();
+              const next = now();
+              check(healthy(), "HEALTH");
+              if (painted === undefined) await until(() => painted !== undefined, "PAINT");
+              samples.push({
+                click: clicked - before, update: updated - clicked,
+                layout: measured - updated, frame: next - before, paint: painted - before,
+                interval: rest ? stamp - prior : 0, late: Math.max(0, entered - stamp),
+              });
+            } finally {
+              window.removeEventListener("MozAfterPaint", onPaint);
+            }
           }
         }
+        const middle = (samples, key) => round(median(samples.map(sample => sample[key])));
         // Selection from Firefox itself follows a different notification path.
         const nativeSwitches = [];
         for (const index of [1, 0, 1, 0, 1, 0]) {
@@ -188,6 +208,43 @@ export async function runTabPerformanceProbe(client, count) {
             buttons[index].getAttribute("aria-selected") === "true" &&
             buttons[1 - index].getAttribute("aria-selected") === "false", "NATIVE_SWITCH");
           nativeSwitches.push(now() - before);
+        }
+        // A sequence of synthetic keys must work without refocusing the strip between
+        // presses. Let Firefox finish each asynchronous switch before checking.
+        await reveal();
+        await settle();
+        first.focus({ preventScroll: true });
+        for (const index of [1,0,1,0,1,0,1,0]) {
+          const source = buttons[1 - index];
+          check(document.activeElement === source, "KEY_SOURCE");
+          const key = index === 1 ? "ArrowDown" : "ArrowUp";
+          const event = new KeyboardEvent("keydown", {
+            bubbles: true, cancelable: true, view: window, key, code: key,
+          });
+          source.dispatchEvent(event);
+          check(event.defaultPrevented, "KEY_HANDLED");
+          await until(() => gBrowser.selectedTab === tabs[index] &&
+            buttons[index].getAttribute("aria-selected") === "true", "KEY_SWITCH");
+          await settle();
+          check(document.activeElement === buttons[index] && buttons[index].tabIndex === 0 &&
+            buttons[1 - index].tabIndex === -1, "KEY_FOCUS");
+        }
+        // Two synchronous selections share one render. Only the final tab may
+        // receive keyboard focus or open a native focus preview.
+        let staleFocus = false;
+        const markStaleFocus = () => { staleFocus = true; };
+        second.addEventListener("focus", markStaleFocus);
+        try {
+          second.click();
+          check(gBrowser.selectedTab === tabs[1], "BURST_FIRST");
+          first.click();
+          await until(() => gBrowser.selectedTab === tabs[0] &&
+            first.getAttribute("aria-selected") === "true" && first.tabIndex === 0 &&
+            second.getAttribute("aria-selected") === "false" && second.tabIndex === -1 &&
+            document.activeElement === first, "BURST_FINAL");
+          check(!staleFocus, "BURST_STALE_FOCUS");
+        } finally {
+          second.removeEventListener("focus", markStaleFocus);
         }
         result = {
           count, pendingCount, initialListMs,
@@ -202,10 +259,14 @@ export async function runTabPerformanceProbe(client, count) {
           dragCycleMedianMs: round(median(cycles)),
           dragFrameMaxMs: round(Math.max(...frames)),
           dragFramesOver33Ms: frames.filter(ms => ms > 33).length,
-          selectionClickMedianMs: round(median(handlers)),
-          selectionUpdateMedianMs: round(median(updatesToDom)),
-          selectionLayoutMedianMs: round(median(layouts)),
-          selectionPaintMedianMs: round(median(paints)),
+          selectionClickMedianMs: middle(rapid, "click"),
+          selectionUpdateMedianMs: middle(rapid, "update"),
+          selectionLayoutMedianMs: middle(rapid, "layout"),
+          selectionPaintMedianMs: middle(rapid, "paint"),
+          settledIntervalMedianMs: middle(settled, "interval"),
+          settledDelayMedianMs: middle(settled, "late"),
+          settledFrameMedianMs: middle(settled, "frame"),
+          settledPaintMedianMs: middle(settled, "paint"),
           nativeSwitchMedianMs: round(median(nativeSwitches)),
         };
       } finally {
@@ -240,6 +301,10 @@ export async function runTabPerformanceProbe(client, count) {
     "selectionUpdateMedianMs",
     "selectionLayoutMedianMs",
     "selectionPaintMedianMs",
+    "settledIntervalMedianMs",
+    "settledDelayMedianMs",
+    "settledFrameMedianMs",
+    "settledPaintMedianMs",
     "nativeSwitchMedianMs",
     "closeMs",
   ];

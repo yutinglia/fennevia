@@ -366,7 +366,17 @@ A non-null destination is an in-window leave even when those coordinates remain
 on the panel edge. Window `blur` releases the pointer hold only when this
 chrome window is no longer OS-active. Pointer-origin restore
 blurs any remaining owned surface control so action-induced focus cannot pin the
-panel. Keyboard and touch paths retain deterministic roving-focus recovery. The bridge synchronously
+panel. Keyboard and touch paths retain deterministic roving-focus recovery.
+The [tab focus controller](../src/shell/features/tabs/tab-focus.ts) applies
+only the latest request after a render. A new-tab reveal leaves scrolling
+to a pending focus request for that same row. A later action or disposal
+also cancels a close retry that has fired but is still awaiting the render.
+If an already focused tab button initiates a keyboard selection, the
+bridge can notify it once when Firefox transfers focus to that tab's
+content. The shell rechecks the selected button and restores focus without
+scrolling. New user input or a different selection cancels the handoff.
+See [keyboard focus across a tab switch](firefox-internals-map.md#keyboard-focus-across-a-tab-switch).
+The bridge synchronously
 activates Firefox's lazy tab-menu Fluent
 IDs before opening and acquires a NativeUi handoff token for the popup lifetime,
 so the real native-tab trigger neither produces blank static labels nor reveals

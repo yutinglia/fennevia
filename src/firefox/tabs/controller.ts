@@ -58,6 +58,7 @@ import { adoptDraggedTabs } from "./split-transfer.ts";
 import { createGroupDrag, moveGroup } from "./group-transfer.ts";
 import { dropTabsOnGroup, groupCreationDelay } from "./group-drop.ts";
 import { createTabPreview } from "./tab-preview.ts";
+import { createSelectionFocus } from "./selection-focus.ts";
 import { createTabGroupActions } from "./group-actions.ts";
 export { createFirefoxTabDragCoordinator } from "./drag-coordinator.ts";
 
@@ -411,7 +412,12 @@ export function createFirefoxTabsBridge({
       publish(Object.freeze({ open, type: "context-menu" })),
   });
   const preview = createTabPreview({ boundary, onError });
-  disposers.push(groupActions.dispose, preview.dispose);
+  const selectionFocus = createSelectionFocus(boundary, onError);
+  disposers.push(
+    groupActions.dispose,
+    preview.dispose,
+    createIdempotentDisposer(selectionFocus.cancel),
+  );
   let movingBatch = false;
   type PendingSelection = { from: unknown; to: NativeTab; plain: boolean };
   let selecting: PendingSelection | undefined;
@@ -610,6 +616,7 @@ export function createFirefoxTabsBridge({
     error: unknown,
     eventType: string,
   ): void => {
+    selectionFocus.cancel();
     failedError = isFirefoxBridgeError(error)
       ? error
       : createTabsError(
@@ -1525,9 +1532,10 @@ export function createFirefoxTabsBridge({
       }
     },
 
-    select(tabId: string): void {
+    select(tabId: string, onContentFocus?: () => void) {
       const tab = requireOwnedTab(tabId);
       const browser = requireGBrowser();
+      selectionFocus.cancel();
       const from = browser.selectedTab;
       if (from === tab) return;
       // Firefox emits TabSelect and both selected attribute changes before
@@ -1552,6 +1560,8 @@ export function createFirefoxTabsBridge({
           "window.gBrowser.selectedTab",
         );
       }
+      if (typeof onContentFocus === "function" && !disposed && !failedError)
+        return selectionFocus.watch(requireWindow(), tab, onContentFocus);
     },
 
     clearMultiSelect(): void {
@@ -1725,9 +1735,14 @@ export function createFirefoxTabsBridge({
             return;
           }
           try {
-            if (eventType === "TabSelect") preview.stop();
-            if (eventType === "TabClose" && isNativeRecord(event))
+            if (eventType === "TabSelect") {
+              selectionFocus.cancel();
+              preview.stop();
+            }
+            if (eventType === "TabClose" && isNativeRecord(event)) {
+              selectionFocus.cancel(event.target);
               dragCoordinator.sourceTabClosed(contextId, event.target);
+            }
             if (restoring) return;
             if (selecting) {
               // Preserve unrelated synchronous changes from native listeners.

@@ -171,7 +171,10 @@ type TabActions = Readonly<{
   openContextMenu: (tabId: string, point: TabContextMenuPoint) => void;
   openGroupEditor: (memberId: string, host: unknown) => void;
   pin: (tabId: string) => void;
-  select: (tabId: string) => void;
+  select: (
+    tabId: string,
+    onContentFocus?: () => void,
+  ) => undefined | (() => void);
   selectRange: (tabId: string) => void;
   toggleGroup: (tabId: string) => void;
   toggleMultiSelect: (tabId: string) => void;
@@ -687,8 +690,8 @@ export function createBrowserTabsStateAdapter(
       requireBridge().pin(tabId);
     },
 
-    select(tabId: string): void {
-      requireBridge().select(tabId);
+    select(tabId: string, onContentFocus?: () => void) {
+      return requireBridge().select(tabId, onContentFocus);
     },
 
     selectRange(tabId: string): void {
