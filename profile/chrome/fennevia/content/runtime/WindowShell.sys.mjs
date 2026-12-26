@@ -342,7 +342,6 @@ const createFrameEnvironmentObserver = ({
   }
 
   let disposed = false;
-  const modalListenerRemovers = [];
   const windowModalDialog = window?.document?.getElementById?.(
     "window-modal-dialog",
   );
@@ -357,21 +356,7 @@ const createFrameEnvironmentObserver = ({
       frame.removeAttribute(FRAME_FULLSCREEN_ATTRIBUTE);
     }
   };
-  const observer = new MutationObserverConstructor(() => {
-    if (disposed) {
-      return;
-    }
-    try {
-      update();
-    } catch (error) {
-      try {
-        frame.setAttribute(FRAME_ENVIRONMENT_ATTRIBUTE, "controller-failure");
-      } finally {
-        onError(error);
-      }
-    }
-  });
-  const onModalStateEvent = () => {
+  const onChange = () => {
     if (disposed) {
       return;
     }
@@ -385,73 +370,66 @@ const createFrameEnvironmentObserver = ({
       }
     }
   };
+  const observer = new MutationObserverConstructor(onChange);
+  const removers = [() => observer.disconnect()];
+  const listen = (target, type) => {
+    if (typeof target?.addEventListener !== "function") return;
+    removers.push(() => target.removeEventListener(type, onChange, true));
+    target.addEventListener(type, onChange, true);
+  };
+  const dispose = () => {
+    if (disposed) return false;
+    disposed = true;
+    let firstError;
+    for (const remove of removers.reverse()) {
+      try {
+        remove();
+      } catch (error) {
+        firstError ??= error;
+      }
+    }
+    removers.length = 0;
+    if (firstError) throw firstError;
+    return true;
+  };
 
-  update();
-  observer.observe(root, {
-    attributes: true,
-    attributeFilter: [
-      "customizing",
-      "inDOMFullscreen",
-      "inFullscreen",
-      "window-modal-open",
-    ],
-  });
-  observer.observe(browser, {
-    attributes: true,
-    attributeFilter: ["tabDialogShowing"],
-    subtree: true,
-  });
-  if (windowModalDialog) {
-    observer.observe(windowModalDialog, {
+  try {
+    update();
+    observer.observe(root, {
       attributes: true,
-      attributeFilter: ["open"],
+      attributeFilter: [
+        "customizing",
+        "inDOMFullscreen",
+        "inFullscreen",
+        "window-modal-open",
+      ],
     });
-  }
-  if (typeof window.addEventListener === "function") {
-    window.addEventListener("DOMModalDialogClosed", onModalStateEvent, {
-      capture: true,
+    observer.observe(browser, {
+      attributes: true,
+      attributeFilter: ["tabDialogShowing"],
+      subtree: true,
     });
-    modalListenerRemovers.push(() =>
-      window.removeEventListener("DOMModalDialogClosed", onModalStateEvent, {
-        capture: true,
-      }),
-    );
-  }
-  if (typeof windowModalDialog?.addEventListener === "function") {
-    windowModalDialog.addEventListener("close", onModalStateEvent, {
-      capture: true,
-    });
-    windowModalDialog.addEventListener("cancel", onModalStateEvent, {
-      capture: true,
-    });
-    modalListenerRemovers.push(() =>
-      windowModalDialog.removeEventListener("close", onModalStateEvent, {
-        capture: true,
-      }),
-    );
-    modalListenerRemovers.push(() =>
-      windowModalDialog.removeEventListener("cancel", onModalStateEvent, {
-        capture: true,
-      }),
-    );
+    if (windowModalDialog) {
+      observer.observe(windowModalDialog, {
+        attributes: true,
+        attributeFilter: ["open"],
+      });
+    }
+    listen(window, "DOMModalDialogClosed");
+    listen(windowModalDialog, "close");
+    listen(windowModalDialog, "cancel");
+  } catch (error) {
+    // The caller cannot dispose a controller that never finished attaching.
+    try {
+      dispose();
+    } catch {
+      // All removers ran. Preserve the original registration failure.
+    }
+    throw error;
   }
 
   return Object.freeze({
-    dispose() {
-      if (disposed) {
-        return false;
-      }
-      disposed = true;
-      observer.disconnect();
-      for (const removeListener of modalListenerRemovers.reverse()) {
-        try {
-          removeListener();
-        } catch {
-          // Environment-observer cleanup is best-effort.
-        }
-      }
-      return true;
-    },
+    dispose,
     snapshot() {
       return Object.freeze({
         environment: frame.getAttribute(FRAME_ENVIRONMENT_ATTRIBUTE),

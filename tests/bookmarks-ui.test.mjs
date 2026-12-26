@@ -67,9 +67,11 @@ test("bookmark rows expose bounded pointer and keyboard context actions", async 
     source,
     /\{@attach fromAction\(\s*setFaviconSource,\s*\(\) => row\.node\.faviconUrl,?\s*\)\}/u,
   );
-  assert.match(source, /node\.hidden = true;[\s\S]*?node\.src = nextSource/u);
-  assert.match(source, /node\.onload = \(\) => \{\s*node\.hidden = false;/u);
-  assert.match(source, /node\.onload = null/u);
+  assert.match(
+    source,
+    /import \{ setFaviconSource \} from "\.\/runtime\/favicon"/u,
+  );
+  assert.doesNotMatch(source, /src=\{row\.node\.faviconUrl\}|onerror=\{/u);
   assert.match(source, /referrerpolicy="no-referrer"/u);
   assert.match(source, /draggable="false"/u);
   assert.match(source, /blurFocusedContextMenuItem\(\);/u);

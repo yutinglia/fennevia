@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 
+import { createBrowserTabsStateAdapter } from "../src/app/tab-state.ts";
 import {
   createFirefoxBridgeBoundary,
   isFirefoxBridgeError,
@@ -2176,29 +2177,194 @@ test("a window passed over during a drag is released without a local drop or dra
   }
 });
 
-test("a shared drag coordinator adopts a tab into another same-kind window", () => {
-  const coordinator = createTestDragCoordinator();
+function createDragPair(sourceNative, targetNative) {
+  const drag = { dragCoordinator: createTestDragCoordinator() };
+  const sourcePair = createController(sourceNative, [], undefined, {}, drag);
+  const targetPair = createController(targetNative, [], undefined, {}, drag);
+  return { sourcePair, targetPair, coordinator: drag.dragCoordinator };
+}
+
+function previewHost(native, activated) {
+  const ownerDocument = native.window.document;
+  const node = (localName) => ({ localName, isConnected: true, ownerDocument });
+  Object.assign(native.tabs[0], node("tab"), createEventTarget(), {
+    isOpen: true,
+    visible: true,
+  });
+  const panel = {
+    ...node("panel"),
+    ...createEventTarget(),
+    state: "closed",
+    moveToAnchor() {},
+  };
+  Object.assign(native.tabContainer, node("tabs"), {
+    previewPanel: {
+      shouldActivate: () => true,
+      activate: (tab) => activated.push(tab),
+      tabPanel: { panelElement: panel, deactivate() {} },
+    },
+  });
+  native.window.Services = {
+    prefs: {
+      getBoolPref: (name) => name.startsWith("browser.tabs.hoverPreview."),
+    },
+  };
+  const host = {
+    ...node("button"),
+    namespaceURI: "http://www.w3.org/1999/xhtml",
+    matches: () => true,
+    getBoundingClientRect: () => ({ width: 100, height: 20 }),
+    closest: () => ({ getAttribute: () => "left" }),
+  };
+  const get = ownerDocument.getElementById;
+  ownerDocument.getElementById = (id) => {
+    if (id === "tab-preview-panel") return panel;
+    if (id === "fennevia-shell-frame-host")
+      return {
+        namespaceURI: host.namespaceURI,
+        contains: (node) => node === host,
+      };
+    return get(id);
+  };
+  return host;
+}
+
+test("closing the dragged tab without dragend releases other windows and restores native previews", () => {
   const sourceNative = createNativeWindow();
   const targetNative = createNativeWindow();
-  const sourcePair = createController(
+  const activated = [];
+  const host = previewHost(targetNative, activated);
+  const { sourcePair, targetPair, coordinator } = createDragPair(
     sourceNative,
-    [],
-    undefined,
-    {},
-    {
-      dragCoordinator: coordinator,
-    },
-  );
-  const targetPair = createController(
     targetNative,
-    [],
-    undefined,
-    {},
-    {
-      dragCoordinator: coordinator,
-    },
   );
   try {
+    const source = sourcePair.controller.tabs;
+    const target = targetPair.controller.tabs;
+    const events = [];
+    target.subscribe((event) => events.push(event));
+    const targetId = target.snapshot()[0].id;
+    const id = source.beginDrag(source.snapshot()[1].id);
+    assert.equal(target.inspectDrag().id, id);
+    assert.equal(target.previewTab(targetId, host), false);
+    const sibling = sourceNative.gBrowser.addTrustedTab("about:blank", {
+      inBackground: true,
+    });
+    sourceNative.gBrowser.removeTab(sibling, {});
+    assert.equal(coordinator.snapshot().activeId, id);
+    assert.deepEqual(events, []);
+    sourceNative.gBrowser.removeTab(sourceNative.tabs[1], {});
+    assert.equal(coordinator.snapshot().active, false);
+    assert.deepEqual(events, [{ type: "drag-ended", id }]);
+    assert.equal(target.previewTab(targetId, host), true);
+    assert.deepEqual(activated, [targetNative.tabs[0]]);
+    assert.equal(
+      source.endDrag(id, { cancelled: false, screenX: 40, screenY: 50 }),
+      "cancelled",
+    );
+    assert.equal(events.length, 1);
+  } finally {
+    disposePair(targetPair);
+    disposePair(sourcePair);
+  }
+});
+
+test("close cleanup respects replacement drags, restore batching and disposal", async () => {
+  const native = createNativeWindow();
+  Object.assign(native.window, createEventTarget(), { queueMicrotask });
+  const { sourcePair, targetPair, coordinator } = createDragPair(
+    native,
+    createNativeWindow(),
+  );
+  try {
+    const source = sourcePair.controller.tabs;
+    const target = targetPair.controller.tabs;
+    const ended = [];
+    target.subscribe((event) => ended.push(event.id));
+    const [first, second] = source.snapshot();
+    const old = source.beginDrag(second.id);
+    assert.equal(target.inspectDrag().id, old);
+    native.gBrowser.removeTab(native.tabs[1], {});
+    assert.deepEqual(ended, [old]);
+    const next = source.beginDrag(first.id);
+    assert.equal(target.inspectDrag().id, next);
+    assert.equal(coordinator.snapshot().activeId, next);
+
+    native.window.dispatch("SSWindowStateBusy", native.window);
+    native.gBrowser.removeTab(native.tabs[0], {});
+    assert.deepEqual(ended, [old, next]);
+    await Promise.resolve();
+    const last = source.beginDrag(source.snapshot()[0].id);
+    assert.equal(target.inspectDrag().id, last);
+    disposePair(sourcePair);
+    assert.equal(coordinator.snapshot().active, false);
+    assert.deepEqual(ended, [old, next, last]);
+  } finally {
+    disposePair(targetPair);
+    disposePair(sourcePair);
+  }
+});
+
+test("dragover checks membership without revalidating every row, but drop rejects duplicate native tabs", () => {
+  const native = createNativeWindow();
+  const target = createNativeWindow();
+  const { sourcePair, targetPair, coordinator } = createDragPair(
+    native,
+    target,
+  );
+  try {
+    const source = sourcePair.controller.tabs;
+    const receiver = targetPair.controller.tabs;
+    const id = source.beginDrag(source.snapshot()[1].id);
+    const sibling = native.tabs[0];
+    const getAttribute = sibling.getAttribute;
+    let shapeChecks = 0;
+    Object.defineProperty(sibling, "getAttribute", {
+      get() {
+        shapeChecks++;
+        return getAttribute;
+      },
+    });
+    for (let i = 0; i < 20; i++) {
+      assert.equal(source.inspectDrag().id, id);
+      assert.equal(receiver.inspectDrag().id, id);
+    }
+    assert.equal(shapeChecks, 0);
+    native.tabs.push(sibling);
+    assert.throws(
+      () => receiver.dropDrag(0),
+      /FENNEVIA_FIREFOX_TAB_DRAG_UNAVAILABLE/u,
+    );
+    assert.ok(shapeChecks > 0);
+    assert.equal(target.gBrowser.actionCalls.length, 0);
+    assert.equal(coordinator.snapshot().completedOutcome, "cancelled");
+    native.tabs.pop();
+    source.beginDrag(source.snapshot()[1].id);
+    native.tabs[1].closing = true;
+    assert.equal(receiver.inspectDrag(), null);
+    assert.equal(coordinator.snapshot().active, false);
+    native.tabs[1].closing = false;
+    source.beginDrag(source.snapshot()[1].id);
+    native.tabs[1].getAttribute = null;
+    assert.equal(receiver.inspectDrag(), null);
+  } finally {
+    disposePair(targetPair);
+    disposePair(sourcePair);
+  }
+});
+
+test("a shared drag coordinator adopts a tab into another same-kind window", () => {
+  const sourceNative = createNativeWindow();
+  const targetNative = createNativeWindow();
+  const { sourcePair, targetPair, coordinator } = createDragPair(
+    sourceNative,
+    targetNative,
+  );
+  try {
+    const ended = [];
+    targetPair.controller.tabs.subscribe((event) => {
+      if (event.type === "drag-ended") ended.push(event.id);
+    });
     const sourceId = sourcePair.controller.tabs.snapshot()[1].id;
     const dragId = sourcePair.controller.tabs.beginDrag(sourceId);
     assert.deepEqual(targetPair.controller.tabs.inspectDrag(), {
@@ -2208,6 +2374,8 @@ test("a shared drag coordinator adopts a tab into another same-kind window", () 
       source: "other-window",
     });
     const result = targetPair.controller.tabs.dropDrag(2);
+    assert.deepEqual(ended, []);
+    assert.equal(coordinator.snapshot().completedOutcome, "consumed");
     assert.equal(result.kind, "adopted");
     assert.equal(result.index, 2);
     assert.notEqual(result.tabId, sourceId);
@@ -2231,6 +2399,65 @@ test("a shared drag coordinator adopts a tab into another same-kind window", () 
       false,
     );
   } finally {
+    disposePair(targetPair);
+    disposePair(sourcePair);
+  }
+});
+
+test("synchronous inspection of a shrinking group cannot cancel an accepted cross-window drop", () => {
+  const source = createNativeWindow();
+  const target = createNativeWindow();
+  const { group } = organizeTabs(source);
+  group.tabs = group.tabsAndSplitViews = source.tabs.slice();
+  for (const tab of group.tabs)
+    Object.assign(tab, { isConnected: true, isOpen: true, splitview: null });
+  source.gBrowser.addTrustedTab("about:blank", {});
+  Object.assign(source.gBrowser, {
+    moveTabsBefore() {},
+    moveTabsAfter() {},
+    adoptTabGroup() {},
+  });
+  target.gBrowser.adoptTabGroup = (original, { tabIndex }) => {
+    const adopted = { ...original, ownerDocument: target.window.document };
+    for (const tab of original.tabs) {
+      target.gBrowser.adoptTab(tab, { tabIndex: tabIndex++ });
+      tab.group = adopted;
+    }
+    return adopted;
+  };
+  const { sourcePair, targetPair, coordinator } = createDragPair(
+    source,
+    target,
+  );
+  const sender = createBrowserTabsStateAdapter(sourcePair.controller.tabs);
+  const receiver = createBrowserTabsStateAdapter(targetPair.controller.tabs);
+  try {
+    const ended = [];
+    receiver.subscribeDragEnd((id) => ended.push(id));
+    const id = sender.beginDrag(sender.snapshot().tabs[1].id, true);
+    assert.equal(receiver.inspectDrag().id, id);
+    // The group heading inspects the drag from its snapshot subscriber.
+    // The first TabClose removes a member before the representative tab.
+    const inspections = [];
+    sender.subscribe(() => {
+      inspections.push([
+        sender.inspectDrag(),
+        coordinator.snapshot().completedOutcome,
+      ]);
+    });
+    assert.equal(receiver.dropDrag(2).kind, "adopted");
+    assert.deepEqual(inspections, [
+      [null, "consumed"],
+      [null, "consumed"],
+    ]);
+    assert.deepEqual(ended, []);
+    assert.equal(
+      sender.endDrag(id, { cancelled: false, screenX: 10, screenY: 10 }),
+      "consumed",
+    );
+  } finally {
+    receiver.dispose();
+    sender.dispose();
     disposePair(targetPair);
     disposePair(sourcePair);
   }
@@ -2317,6 +2544,7 @@ test("unhandled drag end detaches a tab while cancellation and policy keep it", 
       firstNativeTab,
       { screenX: 200, screenY: 300, suppressanimation: 1 },
     ]);
+    assert.equal(pair.dragCoordinator.snapshot().completedOutcome, "consumed");
   } finally {
     disposePair(pair);
   }

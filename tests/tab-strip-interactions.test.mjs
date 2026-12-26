@@ -57,7 +57,7 @@ for (const horizontal of [false, true]) {
       createTargetId: "b",
       targetIndex: 4,
       translation: -70,
-      preview: { index: 4, position: "before" },
+      position: "before",
       marker: 160,
     });
     // A shifted row passing under the pointer cannot change the candidate.
@@ -100,21 +100,21 @@ for (const horizontal of [false, true]) {
       assert.deepEqual(drop(183), {
         targetIndex: 2,
         translation: null,
-        preview: { index: 2, position: "before" },
+        position: "before",
         marker: 80,
       });
       for (const at of [219, 240, 258]) {
         assert.deepEqual(drop(at), {
           targetIndex: null,
           translation: null,
-          preview: null,
+          position: null,
           marker: null,
         });
       }
       assert.deepEqual(drop(378), {
         targetIndex: 6,
         translation: null,
-        preview: { index: 5, position: "after" },
+        position: "after",
         marker: collapsed ? 200 : 280,
       });
       strip.draggingGroup = false;
@@ -161,7 +161,7 @@ for (const horizontal of [false, true]) {
         groupTargetId: "a",
         targetIndex: null,
         translation: 200 - pointer,
-        preview: null,
+        position: null,
         marker: null,
       });
       assert.equal(drop(211).targetIndex, collapsed ? 4 : 2);
@@ -201,7 +201,7 @@ for (const horizontal of [false, true]) {
       targetIndex: 2,
       translation: null,
       marker: 80,
-      preview: { index: 2, position: "before" },
+      position: "before",
     });
     assert.equal(geometry.itemSize(strip.regular, false), 40);
     assert.equal(externalAt(240).targetIndex, 4);
@@ -244,7 +244,7 @@ for (const horizontal of [false, true]) {
       targetIndex: 2,
       translation: -104,
       marker: 80,
-      preview: { index: 2, position: "before" },
+      position: "before",
     });
     strip.regular[horizontal ? "scrollLeft" : "scrollTop"] = 12;
     assert.equal(geometry.resolve(list, local, "c", 181).marker, 68);
@@ -262,7 +262,7 @@ for (const horizontal of [false, true]) {
       targetIndex: 4,
       translation: 48,
       marker: 104,
-      preview: { index: 4, position: "after" },
+      position: "after",
     });
   });
 
@@ -274,7 +274,7 @@ for (const horizontal of [false, true]) {
       targetIndex: 3,
       translation: null,
       marker: 120,
-      preview: { index: 3, position: "before" },
+      position: "before",
     });
     assert.equal(geometry.itemSize(strip.regular, false), 40);
     strip.pinned[axis] = 30;
@@ -294,7 +294,7 @@ for (const horizontal of [false, true]) {
       targetIndex: 6,
       translation: null,
       marker: 210,
-      preview: { index: 5, position: "after" },
+      position: "after",
     });
   });
 }
@@ -306,9 +306,9 @@ test("a stationary drop slot keeps its preview across pointer updates and rechec
   const localAt = (point) => geometry.resolve(list, local, "d", point);
   const first = localAt(265);
   assert.equal(first.targetIndex, 4);
-  assert.equal(localAt(266).preview, first.preview);
+  assert.equal(localAt(266).marker, first.marker);
   assert.notEqual(localAt(266).translation, first.translation);
-  assert.notEqual(localAt(225).preview, first.preview);
+  assert.notEqual(localAt(225).marker, first.marker);
   strip.tabs = Object.freeze(
     strip.tabs.map((tab, index) =>
       Object.freeze({ ...tab, multiselected: index >= 4 }),
@@ -323,8 +323,8 @@ test("a stationary drop slot keeps its preview across pointer updates and rechec
   assert.equal(localAt(265), null);
   const other = { ...external, id: "different" };
   const externalAt = (point) => geometry.resolve(list, other, null, point);
-  assert.equal(externalAt(225).preview, externalAt(226).preview);
-  assert.notEqual(externalAt(225).preview, externalAt(265).preview);
+  assert.equal(externalAt(225).marker, externalAt(226).marker);
+  assert.notEqual(externalAt(225).marker, externalAt(265).marker);
 });
 
 test("group entry requires the native capability and ordinary tabs from outside the group", () => {
@@ -431,14 +431,14 @@ test("local drag tracks the grip after layout changes and rejects stale source r
     targetIndex: null,
     marker: null,
     translation: 5,
-    preview: null,
+    position: null,
   });
   assert.equal(drag(90).translation, 0);
   assert.deepEqual(drag(380), {
     targetIndex: 5,
     marker: 200,
     translation: 120,
-    preview: { index: 5, position: "after" },
+    position: "after",
   });
   strip.regular.scrollTop = 10;
   assert.equal(drag(193).translation, 15);
@@ -493,7 +493,7 @@ test("collapsed group members do not extend the visible drag range", () => {
   const end = geometry.resolve(list, group, "b", 350);
   assert.equal(end.translation, 40);
   assert.equal(end.marker, 120);
-  assert.deepEqual(end.preview, { index: 4, position: "after" });
+  assert.equal(end.position, "after");
 });
 
 test("a split selected through one pane collapses both rows when dragging another selected tab", () => {
@@ -520,7 +520,7 @@ test("a split selected through one pane collapses both rows when dragging anothe
     targetIndex: 4,
     translation: -40,
     marker: 80,
-    preview: { index: 4, position: "before" },
+    position: "before",
   });
 });
 
@@ -532,7 +532,7 @@ test("an external drop can append into a newly displayed empty pinned partition"
   assert.deepEqual(geometry.resolve(list, pinned, null), {
     targetIndex: 0,
     translation: null,
-    preview: null,
+    position: null,
     marker: 0,
   });
   assert.equal(geometry.resolve(list, pinned, null, 340).targetIndex, 0);

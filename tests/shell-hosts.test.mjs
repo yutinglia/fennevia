@@ -668,6 +668,39 @@ test("customize, DOM fullscreen, browser fullscreen, and native dialogs update t
   assert.equal(window.document.observers.size, 0);
 });
 
+for (const failure of ["observe", "cancel"]) {
+  test(`frame setup releases partial registrations when ${failure} throws`, () => {
+    const window = createBrowserWindow();
+    const { browser, modal } = window.elements;
+    const listeners = new Map();
+    window.MutationObserver = class extends FakeMutationObserver {
+      observe(target, options) {
+        super.observe(target, options);
+        if (failure === "observe" && target === browser)
+          throw new Error("injected observer failure");
+      }
+    };
+    modal.addEventListener = (type, callback) => {
+      listeners.set(type, callback);
+      if (failure === "cancel" && type === "cancel")
+        throw new Error("injected listener failure");
+    };
+    modal.removeEventListener = (type, callback) => {
+      if (listeners.get(type) === callback) listeners.delete(type);
+    };
+    const controller = createShellHosts({ window, windowKind: "normal" });
+    assert.throws(
+      () => controller.attach(),
+      /FENNEVIA_SHELL_HOST_ATTACH_FAILED/u,
+    );
+    assert.equal(window.document.observers.size, 0);
+    assert.deepEqual(window.listenerSnapshot(), []);
+    assert.equal(listeners.size, 0);
+    assertNoShellOwnership(window);
+    controller.dispose();
+  });
+}
+
 test("window-shell initialization logs readiness and one idempotent disposal", async () => {
   const window = createBrowserWindow();
   const { context } = createContext(window);

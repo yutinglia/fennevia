@@ -4,10 +4,15 @@ import type { NativeTab } from "./support.ts";
 
 const DRAG_ID_PATTERN = /^tab-transfer-[A-Za-z0-9-]{8,128}$/u;
 
+type DragTarget = Readonly<{
+  contextId: string;
+  windowKind: FirefoxWindowKind;
+}>;
+
 export type FirefoxTabDragTransfer = Readonly<{
   id: string;
   operation?: "move-group";
-  isActive: () => boolean;
+  isActive: (mode?: "inspect") => boolean;
   movingTabs: readonly NativeTab[];
   pinned: boolean;
   sourceContextId: string;
@@ -30,20 +35,13 @@ export type FirefoxTabDragCoordinator = Readonly<{
   begin: (transfer: Omit<FirefoxTabDragTransfer, "id">) => string;
   cancel: (id: string, sourceContextId: string) => boolean;
   cancelContext: (contextId: string) => boolean;
+  sourceTabClosed: (contextId: string, tab: unknown) => void;
   consume: (id: string, adoptingContextId?: string) => boolean;
   inspect: (
-    target: Readonly<{
-      contextId: string;
-      windowKind: FirefoxWindowKind;
-    }>,
+    target: DragTarget,
     onEnd?: (id: string) => void,
   ) => FirefoxTabDragInspection | null;
-  resolve: (
-    target: Readonly<{
-      contextId: string;
-      windowKind: FirefoxWindowKind;
-    }>,
-  ) => FirefoxTabDragTransfer | null;
+  resolve: (target: DragTarget) => FirefoxTabDragTransfer | null;
   resolveForEnd: (
     id: string,
     sourceContextId: string,
@@ -96,13 +94,15 @@ export function createFirefoxTabDragCoordinator({
     for (const notify of listeners) notify(transfer.id);
   };
 
-  const requireLiveActive = (): FirefoxTabDragTransfer | null => {
+  const requireLiveActive = (
+    mode?: "inspect",
+  ): FirefoxTabDragTransfer | null => {
     if (!active) {
       return null;
     }
     let live: boolean;
     try {
-      live = active.isActive() === true;
+      live = active.isActive(mode) === true;
     } catch {
       live = false;
     }
@@ -114,14 +114,10 @@ export function createFirefoxTabDragCoordinator({
     return active;
   };
 
-  const resolve = ({
-    contextId,
-    windowKind,
-  }: Readonly<{
-    contextId: string;
-    windowKind: FirefoxWindowKind;
-  }>): FirefoxTabDragTransfer | null => {
-    const transfer = requireLiveActive();
+  const forTarget = (
+    { contextId, windowKind }: DragTarget,
+    transfer: FirefoxTabDragTransfer | null,
+  ): FirefoxTabDragTransfer | null => {
     if (
       !transfer ||
       transfer.sourceWindowKind !== windowKind ||
@@ -198,6 +194,11 @@ export function createFirefoxTabDragCoordinator({
       return true;
     },
 
+    sourceTabClosed(contextId, tab): void {
+      if (active && active.sourceContextId === contextId && active.tab === tab)
+        complete(active, "cancelled");
+    },
+
     consume(id: string, adoptingContextId?: string): boolean {
       const transfer = active;
       if (!transfer || transfer.id !== id) {
@@ -210,7 +211,7 @@ export function createFirefoxTabDragCoordinator({
     },
 
     inspect(target, onEnd): FirefoxTabDragInspection | null {
-      const transfer = resolve(target);
+      const transfer = forTarget(target, requireLiveActive("inspect"));
       if (!transfer) return null;
       const local = transfer.sourceContextId === target.contextId;
       if (!local && onEnd) previewListeners.set(target.contextId, onEnd);
@@ -227,7 +228,9 @@ export function createFirefoxTabDragCoordinator({
       });
     },
 
-    resolve,
+    resolve(target) {
+      return forTarget(target, requireLiveActive());
+    },
 
     resolveForEnd(
       id: string,

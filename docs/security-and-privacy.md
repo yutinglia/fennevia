@@ -609,7 +609,13 @@ Rules:
   active drag when that drag ends elsewhere. Only the matching opaque
   drag ID crosses the existing subscription. Notifications are discarded
   on consumption, cancellation or disposal. This also releases a preview
-  that never received a native leave or drop event.
+  that never received a native leave or drop event. On source `TabClose`
+  the coordinator compares the window context and native tab internally.
+  Only the matching active transfer is cancelled. The bridge consumes the
+  transfer before asking Firefox to adopt or detach tabs, so synchronous
+  close notifications cannot cancel an accepted move.
+  Inspection checks source membership. Drop still validates the complete
+  native list before moving tabs.
 
 ### 7.2 Navigation and address/status popup — implemented (#12 and #13)
 

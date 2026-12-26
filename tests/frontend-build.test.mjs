@@ -644,16 +644,13 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   );
   assert.match(
     mountShell,
-    /addEventListener\(WINDOW_DRAG_START_EVENT, beginWindowDrag\)/u,
+    /listen\(view, WINDOW_DRAG_START_EVENT, beginWindowDrag\)/u,
   );
-  assert.match(mountShell, /addEventListener\("mouseup", releaseWindowDrag\)/u);
+  assert.match(mountShell, /listen\(view, "mouseup", releaseWindowDrag\)/u);
+  assert.match(mountShell, /listen\(view, "pointerup", releaseWindowDrag\)/u);
   assert.match(
     mountShell,
-    /addEventListener\("pointerup", releaseWindowDrag\)/u,
-  );
-  assert.match(
-    mountShell,
-    /addEventListener\("pointercancel", cancelWindowDrag\)/u,
+    /listen\(view, "pointercancel", cancelWindowDrag\)/u,
   );
   assert.match(windowDrag, /minimumWindowDragDistanceCssPixels = 4/u);
   assert.match(
@@ -668,14 +665,6 @@ test("edge panels touch the trigger gutter, coordinate native drags, and float v
   assert.match(
     customizePanelSource,
     /onCleanLayout=\{\(\) =>\s*void runEdit\(\{ revision, type: "clean-layout" \}\)\}/u,
-  );
-  assert.match(
-    mountShell,
-    /removeEventListener\(WINDOW_DRAG_START_EVENT, beginWindowDrag\)/u,
-  );
-  assert.match(
-    mountShell,
-    /removeEventListener\("mouseup", releaseWindowDrag\)/u,
   );
   assert.match(mountShell, /windowLeaveHideDelayMs/u);
   assert.match(customizeStyle, /--fennevia-edge-trigger-thickness/u);

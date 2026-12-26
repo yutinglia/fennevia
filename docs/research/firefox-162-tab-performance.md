@@ -168,3 +168,70 @@ the actual selected row. Hidden additions in collapsed groups no longer
 take the highlight from a visible addition. The separate 1,000-tab check
 took 95.53 ms for the first switch and 839.43 ms for the bulk close.
 All three sizes passed focus, order and cleanup checks.
+
+## Drag dispatch and window cleanup
+
+The base was `6a6f672`. Both builds used the same
+[extended probe](../../tests/firefox-tab-performance-probe.mjs), copied
+Firefox build and external sampler described above. Four rounds per size
+alternated package order and reversed size order every other round.
+Each installation matched all 16 manifest entries. The first series
+measured the drag changes. The repeat checked the two larger sizes after
+the final changes to listener cleanup and the order of transfer completion.
+
+The tables show medians in milliseconds. Drag start ends when the
+receiver appears. Dispatch measures the synchronous event handler.
+Frame includes dispatch through the next animation frame. Cycle also
+includes the checks and pointer hit test before dispatch, which can
+flush pending layout. Warm switch, dispatch, frame and cycle use the
+within-run medians first. The slow frame column totals updates taking
+over 33 ms across all four runs. All runs passed the pending count,
+selection, keyboard focus, original order, health and cleanup checks.
+
+### First series
+
+| Tabs | Build | List | Warm switch | Drag start | Dispatch | Frame | Cycle | Over 33 ms | Close | Peak MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | Base | 278.70 | 30.76 | 44.89 | 0.98 | 15.22 | 16.78 | 7/80 | 223.07 | 810.4 |
+| 100 | Updated | 303.37 | 29.66 | 40.11 | 0.82 | 16.05 | 17.14 | 10/80 | 203.39 | 792.6 |
+| 500 | Base | 1053.25 | 39.90 | 45.37 | 1.29 | 19.58 | 21.50 | 11/80 | 885.64 | 892.2 |
+| 500 | Updated | 1093.83 | 44.97 | 43.57 | 1.01 | 16.40 | 18.69 | 9/80 | 913.52 | 915.1 |
+| 1,000 | Base | 2105.02 | 65.52 | 47.94 | 2.08 | 21.39 | 25.50 | 13/80 | 2143.72 | 1039.5 |
+| 1,000 | Updated | 1925.27 | 71.06 | 31.94 | 1.35 | 21.16 | 25.39 | 10/80 | 2042.40 | 1015.8 |
+
+### Repeat on the final build
+
+| Tabs | Build | List | Warm switch | Drag start | Dispatch | Frame | Cycle | Over 33 ms | Close | Peak MiB |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | Base | 1101.30 | 41.54 | 33.44 | 1.48 | 21.30 | 23.41 | 11/80 | 905.17 | 871.7 |
+| 500 | Updated | 1060.84 | 43.95 | 36.10 | 1.00 | 16.68 | 18.94 | 12/80 | 922.24 | 899.5 |
+| 1,000 | Base | 1934.84 | 69.74 | 44.98 | 2.24 | 23.96 | 27.80 | 20/80 | 2208.70 | 1017.5 |
+| 1,000 | Updated | 2034.52 | 64.75 | 39.13 | 1.36 | 20.93 | 25.41 | 16/80 | 2002.14 | 1000.5 |
+
+The updated strip only inspects a drag once per in-strip update. The
+bridge validates the source and checks native list membership without
+mapping all the other rows or constructing a set of them on every event.
+A drop still validates the full list. A single transformed insertion line
+replaces the preview attribute on every row. This also removes a preview
+object cache whose only purpose was to keep row subscriptions stable.
+
+Both series show lower synchronous dispatch time. At 1,000 tabs the
+repeat fell from 2.24 to 1.36 ms for dispatch and from 27.80 to 25.41 ms
+for the full cycle. Frame times still vary. In the repeat, 16 of 80
+updates took over 33 ms. At 100 tabs the frame median increased slightly.
+Warm switches took longer at 500 tabs in both series. At 1,000 tabs the
+switch and initial list changes reversed direction on repeat. The memory
+result also depends on list size. These small samples cannot establish
+an overall startup, switching or memory improvement.
+
+Keep the full accessible list for focus, group boundaries and hit testing.
+If large sessions still feel slow, measure the layout and paint work
+between events before changing how many rows are mounted. These synthetic
+updates do not exercise an OS drag, a real browsing session or a physical
+display with mixed scaling.
+
+One separate lifecycle run per build reached active UI in 1,828 and
+1,333 ms respectively. The 12 edge reveals had medians of 8.16 and
+8.43 ms. Five window cycles changed Firefox's reported memory by about
+15.3 and 16.5 MiB. Both runs ended the cycles with the same process
+count they started with. Longer sessions would be needed to assess retention.

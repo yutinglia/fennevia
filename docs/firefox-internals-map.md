@@ -636,7 +636,11 @@ markers on cleanup. It does not invoke these internals or change native DOM.
 The receiver covers the interactive rows. A target cannot rely on receiving
 `drop`, `dragleave` or `dragend` after a pass through the window. The
 [drag coordinator](../src/firefox/tabs/drag-coordinator.ts) signals the end
-of the inspected transfer over the existing tab bridge. Recheck hit-test
+of the inspected transfer over the existing tab bridge. A matching source
+`TabClose` cancels an active transfer. Adoption and detachment can deliver
+that event synchronously, so the bridge consumes the transfer before calling
+Firefox. A close must leave unrelated transfers alone. Test closing
+the source without `dragend` as well as successful adoption. Recheck hit-test
 ancestry, visible scrollbars, stable gutters and cleanup on Firefox updates.
 Include passing through a second window, cancelling in the source and
 selecting and dragging tabs in the second window immediately afterwards.

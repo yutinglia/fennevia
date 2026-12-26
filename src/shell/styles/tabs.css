@@ -683,6 +683,7 @@
 #fennevia-shell-frame-host .fennevia-tab-strip__drop-indicator {
   position: absolute;
   z-index: 3;
+  inset-block-start: 0;
   inset-inline: 9px;
   block-size: 3px;
   background: var(--fennevia-focus-color);

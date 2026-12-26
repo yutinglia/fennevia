@@ -104,6 +104,7 @@ export function createFirefoxTabsBridge({
     typeof dragCoordinator.begin !== "function" ||
     typeof dragCoordinator.cancel !== "function" ||
     typeof dragCoordinator.cancelContext !== "function" ||
+    typeof dragCoordinator.sourceTabClosed !== "function" ||
     typeof dragCoordinator.consume !== "function" ||
     typeof dragCoordinator.inspect !== "function" ||
     typeof dragCoordinator.resolve !== "function" ||
@@ -985,11 +986,20 @@ export function createFirefoxTabsBridge({
           });
         }
         return dragCoordinator.begin({
-          isActive() {
+          isActive(mode) {
             if (disposed || !nativeWindow) {
               return false;
             }
             try {
+              // Only dragover metadata can skip validating unrelated rows.
+              // Drops still check every native tab and reject duplicates.
+              if (mode === "inspect") {
+                const open = requireGBrowser().openTabs;
+                return (
+                  Array.isArray(open) &&
+                  open.includes(asNativeTab(boundary, tab))
+                );
+              }
               return readOpenTabs().includes(tab);
             } catch {
               return false;
@@ -1166,20 +1176,17 @@ export function createFirefoxTabsBridge({
         : Math.min(Math.max(requestedIndex, pinnedCount), nativeTabs.length);
       if (insideNativeSplit(nativeTabs, boundedIndex, requireWindow().document))
         boundedIndex++;
-      let adoptedTab: NativeTab;
-      try {
-        adoptedTab = adoptDraggedTabs(
-          boundary,
-          transfer,
-          requireGBrowser(),
-          requireWindow().document,
-          boundedIndex,
-        );
-      } finally {
-        // A rejected or partial native adoption must never fall through to
-        // detaching the original tab again at dragend.
-        dragCoordinator.consume(transfer.id, contextId);
-      }
+      // Native adoption synchronously closes source tabs. A source snapshot
+      // can re-enter inspectDrag before adoption returns. Claim the drop first,
+      // even when a rejected or partial adoption must not detach at dragend.
+      dragCoordinator.consume(transfer.id, contextId);
+      const adoptedTab = adoptDraggedTabs(
+        boundary,
+        transfer,
+        requireGBrowser(),
+        requireWindow().document,
+        boundedIndex,
+      );
       const adoptedTabs = readOpenTabs();
       const actualIndex = adoptedTabs.indexOf(adoptedTab);
       if (actualIndex < 0) {
@@ -1264,10 +1271,9 @@ export function createFirefoxTabsBridge({
         dragCoordinator.cancel(dragId, contextId);
         return "unchanged";
       }
-      if (moving.length >= sourceTabs.length) {
-        dragCoordinator.consume(dragId);
-        return "unchanged";
-      }
+      // Detaching can also fire TabClose before the native call returns.
+      dragCoordinator.consume(dragId);
+      if (moving.length >= sourceTabs.length) return "unchanged";
 
       const detachMethod =
         moving.length > 1 ? "replaceTabsWithWindow" : "replaceTabWithWindow";
@@ -1289,8 +1295,6 @@ export function createFirefoxTabsBridge({
           `window.gBrowser.${detachMethod}`,
           error,
         );
-      } finally {
-        dragCoordinator.consume(dragId);
       }
       return replacement == null ? "unchanged" : "detached";
     },
@@ -1664,6 +1668,8 @@ export function createFirefoxTabsBridge({
           }
           try {
             if (eventType === "TabSelect") preview.stop();
+            if (eventType === "TabClose" && isNativeRecord(event))
+              dragCoordinator.sourceTabClosed(contextId, event.target);
             if (restoring || selecting) return;
             if (movingBatch && eventType === "TabMove") return;
             if (
