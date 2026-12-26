@@ -362,9 +362,12 @@ lazy blank tabs, checks the rendered list and pending count, switches
 between two tabs and checks which button can receive keyboard focus.
 It then sends 20 drag updates without dropping. After cancellation, the
 probe switches six times between the same two tabs with layout and paint
-checks and six more times through Firefox's native selected-tab setter.
-Check that the order is unchanged and cleanup leaves one tab and no drag
-receiver.
+checks, six times after settling and six times through Firefox's native
+selected-tab setter. Focus the first button once, then alternate Down and
+Up eight times. After each native switch the selected button must retain
+focus without manual refocusing. Finally select both tabs in the same turn.
+Only the last selection may receive focus. Check that the order is
+unchanged and cleanup leaves one tab and no drag receiver.
 
 Compare `tabPerformanceEvidence` on the same machine and Firefox build.
 It separates initial list time, first and warm switches, synchronous drag
@@ -382,6 +385,16 @@ spans the click through the first eligible Firefox paint notification.
 It includes scheduling and other window work, and does not isolate the
 row's paint cost or measure display latency. Synthetic button clicks
 follow the keyboard focus path, including scrolling the button into view.
+
+The settled series waits 230 ms and two animation frames before each
+click. It omits the probe's synchronous bounding box read.
+`settledIntervalMedianMs` measures the spacing of the two frame timestamps.
+`settledDelayMedianMs` measures the delay from the second timestamp to the
+resumed probe. Compare these indicators of scheduling conditions across
+runs. `settledFrameMedianMs` and `settledPaintMedianMs` both start at the
+click and end at the next animation frame and eligible paint notification
+respectively. The callbacks can arrive in either order.
+
 `nativeSwitchMedianMs` spans the native setter through the first frame
 with matching selection. Both paths include Fennevia and Firefox.
 See the [event and paint checks](firefox-internals-map.md#event-batching).
@@ -802,6 +815,9 @@ Validate:
   favicon hides the adjacent fallback while loading/error restores only the
   fallback, so both layers are never visible together;
 - native and custom select/new/close/pin/unpin used alternately;
+- opening a tab by keyboard scrolls its button into view once. Opening
+  a background tab externally must not take focus. A later action can
+  cancel queued focus even after the close retry timer has fired;
 - after the tab surface's initial snapshot, a newly opened tab reveals its
   configured edge for 500 ms. For a batch, highlight just the selected new
   tab or, if none of the additions is selected, the last visible new tab.

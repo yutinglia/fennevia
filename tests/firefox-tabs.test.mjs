@@ -1358,6 +1358,151 @@ test("a rejected selection does not suppress later native events", () => {
   }
 });
 
+function withSelectionFocus(run) {
+  const native = createNativeWindow();
+  const { window, gBrowser } = native;
+  gBrowser.tabpanels = {};
+  Object.assign(window, createEventTarget(), {
+    Services: { focus: { activeWindow: window } },
+    gURLBar: { focused: false },
+  });
+  window.document.activeElement = gBrowser.selectedBrowser;
+  gBrowser.selectedBrowser.hasAttribute = () => false;
+  const errors = [];
+  const pair = createController(native, errors);
+  const { tabs } = pair.controller;
+  const select = (index, notify) =>
+    tabs.select(tabs.snapshot()[index].id, notify);
+  const calls = [];
+  const callback = (...args) => calls.push(args);
+  const switched = (tab = gBrowser.selectedTab, target = gBrowser.tabpanels) =>
+    gBrowser.dispatch("TabSwitched", target, { tab });
+  const initial = pair.boundary.snapshot().subscriptionCount;
+  const idle = () =>
+    assert.equal(pair.boundary.snapshot().subscriptionCount, initial);
+  try {
+    run({ native, pair, select, calls, callback, switched, idle, errors });
+  } finally {
+    disposePair(pair);
+    assert.equal(window.listenerCount(), 0);
+    assert.equal(gBrowser.listenerCount(), 0);
+  }
+}
+
+test("only an opted-in keyboard switch notifies once, without exposing the native event", () => {
+  withSelectionFocus(({ native, select, calls, callback, switched, idle }) => {
+    assert.equal(select(1), undefined);
+    assert.equal(select(1, callback), undefined);
+    idle();
+    const stale = select(0, callback);
+    const cancel = select(1, callback);
+    stale();
+    switched(native.tabs[0]);
+    switched(native.tabs[1], native.gBrowser);
+    switched(native.tabs[1], native.tabContainer);
+    assert.deepEqual(calls, []);
+    switched();
+    idle();
+    switched();
+    cancel();
+    assert.deepEqual(calls, [[]]);
+
+    Object.defineProperty(native.gBrowser, "selectedTab", { set() {} });
+    assert.throws(
+      () => select(0, callback),
+      /FENNEVIA_FIREFOX_TAB_SELECT_REJECTED/u,
+    );
+    idle();
+  });
+});
+
+test("keyboard focus restoration yields to native focus and inactive windows", () => {
+  for (const reason of [
+    "dialog",
+    "chrome",
+    "urlbar",
+    "inactive",
+    "missing focus manager",
+    "different tab",
+  ]) {
+    withSelectionFocus(
+      ({ native, select, calls, callback, switched, idle }) => {
+        const { window, gBrowser } = native;
+        select(1, callback);
+        if (reason === "dialog")
+          gBrowser.selectedBrowser.hasAttribute = (name) =>
+            name === "tabDialogShowing";
+        if (reason === "chrome") window.document.activeElement = {};
+        if (reason === "urlbar") window.gURLBar.focused = true;
+        if (reason === "inactive") window.Services.focus.activeWindow = {};
+        if (reason === "missing focus manager") delete window.Services.focus;
+        if (reason === "different tab")
+          Object.defineProperty(gBrowser, "selectedTab", {
+            value: native.tabs[0],
+          });
+        switched(native.tabs[1]);
+        assert.deepEqual(calls, [], reason);
+        idle();
+      },
+    );
+  }
+});
+
+test("keyboard selection stops watching on later input, cancellation, switch, close or disposal", () => {
+  for (const reason of [
+    "keydown",
+    "pointerdown",
+    "dragstart",
+    "deactivate",
+    "cancel",
+    "switch",
+    "close",
+    "dispose",
+  ]) {
+    withSelectionFocus(
+      ({ native, pair, select, calls, callback, switched, idle }) => {
+        const { window, gBrowser } = native;
+        const cancel = select(1, callback);
+        const target = native.tabs[1];
+        if (reason === "cancel") cancel();
+        else if (reason === "switch") gBrowser.selectedTab = native.tabs[0];
+        else if (reason === "close")
+          native.tabContainer.dispatch("TabClose", target);
+        else if (reason === "dispose") pair.controller.dispose();
+        else window.dispatch(reason, window);
+        switched(target);
+        assert.deepEqual(calls, [], reason);
+        if (reason === "dispose") assert.equal(window.listenerCount(), 0);
+        else idle();
+      },
+    );
+  }
+});
+
+test("failed focus registration and callbacks release every temporary listener", () => {
+  withSelectionFocus(({ native, select, switched, idle, errors }) => {
+    const { window } = native;
+    const fail = () => {
+      throw new Error("private details");
+    };
+    select(1, fail);
+    switched();
+    idle();
+    const add = window.addEventListener;
+    window.addEventListener = (type, ...args) => {
+      if (type === "dragstart") fail();
+      add(type, ...args);
+    };
+    select(0, fail);
+    idle();
+    assert.equal(errors.length, 2);
+    for (const error of errors) {
+      assert.equal(error.fenneviaCode, "FENNEVIA_FIREFOX_TAB_FOCUS_FAILED");
+      assert.doesNotMatch(JSON.stringify(error), /private details/u);
+    }
+  });
+});
+
 test("closing a plain background tab releases its ID without rereading surviving labels", () => {
   const native = createNativeWindow();
   const last = native.gBrowser.addTrustedTab("about:blank", {

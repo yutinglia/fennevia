@@ -232,6 +232,7 @@
   const {
     registerTabButton,
     hasTabFocus,
+    selectByKeyboard,
     focusTab,
     scrollTab,
     cancelDelayedFocus,
@@ -408,13 +409,15 @@
   const selectTab = (
     tabId: string,
     pointerInteraction: PointerInteraction | null = null,
+    fromKeyboard = false,
   ) => {
     cancelDelayedFocus();
     rovingTabId = tabId;
     if (pointerInteraction) {
       props.shell.setPointerHeld(props.edge, true);
     }
-    props.tabs.select(tabId);
+    if (fromKeyboard) selectByKeyboard(tabId, props.tabs.select);
+    else props.tabs.select(tabId);
     reportAsyncError(
       pointerInteraction
         ? restorePointerInteractionAfterMutation(pointerInteraction, false)
@@ -618,7 +621,13 @@
       return;
     }
     if (action.type === "select") {
-      selectTab(action.tabId);
+      const source = event.currentTarget;
+      selectTab(
+        action.tabId,
+        null,
+        source instanceof HTMLElement &&
+          source.ownerDocument.activeElement === source,
+      );
       return;
     }
 

@@ -148,6 +148,25 @@ Firefox 162.0.2 build `20261218144139` uses this transaction boundary in
 (459, 794, 1146, 1421). Only elapsed times leave the test. Neither API
 is required by the installed shell.
 
+#### Keyboard focus across a tab switch
+
+Firefox 162.0.2 build `20261218144139` can transfer focus to the new
+browser after the project row has received focus. In the copied program,
+`moz-src/browser/components/tabbrowser/AsyncTabSwitcher.sys.mjs` calls the
+native focus adjustments at 443–465 and dispatches `TabSwitched` with
+`detail.tab` at 1196–1216. In the same directory, `Tabbrowser.sys.mjs`
+forwards listener registration and dispatch to `tabpanels` at 578–588.
+Its native focus handling at 2244–2422 gives dialogs, the address bar
+and other native controls their own paths.
+
+The [selection focus helper](../src/firefox/tabs/selection-focus.ts)
+listens through the owning `gBrowser`. Verify the event target against
+`gBrowser.tabpanels`, the tab against both the request and the current
+selection, and the document's active element against `selectedBrowser`.
+Only the active window can restore focus. Recheck rapid arrow navigation,
+new user input, window deactivation, dialogs and subsequent tab switches
+when updating Firefox.
+
 During its own synchronous `moveTabTo` loop the controller skips intermediate
 `TabMove` notifications, clears that guard in `finally` and reconciles after
 a successful move. Firefox can also emit `TabMove` for membership changes

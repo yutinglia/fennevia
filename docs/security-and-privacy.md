@@ -491,6 +491,14 @@ Rules:
   Revalidate membership on toggle, edit, group drop or unsplit and release stale handles.
   Selecting a pane uses ordinary tab selection. No group or split metadata
   is added to drag data, cross-window transfers or settings;
+- a selection key on a focused project tab button may request a one-shot
+  focus callback. The bridge checks the selected tab, browser, window
+  activation and native focus locally. The callback carries no event,
+  browsing data or native object. Only the selected, connected project
+  button on a visible surface can receive focus. A native dialog,
+  address-bar focus, another selection, new input or deactivation ends
+  the request without overriding native focus. Pointer selection and
+  changes initiated by Firefox do not arm this callback;
 - a folded group preview uses only the owning window's existing bounded
   titles and selection flags. No page images or separate history are read.
   A trusted context menu on the project heading passes its XHTML button

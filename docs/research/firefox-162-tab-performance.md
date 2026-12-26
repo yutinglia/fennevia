@@ -337,3 +337,97 @@ redirected selection, malformed events, multi-selection, stale order
 and concurrent label updates. Retain the complete accessible list and
 native scrolling. Investigate the interval between DOM updates and
 paint under controlled load before changing the rendering model.
+
+## Separating scheduling, layout and animation
+
+The copied Windows x64 Firefox 162.0.2 build was `20261218144139`.
+The first series used the installed package from `08b58b7`. A second
+series included cancellation of superseded focus requests. The
+per-button animation changes were temporary test controls. The shipped
+styles are unchanged.
+
+### Method
+
+The workstation also had other work running. To reduce the effects of
+load changes, compare conditions **within the same process** and keep
+the same two warm buttons, tab order, orientation and window. Use four
+condition orders (A B D C, B C A D, C D B A and D A C B). Each condition
+appears once in each position. A new process starts each run. The
+500-tab results cover four runs and the 1,000-tab results cover two.
+All tables report milliseconds unless otherwise specified. Take medians
+within each run and then across runs. The first eligible `MozAfterPaint`
+reports a window transaction and can include other work. It does not
+isolate the cost of painting the selected row.
+
+The first experiment kept the old six fast switches with a bounding box
+read. It then compared 32 single switches per run, each following a 230 ms
+pause and two animation frames. Run all four orders and then reverse the
+sequence. Use the normal style with a synchronous read (A), omit the
+read (B), also suppress row background and border transitions (C), and
+also suppress the action-button opacity transition (D). The pre-click
+frame interval and delay use condition B.
+
+| Tabs | Fast | A | B | C | D | Frame interval | Callback delay |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 500 | 61.27 | 51.58 | 54.05 | 48.20 | 48.01 | 15.89 | 0.97 |
+| 1,000 | 93.13 | 71.78 | 68.68 | 68.03 | 67.65 | 15.85 | 0.82 |
+
+The fast sequence was always measured first. Its difference from A can
+include warm-up and the preceding drag. Comparing A with B gives little
+evidence that the single layout read explains the earlier slowdown.
+
+### Background and border transitions
+
+A separate experiment alternated the existing style (A), no border
+transition (B), no background transition (C) and neither color transition
+(D). Keep the button opacity and every drag transition intact. After
+each pause and two frames, click four times, waiting for a frame and
+paint notification between clicks. The first sample measures a settled
+switch. The next three measure consecutive switches. Repeat all four
+orders, for 64 switches per run. Count `transitionrun` events on the
+partition during each sample.
+
+| Tabs | Row transitions omitted | Settled paint | Consecutive paint | Consecutive frame | Transitions started |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 500 | None | 46.23 | 45.31 | 35.84 | 14 |
+| 500 | Border | 45.25 | 46.72 | 37.36 | 6 |
+| 500 | Background | 45.27 | 42.99 | 34.89 | 12 |
+| 500 | Both | 44.83 | 44.11 | 38.30 | 4 |
+| 1,000 | None | 56.69 | 64.63 | 56.09 | 14 |
+| 1,000 | Border | 54.75 | 65.62 | 53.23 | 6 |
+| 1,000 | Background | 51.44 | 64.06 | 56.45 | 12.5 |
+| 1,000 | Both | 51.16 | 71.21 | 54.60 | 4.5 |
+
+Omitting the border transition cut the event count from 14 to 6 per
+consecutive switch. The two paint medians increased slightly. Other
+variants changed direction by size or sequence. Keep the visual feedback
+and the accessible list. The [performance probe](../testing-and-recovery.md#synthetic-tab-performance)
+retains a settled comparison and frame timing. The diagnostic overrides
+and temporary event counters were removed.
+
+### Keyboard focus
+
+The focus check initially expected every click to dispatch a new focus
+event. An already focused button can receive a focus call without that
+event. Checking the active element after the switch exposed a separate
+problem. Firefox could move focus to the newly visible browser after the
+shell had focused its tab. With 100 and 500 blank tabs, all eight synthetic
+arrow presses per run changed selection but lost button focus. In both
+runs the selected browser was the active element on all eight matching
+`TabSwitched` events. The checked event target is the owning tab panels.
+See [Firefox's focus sequence](../firefox-internals-map.md#keyboard-focus-across-a-tab-switch).
+
+The final build passed the eight-key sequence without refocusing the
+strip between presses at 100, 500 and 1,000 tabs. The selected button
+kept focus after each 230 ms wait. A separate pair of clicks in the
+same turn used to focus the first destination briefly. On the updated
+build only the last destination received focus.
+
+These are single functional checks under varying host load. They show
+the new probe fields, with too few repetitions for a speed comparison.
+
+| Tabs | Pre-click frame interval | Callback delay | Settled next frame | Settled paint | Rapid paint with layout read |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 14.99 | 2.17 | 32.11 | 67.87 | 51.20 |
+| 500 | 15.39 | 0.43 | 46.89 | 58.92 | 68.37 |
+| 1,000 | 15.60 | 1.17 | 71.61 | 90.48 | 93.18 |

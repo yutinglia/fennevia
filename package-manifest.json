@@ -42,7 +42,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/firefox/BridgeBoundary.sys.mjs",
-      "sha256": "91a5f133a8c768df9bc7f82945c6d95bdb258db2e7fce9db6525c6b043eeef77"
+      "sha256": "c5f48bf0d97078b436d7a356622d01155b4e8173185a174b530f4e9c76ae9847"
     },
     {
       "scope": "profile",
@@ -87,7 +87,7 @@
     {
       "scope": "profile",
       "path": "chrome/fennevia/content/shell/ShellApp.js",
-      "sha256": "6cff0a01e2889b7ddc6f6835bdc2c74c43204dbbf3476070ebb3e7d35a3e4828"
+      "sha256": "255e4405efbe8d3789b6ac39502fdb70ef1245229eced0ba4a22d5adac7a6b2f"
     },
     {
       "scope": "profile",

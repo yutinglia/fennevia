@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import assert from "node:assert/strict";
 import { test } from "bun:test";
+import { tick } from "svelte";
 
 import { createTabDragGeometry } from "../src/shell/features/tabs/tab-drag-geometry.ts";
 import { createTabFocus } from "../src/shell/features/tabs/tab-focus.ts";
@@ -555,13 +556,23 @@ function createFocusFixture() {
   const document = { activeElement: null, defaultView: view };
   const root = {
     ownerDocument: document,
-    contains: (node) => Boolean(node?.isConnected),
+    contains: (node) => Boolean(node?.isConnected && !node.outside),
   };
   const button = (name) => ({
     isConnected: true,
     ownerDocument: document,
-    closest: () => ({ contains: (target) => target?.owner === name }),
-    focus() {
+    closest(selector) {
+      if (selector === "[data-fennevia-tab-item]")
+        return { contains: (target) => target?.owner === name };
+      if (
+        (this.inert && selector.includes("[inert]")) ||
+        (this.hidden && selector.includes("[hidden]"))
+      )
+        return this;
+      return null;
+    },
+    focus(options) {
+      assert.equal(options?.preventScroll, true);
       document.activeElement = this;
       calls.push(["focus", name]);
     },
@@ -587,6 +598,132 @@ function createFocusFixture() {
   };
 }
 
+function keyboardSwitchFixture() {
+  const { focus, document, tabs, calls, button } = createFocusFixture();
+  const source = button("a");
+  const target = button("b");
+  focus.registerTabButton(source, "a");
+  const binding = focus.registerTabButton(target, "b");
+  document.activeElement = source;
+  const select = (id) => {
+    for (const tab of tabs) tab.selected = tab.id === id;
+  };
+  select("a");
+  const switchTo = async (id) => {
+    let onContentFocus;
+    let cancellations = 0;
+    focus.cancelDelayedFocus();
+    focus.selectByKeyboard(id, (selected, callback) => {
+      assert.equal(selected, id);
+      select(selected);
+      onContentFocus = callback;
+      return () => cancellations++;
+    });
+    await focus.focusTab(id);
+    return { onContentFocus, cancellations: () => cancellations };
+  };
+  return { focus, document, target, binding, select, switchTo, calls };
+}
+
+test("the strip opts into late focus repair only from the focused tab's key handler", async () => {
+  const file = new URL(
+    "../src/shell/features/tabs/TabStrip.svelte",
+    import.meta.url,
+  );
+  const source = await Bun.file(file).text();
+  assert.match(
+    source,
+    /onkeydown=\{\(event\) => handleTabKeydown\(event, tab\.id\)\}/u,
+  );
+  assert.match(
+    source,
+    /const handleTabKeydown\b[\s\S]*?const source = event\.currentTarget;\s*selectTab\(\s*action\.tabId,\s*null,\s*source instanceof HTMLElement &&\s*source\.ownerDocument\.activeElement === source,/u,
+  );
+  assert.match(
+    source,
+    /fromKeyboard = false,[\s\S]*?if \(fromKeyboard\) selectByKeyboard\(tabId, props\.tabs\.select\);\s*else props\.tabs\.select\(tabId\);/u,
+  );
+  assert.equal(source.match(/\bselectByKeyboard\(/gu)?.length, 1);
+});
+
+test("one late content handoff restores the selected button without another scroll", async () => {
+  const { document, target, switchTo, calls } = keyboardSwitchFixture();
+  const request = await switchTo("b");
+  assert.equal(document.activeElement, target);
+  document.activeElement = {};
+  request.onContentFocus();
+  assert.equal(document.activeElement, target);
+  request.onContentFocus();
+  assert.deepEqual(calls, [
+    ["roving", "b"],
+    ["focus", "b"],
+    ["scroll", "b"],
+    ["focus", "b"],
+  ]);
+});
+
+test("reselecting a tab cannot reactivate its earlier content focus callback", async () => {
+  const { document, target, switchTo, calls } = keyboardSwitchFixture();
+  const old = await switchTo("b");
+  const intermediate = await switchTo("a");
+  const current = await switchTo("b");
+  assert.equal(old.cancellations(), 1);
+  assert.equal(intermediate.cancellations(), 1);
+  document.activeElement = {};
+  calls.length = 0;
+  old.onContentFocus();
+  intermediate.onContentFocus();
+  assert.deepEqual(calls, []);
+  current.onContentFocus();
+  assert.equal(document.activeElement, target);
+  assert.deepEqual(calls, [["focus", "b"]]);
+});
+
+for (const [reason, invalidate] of [
+  ["cancelled", (f) => f.focus.cancelDelayedFocus()],
+  ["disposed", (f) => f.focus.dispose()],
+  ["unregistered", (f) => f.binding.destroy()],
+  [
+    "disconnected",
+    (f) => {
+      f.target.isConnected = false;
+    },
+  ],
+  [
+    "outside the surface",
+    (f) => {
+      f.target.outside = true;
+    },
+  ],
+  [
+    "hidden",
+    (f) => {
+      f.target.hidden = true;
+    },
+  ],
+  [
+    "inert",
+    (f) => {
+      f.target.inert = true;
+    },
+  ],
+  ["no longer selected", (f) => f.select("a")],
+]) {
+  test(`a late switch cannot reclaim focus when the target is ${reason}`, async () => {
+    const f = keyboardSwitchFixture();
+    const request = await f.switchTo("b");
+    const current = {};
+    f.document.activeElement = current;
+    f.calls.length = 0;
+    invalidate(f);
+    request.onContentFocus();
+    assert.equal(f.document.activeElement, current);
+    assert.deepEqual(f.calls, []);
+    if (reason === "cancelled" || reason === "disposed")
+      assert.equal(request.cancellations(), 1);
+  });
+}
+
 test("tab focus survives moving a button between partitions in the same flush", async () => {
   const { focus, button, calls } = createFocusFixture();
   const old = focus.registerTabButton(button("old"), "a");
@@ -606,6 +743,63 @@ test("tab focus survives moving a button between partitions in the same flush", 
     ["scroll", "new"],
     ["scroll", "new"],
   ]);
+});
+
+test("only the last focus request in a flush can focus or scroll a row", async () => {
+  const { focus, button, calls } = createFocusFixture();
+  focus.registerTabButton(button("a"), "a");
+  focus.registerTabButton(button("b"), "b");
+  await Promise.all([
+    focus.focusTab("a"),
+    focus.focusTab("b"),
+    focus.focusTab("a"),
+  ]);
+  assert.deepEqual(calls, [
+    ["roving", "a"],
+    ["roving", "b"],
+    ["roving", "a"],
+    ["focus", "a"],
+    ["scroll", "a"],
+  ]);
+});
+
+test("a new tab reveal defers only to a pending focus on the same row", async () => {
+  const { focus, button, calls } = createFocusFixture();
+  focus.registerTabButton(button("a"), "a");
+  focus.registerTabButton(button("b"), "b");
+  // TabOpen schedules its reveal before openTab asks for keyboard focus.
+  const reveal = tick().then(() => focus.scrollTab("a"));
+  const keyboard = focus.focusTab("a");
+  focus.scrollTab("b");
+  await Promise.all([reveal, keyboard]);
+  assert.deepEqual(calls, [
+    ["roving", "a"],
+    ["scroll", "b"],
+    ["focus", "a"],
+    ["scroll", "a"],
+  ]);
+  focus.scrollTab("a");
+  assert.equal(calls.length, 5);
+  assert.deepEqual(calls.at(-1), ["scroll", "a"]);
+});
+
+test("cancellation during a render also invalidates an already fired close retry", async () => {
+  const { focus, button, calls, timers, flush, document } =
+    createFocusFixture();
+  focus.registerTabButton(button("a"), "a");
+  const selection = focus.focusTab("a");
+  focus.cancelDelayedFocus();
+  await selection;
+  assert.deepEqual(calls, [["roving", "a"]]);
+
+  focus.restoreFocusAfterClose("a");
+  await flush();
+  document.activeElement = null;
+  calls.length = 0;
+  timers[0]();
+  focus.cancelDelayedFocus();
+  await flush();
+  assert.deepEqual(calls, [["roving", "a"]]);
 });
 
 test("a group collapse restores focus only for the disappearing tab or its own actions", () => {
@@ -646,6 +840,20 @@ test("close retry holds focus until reconciliation and uses the live selection",
   document.activeElement = null;
   focus.releaseSurfaceFocus();
   assert.deepEqual(calls.slice(-2), [["release"], ["roving", "b"]]);
+});
+
+test("a live close retry releases holds when its final row disappeared", async () => {
+  const { focus, button, tabs, document, flush, timers, calls } =
+    createFocusFixture();
+  const binding = focus.registerTabButton(button("a"), "a");
+  focus.restoreFocusAfterClose("a");
+  await flush();
+  binding.destroy();
+  tabs.length = 0;
+  document.activeElement = null;
+  timers[0]();
+  await flush();
+  assert.deepEqual(calls.slice(-2), [["release"], ["roving", null]]);
 });
 
 test("cancelled or disposed close retries cannot steal focus or release holds", async () => {
