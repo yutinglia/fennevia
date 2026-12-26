@@ -360,8 +360,11 @@ fresh process for each size with `browser.sessionstore.restore_on_demand`
 and `browser.sessionstore.restore_tabs_lazily` enabled. The probe creates
 lazy blank tabs, checks the rendered list and pending count, switches
 between two tabs and checks which button can receive keyboard focus.
-It then sends 20 drag updates without dropping. Check that
-the order is unchanged and cleanup leaves one tab and no drag receiver.
+It then sends 20 drag updates without dropping. After cancellation, the
+probe switches six times between the same two tabs with layout and paint
+checks and six more times through Firefox's native selected-tab setter.
+Check that the order is unchanged and cleanup leaves one tab and no drag
+receiver.
 
 Compare `tabPerformanceEvidence` on the same machine and Firefox build.
 It separates initial list time, first and warm switches, synchronous drag
@@ -370,7 +373,19 @@ from synthetic drag start until the receiver appears. `dragCycleMedianMs`
 also includes the pre-dispatch hit test for each update, which may flush
 layout from the previous update. `firstClickMs` and
 `warmClickMedianMs` measure the synchronous part of the corresponding
-switch. The switch times include this work. `closeMs` measures the bulk
+switch. The switch times include this work. In the separate measurement,
+`selectionClickMedianMs` covers synchronous dispatch and
+`selectionUpdateMedianMs` covers the following microtask and selection
+checks. `selectionLayoutMedianMs` times the bounding box read, including
+any pending style or layout work it forces. `selectionPaintMedianMs`
+spans the click through the first eligible Firefox paint notification.
+It includes scheduling and other window work, and does not isolate the
+row's paint cost or measure display latency. Synthetic button clicks
+follow the keyboard focus path, including scrolling the button into view.
+`nativeSwitchMedianMs` spans the native setter through the first frame
+with matching selection. Both paths include Fennevia and Firefox.
+See the [event and paint checks](firefox-internals-map.md#event-batching).
+`closeMs` measures the bulk
 close through the frame with one remaining row. The timings include
 Firefox and Fennevia. They do not measure real page loads, memory use or
 physical input latency. See the [measurement notes](research/firefox-162-tab-performance.md).

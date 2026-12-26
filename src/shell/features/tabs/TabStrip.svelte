@@ -271,16 +271,18 @@
         sourceDragId !== null &&
         ((draggingGroup && inspectActiveDrag()?.id !== sourceDragId) ||
           isDraggedTabMissing(nextState.tabs, draggingTabId));
+      const nextRoving = resolveRovingTabId(nextState.tabs, rovingTabId);
       // Only move real keyboard focus when its row disappears into a group.
       // A disclosure button or a control outside the strip retains focus.
       const focusHidden =
         rovingTabId &&
+        nextRoving !== rovingTabId &&
         nextState.tabs.some(
           (tab) => tab.id === rovingTabId && !isTabVisible(tab),
         ) &&
         hasTabFocus(rovingTabId);
       currentTabs = nextState;
-      rovingTabId = resolveRovingTabId(nextState.tabs, rovingTabId);
+      rovingTabId = nextRoving;
       if (sourceDragInvalid) {
         clearTabDrag();
         reportAsyncError(tick().then(releaseSurfaceFocus));
@@ -1239,10 +1241,10 @@
 <div class="fennevia-tabs-summary">
   <span>{t("tab.openHeading")}</span>
   <output
-    aria-label={t("tab.openCount", { count: currentTabs.tabs.length })}
+    aria-label={t("tab.openCount", { count: tabCount })}
     data-fennevia-tab-count=""
   >
-    {currentTabs.tabs.length}
+    {tabCount}
   </output>
 </div>
 
@@ -1282,6 +1284,7 @@
   >
     {#snippet renderTab(tab: TabSnapshot, index: number)}
       {const tabIndex = $derived(rovingTabId === tab.id ? 0 : -1)}
+      {const previewing = $derived(previewTabId === tab.id)}
       {const justOpened = $derived(highlightedTabId === tab.id)}
       {const audioAction = $derived(getTabAudioAction(tab))}
       {const isDraggedTab = $derived(dragIds?.has(tab.id) === true)}
@@ -1354,9 +1357,7 @@
           onpointerdown={(event) => handleTabPointerDown(event, tab)}
           role="tab"
           tabindex={tabIndex}
-          title={previewTabId === tab.id
-            ? undefined
-            : getDisplayTabTitle(tab, tabLabels)}
+          title={previewing ? undefined : getDisplayTabTitle(tab, tabLabels)}
           type="button"
         >
           <span class="fennevia-tab-strip__visual" aria-hidden="true">

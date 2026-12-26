@@ -141,6 +141,54 @@ export async function runTabPerformanceProbe(client, count) {
         await until(() => !receiver(), "DRAG_END");
         const finalOrder = gBrowser.openTabs;
         check(finalOrder.length === count && tabs.every((tab, index) => finalOrder[index] === tab), "ORDER");
+        // Keep the original switch and drag samples free of forced layout.
+        // Measure a separate set of switches between the same two warm tabs.
+        await reveal();
+        const [first, second] = rows();
+        const buttons = [first, second];
+        const handlers = [], updatesToDom = [], layouts = [], paints = [];
+        for (const index of [1, 0, 1, 0, 1, 0]) {
+          await frame();
+          const button = buttons[index];
+          const previous = window.windowUtils.lastTransactionId;
+          let painted = false;
+          const onPaint = event => {
+            if (!painted && event.transactionId > previous &&
+                button.getAttribute("aria-selected") === "true") {
+              paints.push(now() - before);
+              painted = true;
+            }
+          };
+          const before = now();
+          window.addEventListener("MozAfterPaint", onPaint);
+          try {
+            button.click();
+            const clicked = now();
+            handlers.push(clicked - before);
+            await Promise.resolve();
+            check(gBrowser.selectedTab === tabs[index] &&
+              button.getAttribute("aria-selected") === "true" &&
+              button.tabIndex === 0 && buttons[1 - index].tabIndex === -1, "DOM_SELECTION");
+            const updated = now();
+            updatesToDom.push(updated - clicked);
+            const rect = button.getBoundingClientRect();
+            layouts.push(now() - updated);
+            check(rect.width > 0 && rect.height > 0, "ROW_LAYOUT");
+            await until(() => painted, "PAINT");
+          } finally {
+            window.removeEventListener("MozAfterPaint", onPaint);
+          }
+        }
+        // Selection from Firefox itself follows a different notification path.
+        const nativeSwitches = [];
+        for (const index of [1, 0, 1, 0, 1, 0]) {
+          const before = now();
+          gBrowser.selectedTab = tabs[index];
+          await until(() => gBrowser.selectedTab === tabs[index] &&
+            buttons[index].getAttribute("aria-selected") === "true" &&
+            buttons[1 - index].getAttribute("aria-selected") === "false", "NATIVE_SWITCH");
+          nativeSwitches.push(now() - before);
+        }
         result = {
           count, pendingCount, initialListMs,
           firstClickMs: round(clicks[0]),
@@ -154,6 +202,11 @@ export async function runTabPerformanceProbe(client, count) {
           dragCycleMedianMs: round(median(cycles)),
           dragFrameMaxMs: round(Math.max(...frames)),
           dragFramesOver33Ms: frames.filter(ms => ms > 33).length,
+          selectionClickMedianMs: round(median(handlers)),
+          selectionUpdateMedianMs: round(median(updatesToDom)),
+          selectionLayoutMedianMs: round(median(layouts)),
+          selectionPaintMedianMs: round(median(paints)),
+          nativeSwitchMedianMs: round(median(nativeSwitches)),
         };
       } finally {
         if (tabs) {
@@ -183,6 +236,11 @@ export async function runTabPerformanceProbe(client, count) {
     "dragCycleMedianMs",
     "dragFrameMaxMs",
     "dragFramesOver33Ms",
+    "selectionClickMedianMs",
+    "selectionUpdateMedianMs",
+    "selectionLayoutMedianMs",
+    "selectionPaintMedianMs",
+    "nativeSwitchMedianMs",
     "closeMs",
   ];
   if (

@@ -312,9 +312,14 @@ privileged implementation.
 `gBrowser.openTabs`, keeps native references in the window's registry and
 publishes immutable snapshots. Ordinary opens, background closes and
 attribute changes can update one row after checking order and selection.
-Group, split and selection changes trigger a full reconciliation. A
-shell selection publishes the final state after the native setter returns,
-including changes to multi-selection. During a synchronous
+For a plain selection the bridge refreshes the previous and new rows.
+Shell actions wait for the native setter to return. Native `TabSelect`
+events supply the previous tab. The bridge checks the full order,
+pinning and multi-selection before reusing other rows. A later
+`TabMultiSelect` can confirm the same state without publishing again.
+Groups, splits, redirected selections and unrelated concurrent changes
+take the full reconciliation path. See the
+[event checks](firefox-internals-map.md#event-batching). During a synchronous
 multi-tab move the controller waits for the final order before publishing
 the results of intermediate `TabMove` events.
 
@@ -379,6 +384,7 @@ ADR-063 uses one privileged coordinator for the active transfer.
 uses `moveTabTo`. A group heading can accept a local tab or eligible
 multi-selection through `addTabs`. Holding one ordinary tab over another
 until Firefox's configured delay expires arms group creation on drop.
+The ungrouped destination uses the focus color for its outline.
 Firefox chooses the group color and opens its editor. A quick drop sorts.
 
 Dragging the heading itself moves the complete group. The bridge checks
