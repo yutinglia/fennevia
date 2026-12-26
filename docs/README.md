@@ -29,6 +29,8 @@ Traditional Chinese.
   folders/XPI/ZIP files, review access, manage restoration, and recover safely.
 - [Personal prerelease checklist](testing-and-recovery.md#personal-prereleases)
   — routine checks for the owner and when to do more.
+- [0.24.0-beta.1 release validation](research/firefox-162-0.24.0-beta.1-release-validation.md)
+  — Windows x64 Firefox 162.0.2 previews, group dragging, keyboard focus and large tab lists.
 - [0.23.0-beta.1 release validation](research/firefox-162-0.23.0-beta.1-release-validation.md)
   — Windows x64 Firefox 162.0.2 page actions, tab groups, split views and session restore.
 - [0.22.0-beta.1 release validation](research/firefox-162-0.22.0-beta.1-release-validation.md)

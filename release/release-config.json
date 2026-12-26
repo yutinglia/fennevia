@@ -36,7 +36,7 @@
       "channel": "release"
     }
   ],
-  "compatibilityRecord": "docs/research/firefox-162-0.23.0-beta.1-release-validation.md",
+  "compatibilityRecord": "docs/research/firefox-162-0.24.0-beta.1-release-validation.md",
   "knownLimitations": [
     "Automated stock Firefox 162.0.2 build 20261218144139 checks cover Windows x64. Firefox 153.0.4, 154.0, 154.0.1, 157.0 and 159.0.1 retain historical evidence. See the compatibility record for the exact reruns and manual gaps.",
     "Firefox 153 and newer may be installed after an explicit warning acknowledgement. Later versions can break the shell, and confirming install does not promise that everything will work.",

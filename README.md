@@ -22,12 +22,13 @@ floating edge panels that stay hidden until you need them.
 > plan to maintain compatibility with every historical Firefox version, and it
 > does not target ESR, Beta, or Nightly.
 
-[Fennevia 0.23.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1)
-brings Firefox's page actions and tab search to the `Ctrl+L` popup. Preview
-folded groups, edit them in Firefox, drag a tab into a group or move a split
-pair between windows. The [new controls](#new-controls-in-023) also include
-keyboard shortcuts for opening addresses and reordering tabs.
-See the [release record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+[Fennevia 0.24.0-beta.1](https://github.com/yutinglia/fennevia/releases/tag/v0.24.0-beta.1)
+adds [Firefox tab previews and new ways to organise groups](#new-tab-controls-in-024).
+Drag one tab onto another to create a group, add several tabs at once or
+move a whole group between windows of the same kind. The tab list appears
+sooner when restoring large sessions. Focus stays on the tab strip when
+you switch tabs with the arrow keys.
+See the [release record](docs/research/firefox-162-0.24.0-beta.1-release-validation.md)
 and [personal prerelease checklist](docs/testing-and-recovery.md#personal-prereleases).
 
 ## What Fennevia changes
@@ -45,7 +46,7 @@ enable and uninstall with rollback and a separate UAC worker. The release
 bundles a fixed offline WebView2 runtime. The PowerShell console remains an
 independent backup and shares the explicitly saved locations. Manual UAC,
 clean-machine and accessibility checks remain incomplete. See the
-[validation record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md).
+[validation record](docs/research/firefox-162-0.24.0-beta.1-release-validation.md).
 
 At rest, Firefox mostly shows the current page. Move the pointer to an edge, or
 use the keyboard, to reveal:
@@ -204,16 +205,16 @@ prompt. This preserves access to Firefox's security controls.
 
 ## Windows x64 prerelease
 
-For **[`v0.23.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1)**, the
-[release record](docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
+For **[`v0.24.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.24.0-beta.1)**, the
+[release record](docs/research/firefox-162-0.24.0-beta.1-release-validation.md)
 covers the automated checks and remaining limitations.
 
-| Requirement      | Tested value                                         |
+| Requirement      | Release target                                       |
 | ---------------- | ---------------------------------------------------- |
 | Operating system | Windows x64                                          |
 | Firefox          | Stock Firefox 162.0.2, release channel                |
 | Firefox Build ID | `20261218144139`                                     |
-| Package          | `fennevia-0.23.0-beta.1-windows.zip`                   |
+| Package          | `fennevia-0.24.0-beta.1-windows.zip`                   |
 
 Firefox 153.0.4, 154.0, 154.0.1, 157.0 and 159.0.1 have historical validation.
 Their full matrices were not rerun for this package.
@@ -225,7 +226,7 @@ available for recovery. Linux, macOS, Firefox ESR, Beta and Nightly are
 outside the scope of this release.
 
 Fennevia is developed against the latest stock Firefox stable release available
-at implementation time. The table identifies the build used for automated
+at implementation time. The table identifies the build targeted by automated
 checks. A future stable update may require a new Fennevia build.
 
 The prebuilt release runs without Bun or any development tools. You do not
@@ -235,8 +236,9 @@ need to build Firefox from source.
 
 The [current status](docs/current-status.md) summarizes the latest checks,
 known limitations and priorities. The Firefox 162 checks cover
-[page actions and navigation](docs/research/firefox-162-native-workflows.md)
-and [tab groups and split views](docs/research/firefox-162-tab-groups.md).
+[page actions and navigation](docs/research/firefox-162-native-workflows.md),
+[tab groups and split views](docs/research/firefox-162-tab-groups.md) and
+[tab previews, group dragging and performance](docs/research/firefox-162-tab-performance.md).
 
 ## Install
 
@@ -258,20 +260,20 @@ privileges.
 
 Download both files from the same release.
 
-- [`fennevia-0.23.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip)
-- [`fennevia-0.23.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.23.0-beta.1/fennevia-0.23.0-beta.1-windows.zip.sha256)
+- [`fennevia-0.24.0-beta.1-windows.zip`](https://github.com/yutinglia/fennevia/releases/download/v0.24.0-beta.1/fennevia-0.24.0-beta.1-windows.zip)
+- [`fennevia-0.24.0-beta.1-windows.zip.sha256`](https://github.com/yutinglia/fennevia/releases/download/v0.24.0-beta.1/fennevia-0.24.0-beta.1-windows.zip.sha256)
 
 Before extracting the ZIP, run this in PowerShell from the download directory:
 
 ```powershell
-$expected = (Get-Content -Raw .\fennevia-0.23.0-beta.1-windows.zip.sha256).Split()[0]
-$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.23.0-beta.1-windows.zip).Hash.ToLowerInvariant()
+$expected = (Get-Content -Raw .\fennevia-0.24.0-beta.1-windows.zip.sha256).Split()[0]
+$actual = (Get-FileHash -Algorithm SHA256 .\fennevia-0.24.0-beta.1-windows.zip).Hash.ToLowerInvariant()
 if ($actual -cne $expected) { throw "Fennevia release checksum mismatch." }
 ```
 
 Do not continue if the checksum does not match.
 
-**Upgrading from 0.22?** Keep the old ZIP for recovery. Extract the new
+**Upgrading from 0.23?** Keep the old ZIP for recovery. Extract the new
 ZIP into a separate empty folder. With Firefox closed, run the new
 `FenneviaSetup.exe` as a regular user, choose the same Firefox and profile,
 and review **Update** before confirming.
@@ -303,8 +305,8 @@ pwsh -NoProfile -File .\scripts\fennevia-package.ps1 Install `
   -ProfileMode Registered -WhatIf
 ```
 
-The examples in this README use PowerShell 7 (`pwsh`). The package is also
-validated with Windows PowerShell 5.1. The release's `INSTALL.md` contains the
+The examples in this README use PowerShell 7 (`pwsh`). The package scripts
+also support Windows PowerShell 5.1. The release's `INSTALL.md` contains the
 full update, recovery, and removal instructions.
 
 ### 4. Install
@@ -346,7 +348,7 @@ built-in native Firefox fallback. If that does not work, close Firefox and use
 the package's `Disable` action from the same release archive. Do not manually
 delete unknown files from the Firefox program or profile.
 
-### New controls in 0.23
+### Address bar, navigation and tabs
 
 - **Address bar.** Press `Ctrl+L` and type without selecting a suggestion.
   From a nonempty tab with default Firefox settings, `Alt+Enter` opens a
@@ -364,11 +366,11 @@ delete unknown files from the Firefox program or profile.
   arrow on its heading folds or expands it. Right-click the heading or
   focus it and press `Shift+F10` for Firefox's editor. Rename, recolour,
   ungroup or use the other actions Firefox offers in that window.
-- **Preview and organise.** Hover over the preview button beside a folded
+- **Preview a folded group.** Hover over the preview button beside a folded
   group or press `Enter` on it. Pick a tab from the list, or press `Esc` to
   return to the button. To add one unpinned tab outside a split in the same window,
   drag it onto the centre of the heading and release when highlighted.
-  Use either end to reorder. For multiple tabs use Firefox's context menu.
+  Use either end to reorder.
 - **Split view.** When Firefox enables split view, choose
   **Add split view** in the popup on a visible, unpinned tab outside a split.
   The paired tabs show their positions and the active pane. Select either
@@ -387,10 +389,7 @@ delete unknown files from the Firefox program or profile.
   widget, its shield is neutral. Open the Firefox VPN panel to check
   connection status.
 
-### Tab previews and group dragging in source builds
-
-These tab changes are available when you build the current source checkout.
-The published `0.23.0-beta.1` ZIP does not include them.
+### New tab controls in 0.24
 
 - **Preview a tab.** In a normal window, hover over a background tab or
   give it visible keyboard focus. Press `Esc` to dismiss the preview.

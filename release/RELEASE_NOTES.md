@@ -1,27 +1,35 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-Fennevia `0.23.0-beta.1` is a Windows x64 prerelease following
-[`v0.22.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.22.0-beta.1).
+Fennevia `0.24.0-beta.1` is a Windows x64 prerelease following
+[`v0.23.0-beta.1`](https://github.com/yutinglia/fennevia/releases/tag/v0.23.0-beta.1).
 
 ## What's new
 
-- **Tab groups.** Create a group from the tab menu. Right-click the heading
-  to edit it in Firefox. Preview a folded group and pick a tab without
-  expanding the list. Drop one ordinary tab on a highlighted heading to
-  add it to that group.
-- **Split view.** Start a split from the address popup, select either pane,
-  reverse the pair from the tab menu or separate it. Drag either side
-  between two windows of the same kind to move the pair together.
-- **Tab ordering.** Move selected tabs to the start or end of their section
-  with `Ctrl+Shift+Home` or `Ctrl+Shift+End`. Drag previews include the
-  other half of a selected split.
-- **Address bar.** Press `Ctrl+L` for page bookmarking, tab search and
-  Firefox's clean-link copy command. Modified Enter follows Firefox's
-  destination rules. Sponsored suggestions carry a visible label.
-- **Navigation.** Right-click Back or Forward for the current tab's history.
-  Open the native VPN panel to check connection status.
+- **Preview a tab.** Hover over a tab or focus it with the keyboard to
+  see Firefox's own preview. Press Escape to dismiss it. Rapid movement
+  between rows keeps the preview anchored. Private windows use text hints.
+- **Organize groups by dragging.** Hold one ordinary tab over another
+  until the outline appears, then drop to create a group. A quick drop
+  still reorders tabs. Drag selected tabs onto a group heading to add
+  them, or drag the heading to move the whole group within or between
+  windows of the same privacy kind.
+- **Keep navigating with the keyboard.** Arrow keys keep focus in the tab
+  strip across switches. Opening a tab by keyboard scrolls its button into
+  view once. A newer selection cancels any pending focus request.
+- **Use Firefox panels.** Open recent history, Firefox View and the native
+  sidebar from the shell. Escape works immediately after opening the sidebar.
 
-## Upgrading from 0.22
+## Other fixes
+
+- Large sessions reuse unchanged tab rows during restore, switching and
+  dragging. Performance still varies with system load.
+- Slow edge scrolling keeps moving during a drag, even with groups folded.
+  The insertion line stays in the right section when dragging pinned tabs.
+  Closing the source tab during a cross-window drag releases the other window.
+- Bookmark changes during startup wait for the first page to load.
+  A failed refresh releases obsolete subfolders.
+
+## Upgrading from 0.23
 
 Keep the old ZIP for recovery. Extract the new ZIP
 into a separate empty folder, close all Firefox processes and run the new
@@ -47,7 +55,7 @@ warning. Linux, macOS, ESR, Beta and Nightly remain outside scope.
 Download both files into the same directory and run this check in PowerShell.
 
 ```powershell
-$zip = ".\fennevia-0.23.0-beta.1-windows.zip"
+$zip = ".\fennevia-0.24.0-beta.1-windows.zip"
 $expected = (Get-Content -Raw "$zip.sha256").Split()[0]
 if ((Get-FileHash -Algorithm SHA256 $zip).Hash -ne $expected) { throw "Checksum mismatch" }
 ```
@@ -58,8 +66,8 @@ standard user. Installation needs no Bun, Rust or PowerShell. The
 independent PowerShell console remains available as a backup. Keep the exact
 archive for recovery, and use a dedicated Firefox profile.
 
-See the [Firefox 162 validation record](https://github.com/yutinglia/fennevia/blob/v0.23.0-beta.1/docs/research/firefox-162-0.23.0-beta.1-release-validation.md)
-and [local extension guide](https://github.com/yutinglia/fennevia/blob/v0.23.0-beta.1/docs/local-extensions.md).
+See the [Firefox 162 validation record](https://github.com/yutinglia/fennevia/blob/v0.24.0-beta.1/docs/research/firefox-162-0.24.0-beta.1-release-validation.md)
+and [local extension guide](https://github.com/yutinglia/fennevia/blob/v0.24.0-beta.1/docs/local-extensions.md).
 Manual hardware, accessibility, UAC and account coverage remains incomplete.
 Fennevia uses unsupported privileged Firefox internals and has not completed
 an independent security audit.
